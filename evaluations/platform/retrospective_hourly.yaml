@@ -1,0 +1,22 @@
+# NWM 3.0 retrospective vs USGS instantaneous streamflow, hourly, per gage over the whole
+# record (legacy sim_metrics_by_location, its nwm30_retrospective rows)
+version: 1
+name: retrospective_hourly
+inputs:
+  primary:
+    dataset: public.usgs_inst_streamflow
+  secondary:
+    - dataset: public.nwm30_retrospective
+pair:
+  relation: public.usgs_nwm30
+aggregate:
+  - group_by: [primary_series_key, secondary_dataset]
+    metrics:
+      - count
+      - average
+      - relative_bias
+      - nash_sutcliffe_efficiency
+      - kling_gupta_efficiency
+      - root_mean_standard_deviation_ratio
+output:
+  geometry: primary_series_key
