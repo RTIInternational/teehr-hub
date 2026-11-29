@@ -116,6 +116,17 @@ class MeanArealValuesInput(PixelCoverageWeightsInput, FanOutInput):
             "and the chunks holding weighted pixels it sets the block size"
         )
     )
+    start_spark_cluster: bool = Field(
+        False,
+        description=(
+            "Load the staged values into the warehouse with Spark executors, for long backfills (the load's sorted "
+            "write scales with cores); otherwise Spark runs in local mode on this run's pod. The means are computed "
+            "by the segments either way"
+        )
+    )
+    executor_instances: int = Field(8, gt=0, description="Spark executors loading the values, with start_spark_cluster")
+    executor_cores: int = Field(4, gt=0, description="Cores per Spark executor")
+    executor_memory: str = Field("16g", description="Memory per Spark executor")
     start_dt: Union[str, datetime, None] = Field(
         default=None,
         description="First grid step to compute. Defaults to the first written step."

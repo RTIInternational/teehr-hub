@@ -6,7 +6,8 @@ open theirs and call ``prepare_mean_areal`` and ``mean_areal_for_grid`` the same
 A run splits the grid's written steps into segments along its append axis (``teehr_icechunk.zonal``) and runs them
 in this run or as ``process-gridded-segment`` child runs (``max_child_runs``). A segment reads its blocks in worker
 processes and stages them as Parquet under ``temp_dir_path``; this run loads each finished segment into the
-warehouse and removes it. Spark is only used here, to read the weights and load the staged values.
+warehouse and removes it. Spark is only used here, to read the weights and load the staged values: in local mode,
+or on executors (``start_spark_cluster``) for long backfills.
 """
 import logging
 import shutil
@@ -159,10 +160,22 @@ def register_location_crosswalks(ev: Evaluation, args: MeanArealValuesInput, loc
     )
 
 
+# The load's sorted write has ~1 GB of shuffle per 8-cycle GEFS segment; smaller partitions than Spark's 64 MB
+# default give enough tasks to keep every core busy
+LOAD_CONFIGS = {"spark.sql.adaptive.advisoryPartitionSizeInBytes": "32m"}
+
+
 def mean_areal_evaluation(args: MeanArealValuesInput) -> Evaluation:
-    """An evaluation (Spark in local mode) to read the weights and load the staged values."""
-    return initialize_evaluation(temp_dir_path=args.temp_dir_path, start_spark_cluster=False,
-                                 update_configs=ARROW_CONFIGS)
+    """An evaluation to read the weights and load the staged values: Spark in local mode, or executors with
+    ``start_spark_cluster`` (the load's sorted write is CPU-bound and scales with cores)."""
+    return initialize_evaluation(
+        temp_dir_path=args.temp_dir_path,
+        start_spark_cluster=args.start_spark_cluster,
+        executor_instances=args.executor_instances,
+        executor_cores=args.executor_cores,
+        executor_memory=args.executor_memory,
+        update_configs={**ARROW_CONFIGS, **LOAD_CONFIGS},
+    )
 
 
 def _write(ev: Evaluation, data, args: MeanArealValuesInput, variable_names: list[str], steps: pd.Index):
