@@ -140,10 +140,10 @@ deployments:
       limit: 1
       collision_strategy: CANCEL_NEW
     work_pool: *work_pool_medium
-    # Monthly, on the 2nd (after the month's ingests). Starts off: run it by hand first.
+    # Monthly, on the 2nd (after the month's ingests).
     schedule:
       cron: "0 6 2 * *"
-      active: false
+      active: true
 
   - name: v1-build-usgs-streamflow-climatology
     description: Build public.usgs_inst_streamflow_climatology from public.usgs_inst_streamflow (monthly)
@@ -157,7 +157,7 @@ deployments:
     work_pool: *work_pool_medium
     schedule:
       cron: "0 8 2 * *"
-      active: false
+      active: true
 
   - name: v1-build-usgs-streamflow-naive-scale
     description: Build public.usgs_inst_streamflow_naive_scale from public.usgs_inst_streamflow (monthly)
@@ -171,7 +171,7 @@ deployments:
     work_pool: *work_pool_medium
     schedule:
       cron: "0 10 2 * *"
-      active: false
+      active: true
 
   - name: v1-ingest-usgs-streamflow
     description: Ingest USGS streamflow (the last day) into public.usgs_inst_streamflow, for the active gages of its layer with instantaneous discharge
