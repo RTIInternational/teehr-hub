@@ -1,4 +1,7 @@
 """Forecast ingest: NWM forecast listings, step blocks, and ingest_gridded_data writing forecast /references."""
+import json
+import os
+from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
@@ -119,6 +122,9 @@ def nwm(tmp_path, monkeypatch):
             coords={"time": [cycle + pd.Timedelta(hours=lead)], "reference_time": [cycle],
                     "y": np.arange(8) * 1000.0, "x": np.arange(10) * 1000.0},
         ).to_netcdf(src / key, engine="h5netcdf")
+        # References record the listed modification time, and Icechunk refuses chunks of files changed since
+        stamp = pd.Timestamp(modified).timestamp()
+        os.utime(src / key, (stamp, stamp))
         published[(cycle, lead)] = {rc.REFERENCE_TIME: cycle, rc.LEAD_TIME: lead, "url": f"{prefix}{key}",
                                     "status": "stable", "last_modified": pd.Timestamp(modified)}
 
@@ -140,6 +146,7 @@ def nwm(tmp_path, monkeypatch):
     monkeypatch.setattr(gs.NWMForcing, "store_kwargs", {})
     monkeypatch.setattr(gs.NWMForcing, "list_files", list_files)
     monkeypatch.setattr(ing, "configure_icechunk_s3_repo", open_repo)
+    monkeypatch.setattr(ing.gu, "configure_icechunk_s3_repo", open_repo)  # the run model's repo
     monkeypatch.setattr(ing.gu, "build_icechunk_s3_storage", lambda **_: storage)
     monkeypatch.setattr(ing.gu, "open_repo_for_reading", open_repo)
     return publish, open_repo
@@ -191,6 +198,36 @@ def test_forecast_ingest_writes_steps_and_fills_partial_cycles(harness, nwm):
     assert np.allclose(rain[3, :-1], [rate(3, lead) for lead in LEADS[:-1]]) and np.isnan(rain[3, -1])
     assert (refs["status"].values[2] == rc.UNWRITTEN).all()
 
+
+
+def test_forecast_references_fan_out_as_child_runs(harness, nwm, monkeypatch):
+    """Segments of cycles become child runs of process-gridded-segment, from their JSON parameters; the repo holds
+    every cycle's leads, as an in-process run would."""
+    import process_gridded_segment as pgs
+    from teehr_icechunk import prefect as ic_prefect
+
+    publish, open_repo = nwm
+    for c in range(len(CYCLES)):
+        for lead in LEADS:
+            publish(c, lead)
+    monkeypatch.setattr(gs.NWMForcing, "manifest_split_steps", 2)
+    stages = []
+
+    def run_deployment(name, parameters, job_variables, timeout, flow_run_name):
+        params = json.loads(json.dumps(parameters))
+        stages.append(params["stage"])
+        pgs.process_gridded_segment.fn(**params)
+        return SimpleNamespace(name=flow_run_name, state=SimpleNamespace(is_completed=lambda: True))
+
+    monkeypatch.setattr(ic_prefect, "run_deployment", run_deployment)
+    _run(max_child_runs=2, segment_steps=2)
+    assert stages == ["references", "references"]  # 4 cycles from the origin, 2 per segment
+
+    refs, _ = _refs(open_repo)
+    assert (refs["status"].values == 2).all()
+    rain = refs["RAINRATE"].isel(y=0, x=0).values
+    for c in range(len(CYCLES)):
+        assert np.allclose(rain[c], [rate(c, lead) for lead in LEADS])
 
 def test_forecast_upsert_rewrites_reissued_steps(harness, nwm):
     publish, open_repo = nwm

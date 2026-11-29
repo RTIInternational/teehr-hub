@@ -44,8 +44,8 @@ class GriddedSource(ic_sources.GriddedSource):
 class NWMForcing(ic_sources.ParsedSource, GriddedSource):
     """NWM operational analysis and forecast forcing grids, listed through teehr's grid fetch planner.
 
-    Analysis references are written on teehr-icechunk's run model (units, fanned out with ``max_child_runs``);
-    forecasts stay on the one-commit path for now.
+    References are written on teehr-icechunk's run model (segments, fanned out with ``max_child_runs``): analysis
+    files are one step per valid hour, forecast files one step per (cycle, lead).
     """
 
     type: Literal["nwm"] = "nwm"
@@ -85,9 +85,6 @@ class NWMForcing(ic_sources.ParsedSource, GriddedSource):
     # The parser reads HDF5 metadata in blocks; NWM's is scattered in small pieces, so 64 KB blocks
     # read 0.66 MB per file against 8.4 MB with the 1 MB default
     parser_kwargs: ClassVar[dict] = {"reader_factory": partial(BlockStoreReader, block_size=64 * 1024)}
-    # A new repo's manifests split every 30 days of hourly steps (25 CONUS references each), so a commit rewrites
-    # only the month it touches
-    manifest_split_steps: ClassVar[int] = 720
     # First cycle of each version; v2.1 and v2.2 are one version in teehr
     version_start: ClassVar[dict[str, datetime]] = {
         "nwm12": NWM12_START_DATE,
@@ -118,10 +115,6 @@ class NWMForcing(ic_sources.ParsedSource, GriddedSource):
     def _is_forecast(self) -> bool:
         return self.nwm_configuration in self.forecast_grids
 
-    def uses_run_model(self) -> bool:
-        # Forecasts need only this flipped: list_files already indexes them by (cycle, lead)
-        return not self._is_forecast
-
     @property
     def source_bucket(self) -> str:
         return self.bucket
@@ -130,6 +123,12 @@ class NWMForcing(ic_sources.ParsedSource, GriddedSource):
     def time_step(self) -> pd.Timedelta:
         # Analysis grids are hourly; a forecast's step is its cycle interval
         return self.forecast_grids[self.nwm_configuration][0] if self._is_forecast else pd.Timedelta("1h")
+
+    @property
+    def manifest_split_steps(self) -> int:
+        # A new repo's manifests split every ~30 days of append-axis slots (valid hours, or cycles), so a commit
+        # rewrites only the month it touches: 720 hourly slots, or 120 six-hourly medium range cycles
+        return int(pd.Timedelta(days=30) / self.time_step)
 
     @property
     def store_kwargs(self) -> dict:
