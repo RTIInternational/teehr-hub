@@ -920,7 +920,7 @@ deployments:
     description: >-
       Calculate usgsbasin mean areal RAINRATE from the NWM 3.1 forcing IceChunk repository into
       primary_timeseries. Processes every written timestep unless start_dt/end_dt are given, and
-      upserts, so reruns replace values.
+      replaces each run's range (replace_where), so reruns are idempotent.
     entrypoint: workflows/ingests/mean_areal_values.py:calculate_mean_areal_values
     parameters: {
       "args": {
@@ -940,7 +940,8 @@ deployments:
       Calculate usgsbasin mean areal RAINRATE from the NWM 3.1 forcing short range IceChunk repository
       into secondary_timeseries, one row per (cycle, lead, location) with reference_time set. Uses the
       nwm30_conus_forcing weights shared with the analysis repo. Processes every written cycle unless
-      start_dt/end_dt (cycle times) are given, and upserts, so reruns replace values.
+      start_dt/end_dt (cycle times) are given, and replaces
+      each run's range (replace_where), so reruns are idempotent.
     entrypoint: workflows/ingests/mean_areal_values.py:calculate_mean_areal_values
     parameters: {
       "args": {
