@@ -49,8 +49,9 @@ controlPlane:
   enabled: true
   stagingBucket: teehr-upload-staging-use1
   projectCreatorRoles: control-plane-admin
-  # Runs across pods (ADR-0017): up to 4 pods a run, one per 8 shards.
-  runMaxPods: 4
+  # Runs across pods (ADR-0017): up to 16 pods a run, one per 8 shards (runs-r5-2xlarge
+  # scales 0-20 nodes, so 4 stay free for other runs; node-hours scale with the work).
+  runMaxPods: 16
   # Job pods run on their own node group, runs-r5-2xlarge (on-demand, 8 vCPU,
   # 64 GiB, tainted for them alone; teehr-cloud-platform), one pod a node, not on
   # core-a beside Keycloak, Polaris and the control plane: a run sharing core-a
