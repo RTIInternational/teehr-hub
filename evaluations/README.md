@@ -21,9 +21,10 @@ here and save it again rather than editing it through the API, so this folder st
 | `nwm30_medium_range_by_lead_time` | NWM 3.0 medium range vs USGS streamflow | gage, member, 6-hour lead time bin |
 | `retrospective_hourly` | NWM 3.0 retrospective vs USGS streamflow (hourly) | gage |
 | `retrospective_daily` | PSU differentiable models vs USGS daily mean streamflow | gage, model |
-| `nwmd_short_range` | NWM 3.1 short range (CONUS, Hawaii, Puerto Rico) vs USGS streamflow | gage, 6-hour lead time bin, flow level, window statistic; quarter rolled up to water year and all |
-| `nwmd_short_range_alaska` | NWM 3.1 short range Alaska vs USGS streamflow | as above, 5-hour bins |
-| `nwmd_medium_range` | NWM 3.1 medium range member 1 and blend (CONUS, Alaska) vs USGS streamflow | as above, 1-day bins |
+| `nwmd_nwm31_short_range` | NWM 3.1 short range (CONUS, Hawaii, Puerto Rico) vs USGS streamflow | gage, 6-hour lead time bin, flow level, window statistic; quarter rolled up to water year and all |
+| `nwmd_nwm31_short_range_alaska` | NWM 3.1 short range Alaska vs USGS streamflow | as above, 5-hour bins |
+| `nwmd_nwm31_medium_range` | NWM 3.1 medium range member 1 and blend (CONUS, Alaska) vs USGS streamflow | as above, 1-day bins |
+| `nwmd_nwm30_short_range`, `_short_range_alaska`, `_medium_range` | the same for NWM 3.0 (to 2026-08-18) | as above |
 
 The NWM 3.0 medium range and retrospective evaluations compute count, RSR
 (`root_mean_standard_deviation_ratio`), relative bias, NSE and KGE, the legacy forecast and
@@ -33,5 +34,6 @@ simulation metrics (`fcst_metrics_by_location`, `fcst_metrics_by_lead_time_bins`
 The `nwmd_*` evaluations replace the NWM Diagnostics table (`nwmd_metrics_by_location`):
 each forecast's hours in a lead time bin are reduced to their mean, min and max, scored for
 every hour and for the hours above the gage's 85th, 95th and 99th percentile, with 95%
-bootstrap intervals. They need `public.usgs_inst_streamflow_percentiles`
+bootstrap intervals. Their lead time bins are closed on the right (`closed: right`), as
+legacy's: `(0h, 6h]` holds leads 1-6. They need `public.usgs_inst_streamflow_percentiles`
 (`v1-build-usgs-streamflow-percentiles`).

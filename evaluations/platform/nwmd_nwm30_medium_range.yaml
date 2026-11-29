@@ -1,28 +1,29 @@
-# NWM 3.1 short range (CONUS, Hawaii, Puerto Rico) vs USGS streamflow:
+# NWM 3.0 medium range (member 1 and blend, CONUS and Alaska) vs USGS streamflow:
 # NWM Diagnostics (legacy nwmd_metrics_by_location). Per gage, lead time bin, flow
 # level and window statistic, by quarter, rolled up to water year and the whole record.
 #
-# Lead time bins: 6 hours (CONUS to 18 h, Hawaii and Puerto
-# Rico to 48 h). Edges start at 1 h, so each bin ends on a whole step
-# ([1h, 7h) holds leads 1-6), as legacy's bins have since teehr #815.
+# Lead time bins: 1 day (to 10 days), closed on the right as legacy's (teehr #815):
+# (0h, 24h] holds leads 1-24.
 # Each forecast's leads in a bin are reduced to their mean, min and max (`stat`, legacy's
 # window_agg), observed and forecast alike, and the metrics score those.
 # Flow levels: every hour, and the hours the observation was above the gage's 85th, 95th
 # and 99th percentile over its whole record (none for gages with under 10 years).
 version: 1
-name: nwmd_short_range
+name: nwmd_nwm30_medium_range
 inputs:
   primary:
     dataset: public.usgs_inst_streamflow
   secondary:
-    - dataset: public.nwm31_short_range
-    - dataset: public.nwm31_short_range_hawaii
-      filter: "value_time > reference_time"  # its analysis hour (lead 0) isn't a forecast
-    - dataset: public.nwm31_short_range_puertorico
+    - dataset: public.nwm30_medium_range
+      filter: "member = '1'"
+    - dataset: public.nwm30_medium_range_blend
+    - dataset: public.nwm30_medium_range_alaska
+      filter: "member = '1'"
+    - dataset: public.nwm30_medium_range_blend_alaska
 pair:
-  relation: public.usgs_nwm31
+  relation: public.usgs_nwm30
 fields:
-  - {name: lead_time_bin, fn: lead_time_bins, edges: [PT1H, PT7H, PT13H, PT19H, PT25H, PT31H, PT37H, PT43H, PT49H]}
+  - {name: lead_time_bin, fn: lead_time_bins, edges: [PT0H, PT24H, PT48H, PT72H, PT96H, PT120H, PT144H, PT168H, PT192H, PT216H, PT240H], closed: right}
   - {name: water_year, fn: calendar, part: water_year, of: reference_time}
   - {name: quarter, fn: calendar, part: quarter, of: reference_time}
   - {name: q85, fn: percentile, from: public.usgs_inst_streamflow_percentiles, percentile: 85}

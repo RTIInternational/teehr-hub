@@ -2,14 +2,14 @@
 # NWM Diagnostics (legacy nwmd_metrics_by_location). Per gage, lead time bin, flow
 # level and window statistic, by quarter, rolled up to water year and the whole record.
 #
-# Lead time bins: 5 hours, as legacy (to 45 h). Edges start at 1 h, so each bin ends on a whole step
-# ([1h, 6h) holds leads 1-5), as legacy's bins have since teehr #815.
+# Lead time bins: 5 hours, as legacy (to 45 h), closed on the right as legacy's (teehr #815):
+# (0h, 5h] holds leads 1-5.
 # Each forecast's leads in a bin are reduced to their mean, min and max (`stat`, legacy's
 # window_agg), observed and forecast alike, and the metrics score those.
 # Flow levels: every hour, and the hours the observation was above the gage's 85th, 95th
 # and 99th percentile over its whole record (none for gages with under 10 years).
 version: 1
-name: nwmd_short_range_alaska
+name: nwmd_nwm31_short_range_alaska
 inputs:
   primary:
     dataset: public.usgs_inst_streamflow
@@ -18,7 +18,7 @@ inputs:
 pair:
   relation: public.usgs_nwm31
 fields:
-  - {name: lead_time_bin, fn: lead_time_bins, edges: [PT1H, PT6H, PT11H, PT16H, PT21H, PT26H, PT31H, PT36H, PT41H, PT46H]}
+  - {name: lead_time_bin, fn: lead_time_bins, edges: [PT0H, PT5H, PT10H, PT15H, PT20H, PT25H, PT30H, PT35H, PT40H, PT45H], closed: right}
   - {name: water_year, fn: calendar, part: water_year, of: reference_time}
   - {name: quarter, fn: calendar, part: quarter, of: reference_time}
   - {name: q85, fn: percentile, from: public.usgs_inst_streamflow_percentiles, percentile: 85}
