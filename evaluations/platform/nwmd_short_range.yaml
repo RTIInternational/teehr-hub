@@ -1,0 +1,64 @@
+# NWM 3.1 short range (CONUS, Hawaii, Puerto Rico) vs USGS streamflow:
+# NWM Diagnostics (legacy nwmd_metrics_by_location). Per gage, lead time bin, flow
+# level and window statistic, by quarter, rolled up to water year and the whole record.
+#
+# Lead time bins: 6 hours (CONUS to 18 h, Hawaii and Puerto
+# Rico to 48 h). Edges start at 1 h, so each bin ends on a whole step
+# ([1h, 7h) holds leads 1-6), as legacy's bins have since teehr #815.
+# Each forecast's leads in a bin are reduced to their mean, min and max (`stat`, legacy's
+# window_agg), observed and forecast alike, and the metrics score those.
+# Flow levels: every hour, and the hours the observation was above the gage's 85th, 95th
+# and 99th percentile over its whole record (none for gages with under 10 years).
+version: 1
+name: nwmd_short_range
+inputs:
+  primary:
+    dataset: public.usgs_inst_streamflow
+  secondary:
+    - dataset: public.nwm31_short_range
+    - dataset: public.nwm31_short_range_hawaii
+      filter: "value_time > reference_time"  # its analysis hour (lead 0) isn't a forecast
+    - dataset: public.nwm31_short_range_puertorico
+pair:
+  relation: public.usgs_nwm31
+fields:
+  - {name: lead_time_bin, fn: lead_time_bins, edges: [PT1H, PT7H, PT13H, PT19H, PT25H, PT31H, PT37H, PT43H, PT49H]}
+  - {name: water_year, fn: calendar, part: water_year, of: reference_time}
+  - {name: quarter, fn: calendar, part: quarter, of: reference_time}
+  - {name: q85, fn: percentile, from: public.usgs_inst_streamflow_percentiles, percentile: 85}
+  - {name: q95, fn: percentile, from: public.usgs_inst_streamflow_percentiles, percentile: 95}
+  - {name: q99, fn: percentile, from: public.usgs_inst_streamflow_percentiles, percentile: 99}
+  - name: flow
+    fn: conditions
+    levels:
+      above_q85: "primary_value > q85"
+      above_q95: "primary_value > q95"
+      above_q99: "primary_value > q99"
+reduce:
+  by: [primary_series_key, reference_time, lead_time_bin, water_year, quarter]
+  stats: [mean, min, max]
+aggregate:
+  - group_by: [primary_series_key, secondary_dataset, lead_time_bin, flow, stat]
+    rollup: [water_year, quarter]
+    metrics:
+      - count
+      - average
+      - minimum
+      - maximum
+      - multiplicative_bias
+      - relative_median
+      - relative_minimum
+      - relative_maximum
+      - relative_standard_deviation
+      - relative_bias
+      - nash_sutcliffe_efficiency
+      - kling_gupta_efficiency
+      - pearson_correlation
+    bootstrap:
+      method: stationary
+      block: P7D
+      reps: 1000
+      seed: 1234
+      quantiles: [0.025, 0.975]
+output:
+  geometry: primary_series_key

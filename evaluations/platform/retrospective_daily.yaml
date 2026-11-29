@@ -1,0 +1,26 @@
+# Penn State differentiable models vs USGS daily mean streamflow, per gage over the whole
+# record (legacy sim_metrics_by_location, its psu_* rows). Both sides are daily means (UTC
+# days); their series tables are keyed by gage, so they pair on location_key.
+version: 1
+name: retrospective_daily
+inputs:
+  primary:
+    dataset: public.usgs_daily_streamflow
+  secondary:
+    - dataset: public.psu_dhbv_hf
+    - dataset: public.psu_dprms_hf
+    - dataset: public.psu_dsacsma_hf
+    - dataset: public.psu_densemble_hf
+pair:
+  on_attribute: location_key
+aggregate:
+  - group_by: [primary_series_key, secondary_dataset]
+    metrics:
+      - count
+      - average
+      - relative_bias
+      - nash_sutcliffe_efficiency
+      - kling_gupta_efficiency
+      - root_mean_standard_deviation_ratio
+output:
+  geometry: primary_series_key
