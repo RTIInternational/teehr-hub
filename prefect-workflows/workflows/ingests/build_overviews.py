@@ -22,7 +22,7 @@ def build_overviews(args: BuildOverviewsDataInput) -> None:
     steps the overviews lack or hold from an older write, and averages blocks of
     ``overview_factors`` pixels on the data's own grid into ``/overviews/<factor>``. The tile
     server uses the data group as full resolution and the overviews as coarser levels, and
-    reprojects each tile on request. Units of whole shards run in this run, or fan out as child runs
+    reprojects each tile on request. Segments of whole shards run in this run, or fan out as child runs
     (``max_child_runs``).
 
     Parameters

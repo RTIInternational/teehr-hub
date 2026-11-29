@@ -2,8 +2,8 @@
 
 Weights are written to the warehouse keyed by location, pixel and grid_name, the grid they
 index (CRS, pixel size, extent). They are shared by every variable and configuration on
-that grid. A MERGE never deletes, so pixels a re-drawn polygon no longer covers stay
-in the table.
+that grid. A rerun replaces the layer's weights on the grid (``replace_where``), so pixels and polygons a
+re-created layer no longer has are removed; ``upsert`` keeps them.
 """
 import logging
 import geopandas as gpd
