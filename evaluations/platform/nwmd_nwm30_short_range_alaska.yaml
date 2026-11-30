@@ -56,5 +56,9 @@ aggregate:
       reps: 1000
       seed: 1234
       quantiles: [0.025, 0.975]
+      # Intervals for legacy's nine; average, minimum and maximum (observed only) get none.
+      metrics: [multiplicative_bias, relative_median, relative_minimum, relative_maximum,
+                relative_standard_deviation, relative_bias, nash_sutcliffe_efficiency,
+                kling_gupta_efficiency, pearson_correlation]
 output:
   geometry: primary_series_key
