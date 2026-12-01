@@ -27,6 +27,8 @@ jobs:
             frontend:
               - 'frontend/**'
               - '.github/workflows/frontend-ci.yaml'
+              # A submodule bump can change the API the v1 client is typed from.
+              - 'teehr-cloud-core'
 
   frontend-ci:
     name: Frontend CI
@@ -35,11 +37,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The v1 client's types come from teehr-cloud-core's control-plane/openapi.json.
+          submodules: true
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -54,6 +59,14 @@ jobs:
       - name: Lint (oxlint)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
+
+      - name: Test (vitest)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+
+      - name: v1 API types current
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check:api
 
       - name: Build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

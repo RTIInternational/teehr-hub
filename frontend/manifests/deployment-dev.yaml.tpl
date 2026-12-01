@@ -54,6 +54,11 @@ spec:
             configMapKeyRef:
               name: teehr-frontend-config
               key: VITE_PREFECT_URL
+        - name: VITE_CONTROL_PLANE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: teehr-frontend-config
+              key: VITE_CONTROL_PLANE_URL
         - name: VITE_JUPYTERHUB_URL
           valueFrom:
             configMapKeyRef:
