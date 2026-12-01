@@ -49,6 +49,13 @@ controlPlane:
   enabled: true
   stagingBucket: teehr-upload-staging-use1
   projectCreatorRoles: control-plane-admin
+  # The control plane serves the dashboards' reads in its pod (/data, distinct:
+  # PyIceberg, DuckDB at most 512 MB a question) on core-a (r5.xlarge, 4 vCPU,
+  # 32 GiB). It idles near 1.3 GiB, so the request says so.
+  cpuRequest: 250m
+  cpuLimit: "2"
+  memoryRequest: 1536Mi
+  memoryLimit: 4Gi
   # Runs across pods (ADR-0017): up to 16 pods a run, one per shard (runs-r5-2xlarge
   # scales 0-20 nodes, so 4 stay free for other runs; node-hours scale with the work).
   runMaxPods: 16
