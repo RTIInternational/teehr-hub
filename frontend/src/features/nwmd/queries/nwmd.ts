@@ -9,6 +9,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import type { Geometry } from 'geojson';
 
 import type { MapMetric } from '@/shared/types/maps';
 import type { Timeseries } from '@/shared/types/timeseries';
@@ -23,7 +24,7 @@ import {
   quantileSuffix,
   runResults,
   runResultsDistinct,
-  runResultsGeoJSON,
+  runResultsArrow,
   type EvaluationSpec,
   type Filter,
   type Row,
@@ -208,8 +209,12 @@ const metricColumns = (options: SourceOptions) => [
   ...Object.values(options.intervals).flat(),
 ];
 
-/** The map's results: one feature per gage, its metrics as properties. */
-export const useResultsGeoJSON = (
+/**
+ * The map's results: a row per gage with every metric (so switching metric reads
+ * nothing), as Arrow and without geometry: the gages' places are read once
+ * (`usePrimaryLocations`), not with every selection.
+ */
+export const useMapResults = (
   source: Source | undefined,
   options: SourceOptions | undefined,
   filters: NwmdMapFilters,
@@ -218,8 +223,8 @@ export const useResultsGeoJSON = (
   const columns = options ? ['primary_series_key', ...metricColumns(options)] : [];
   const filter = source && enabled ? resultsFilter(source, filters) : undefined;
   return useQuery({
-    queryKey: [...keys.results(PROJECT, source?.runId ?? '', columns, filter), 'geojson'],
-    queryFn: ({ signal }) => runResultsGeoJSON(PROJECT, source!.runId, { columns, filter, signal }),
+    queryKey: [...keys.results(PROJECT, source?.runId ?? '', columns, filter), 'arrow'],
+    queryFn: ({ signal }) => runResultsArrow(PROJECT, source!.runId, { columns, filter, signal }),
     enabled: enabled && !!source && !!options,
     staleTime: FOREVER,
   });
@@ -246,11 +251,12 @@ export const useLeadTimeResults = (
   });
 };
 
-export type Gage = { locationKey: string; name: string };
+export type Gage = { locationKey: string; name: string; geometry: Geometry | null };
 
 /**
  * The primary dataset's series, located: series key -> its location in the dataset's
- * layer, and the location's name. Read whole (two columns of each) and kept.
+ * layer, the location's name and its geometry. Read whole (a few columns of each) once a
+ * session: the map places each selection's results with it.
  */
 export const usePrimaryLocations = (primary: string | undefined) =>
   useQuery({
@@ -264,17 +270,22 @@ export const usePrimaryLocations = (primary: string | undefined) =>
       );
       const ts = shown.timeseries;
       if (!ts?.location_layer) throw new Error(`${primary} has no location layer`);
-      const [series, names] = await Promise.all([
+      const [series, places] = await Promise.all([
         datasetRows(project, ts.series_table, { columns: ['series_key', 'location_key'] }),
-        datasetRows(project, ts.location_layer, { columns: ['location_key', 'name'] }),
+        datasetRows(project, ts.location_layer, {
+          columns: ['location_key', 'name', 'geometry'],
+        }),
       ]);
-      const nameOf = new Map(
-        names.map((r) => [String(r.location_key), String((r.name as string | null) ?? '')])
-      );
+      const placeOf = new Map(places.map((r) => [String(r.location_key), r]));
       const gages = new Map<string, Gage>();
       for (const r of series) {
         const locationKey = String(r.location_key);
-        gages.set(String(r.series_key), { locationKey, name: nameOf.get(locationKey) ?? '' });
+        const place = placeOf.get(locationKey);
+        gages.set(String(r.series_key), {
+          locationKey,
+          name: String((place?.name as string | null) ?? ''),
+          geometry: (place?.geometry as Geometry | null) ?? null,
+        });
       }
       return { project, layer: ts.location_layer, gages };
     },

@@ -7,8 +7,9 @@ same parallelism (``src/features/nwmd/queries/nwmd.ts``):
 1. sources: the ``nwmd_*`` evaluations, each one's latest run, its spec and its
    secondary datasets;
 2. options: the filter values of the default source;
-3. map: the results GeoJSON, the primary dataset's series table and location layer
-   (read whole), and the crosswalk (read whole);
+3. map: the results as Arrow without geometry, the primary dataset's series table and
+   location layer with its geometry (read whole, once a session in the dashboard), and
+   the crosswalk (read whole);
 4. gage: one gage's lead-time results, its layer row, and a month of observations
    and forecasts.
 
@@ -177,11 +178,11 @@ class Probe:
 
     def binary(self, path: str, query: dict, accept: str, gzip: bool = False):
         """Every page of a read in ``accept`` (Arrow, Parquet, or JSON gzipped as a
-        browser asks), cursor in ``X-Next-Cursor``; rows counted when pyarrow is
-        installed (bytes are as sent: compressed when gzipped)."""
+        browser asks), cursor in ``X-Next-Cursor``; its pages' bodies. Rows counted
+        when pyarrow is installed (bytes are as sent: compressed when gzipped)."""
 
         def fn(t: Timing):
-            cursor, rows = None, 0
+            cursor, rows, pages = None, 0, []
             while True:
                 body, headers = self._get(
                     path,
@@ -192,13 +193,14 @@ class Probe:
                     raw=True,
                 )
                 rows += _count(body, accept)
+                pages.append(body)
                 cursor = headers.get("X-Next-Cursor") or (
                     json.loads(body).get("next_cursor") if accept == JSON else None
                 )
                 if not cursor:
                     break
             t.rows = rows
-            return rows
+            return pages
 
         return fn
 
@@ -241,6 +243,19 @@ def _count(body: bytes, accept: str) -> int:
     if accept == ARROW:
         return pyarrow.ipc.open_stream(body).read_all().num_rows
     return pyarrow.parquet.read_metadata(io.BytesIO(body)).num_rows
+
+
+def _first_column(pages: list[bytes]) -> list[str]:
+    """The first column's values of Arrow pages (empty without pyarrow)."""
+    try:
+        import pyarrow.ipc
+    except ImportError:
+        return []
+    return [
+        str(v)
+        for body in pages
+        for v in pyarrow.ipc.open_stream(body).read_all().column(0).to_pylist()
+    ]
 
 
 def _row(t: Timing) -> str:
@@ -461,7 +476,7 @@ def probe_source(p, pool, source, primary_cache, crosswalk_cache, gage=None, mon
             p.read,
             "map",
             f"  layer {ts['location_layer']} (whole)",
-            p.paged(data.format(ts["location_layer"]), {"columns": "location_key,name"}),
+            p.paged(data.format(ts["location_layer"]), {"columns": "location_key,name,geometry"}),
         )
         series_f.result(), layer_f.result()
         return {"project": project, "layer": ts["location_layer"]}
@@ -477,13 +492,15 @@ def probe_source(p, pool, source, primary_cache, crosswalk_cache, gage=None, mon
     map_f = pool.submit(
         p.read,
         "map",
-        "results GeoJSON",
-        p.geojson(
+        "results, Arrow, no geometry",
+        p.binary(
             results,
             {
                 "columns": ",".join(["primary_series_key", *options["columns"]]),
                 "filter": results_filter(source, sel),
+                "geometry": "false",
             },
+            ARROW,
         ),
     )
     if primary not in primary_cache:
@@ -494,12 +511,14 @@ def probe_source(p, pool, source, primary_cache, crosswalk_cache, gage=None, mon
         crosswalk_cache[relation] = pool.submit(
             p.read, "map", f"crosswalk {relation} (whole)", crosswalk
         )
-    features = map_f.result() or []
+    keys = _first_column(map_f.result() or [])
     located = primary_cache[primary].result()
     xwalk = crosswalk_cache[relation].result() or {}
-    print(f"  map ready in {time.perf_counter() - start:.2f}s ({len(features)} gages)")
+    print(f"  map ready in {time.perf_counter() - start:.2f}s ({len(keys)} gages)")
 
-    location = gage or (features[0]["properties"]["primary_series_key"] if features else None)
+    location = gage or (keys[0] if keys else None)
+    if not location:
+        print("  no gage to probe: pass --gage (reading Arrow needs pyarrow)")
     if not location:
         return
     secondary_key = xwalk.get(location)
@@ -655,7 +674,7 @@ def diagnose(p: Probe, pool: ThreadPoolExecutor, source: dict) -> None:
             f"results GeoJSON, first page of {rows}",
             p.geojson(results, query, page_rows=rows, max_pages=1),
         )
-    p.read("diag", "results GeoJSON, whole (as the map)", p.geojson(results, query))
+    p.read("diag", "results GeoJSON, whole (the map before Arrow)", p.geojson(results, query))
     project, name = split(source["spec"]["inputs"]["primary"]["dataset"])
     ts = p.read("diag", "primary dataset", p.json(f"/v1/projects/{project}/datasets/{name}"))
     if ts:

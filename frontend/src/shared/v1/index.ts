@@ -14,6 +14,7 @@ export {
   datasetRows,
   latestRun,
   runResults,
+  runResultsArrow,
   runResultsDistinct,
   runResultsGeoJSON,
   valuesOf,
