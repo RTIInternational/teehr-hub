@@ -16,8 +16,9 @@ Each request's time to first byte (about the server's time, plus one round trip)
 and total time are printed, with pages, rows and bytes. Standard library only.
 
 The token is a Keycloak access token for the deployment: sign in to its dashboards
-and copy the bearer token from an API request's ``Authorization`` header (with or
-without ``Bearer``). It is read from ``TEEHR_TOKEN``, else stdin when piped, else the
+and in devtools' Network tab right-click an API request > Copy > Copy as cURL (the
+token is pulled from it; a bare token or ``Bearer <token>`` works too, but devtools
+shortens long header values when shown, so copy the request). It is read from ``TEEHR_TOKEN``, else stdin when piped, else the
 macOS clipboard (``pbpaste``); not from a prompt, since a terminal line holds 1024
 characters and a token is longer. Access tokens are short-lived
 (minutes), so copy a fresh one just before running.
@@ -34,6 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import ssl
 import subprocess
 import sys
@@ -543,7 +545,7 @@ def probe_source(p, pool, source, primary_cache, crosswalk_cache, gage=None, mon
 
 
 def read_token() -> str:
-    """The token from TEEHR_TOKEN, piped stdin, or the clipboard; ``Bearer`` dropped."""
+    """The token from TEEHR_TOKEN, piped stdin, or the clipboard (bare, or in a cURL)."""
     token = os.environ.get("TEEHR_TOKEN", "")
     if not token and not sys.stdin.isatty():
         token = sys.stdin.read()
@@ -552,10 +554,17 @@ def read_token() -> str:
             token = subprocess.run(["pbpaste"], capture_output=True, text=True, check=True).stdout
         except (OSError, subprocess.CalledProcessError):
             token = ""
-    token = token.strip()
-    if token.lower().startswith("bearer "):
-        token = token[7:].strip()
-    if token and token.count(".") != 2:
+    if "\u2026" in token:
+        print(
+            "the copied token is cut short (it has a '\u2026'): in devtools' Network tab,"
+            " right-click an API request > Copy > Copy as cURL, and run again",
+            file=sys.stderr,
+        )
+        return ""
+    # A bare token, `Bearer <token>`, or a whole request copied as cURL.
+    found = re.search(r"Bearer\s+([A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+)", token)
+    token = found.group(1) if found else token.strip()
+    if token and not re.fullmatch(r"[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+", token):
         print("that doesn't look like a token (expected a JWT: a.b.c)", file=sys.stderr)
         return ""
     return token
