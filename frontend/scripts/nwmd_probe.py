@@ -33,6 +33,8 @@ Examples
 from __future__ import annotations
 
 import argparse
+import gzip as gzip_module
+import io
 import json
 import os
 import re
@@ -99,7 +101,7 @@ class Probe:
         self.timings: list[Timing] = []
         self.lock = threading.Lock()
 
-    def _get(self, path: str, query: dict, accept: str, t: Timing):
+    def _get(self, path: str, query: dict, accept: str, t: Timing, gzip: bool = False, raw=False):
         query = {k: v for k, v in query.items() if v is not None}
         url = f"{self.base}{path}"
         if query:
@@ -109,7 +111,7 @@ class Probe:
             headers={
                 "Authorization": f"Bearer {self.token}",
                 "Accept": accept,
-                "Accept-Encoding": "identity",
+                "Accept-Encoding": "gzip" if gzip else "identity",
             },
         )
         start = time.perf_counter()
@@ -127,7 +129,9 @@ class Probe:
         t.total += time.perf_counter() - start
         t.pages += 1
         t.nbytes += len(body)
-        return json.loads(body), headers
+        if headers.get("Content-Encoding") == "gzip":
+            body = gzip_module.decompress(body)
+        return (body if raw else json.loads(body)), headers
 
     def read(self, phase: str, label: str, fn):
         """Run ``fn(timing)``, record its timing, return its result (None on error)."""
@@ -171,6 +175,33 @@ class Probe:
 
         return fn
 
+    def binary(self, path: str, query: dict, accept: str, gzip: bool = False):
+        """Every page of a read in ``accept`` (Arrow, Parquet, or JSON gzipped as a
+        browser asks), cursor in ``X-Next-Cursor``; rows counted when pyarrow is
+        installed (bytes are as sent: compressed when gzipped)."""
+
+        def fn(t: Timing):
+            cursor, rows = None, 0
+            while True:
+                body, headers = self._get(
+                    path,
+                    {**query, "limit": PAGE_ROWS, "cursor": cursor},
+                    accept,
+                    t,
+                    gzip=gzip,
+                    raw=True,
+                )
+                rows += _count(body, accept)
+                cursor = headers.get("X-Next-Cursor") or (
+                    json.loads(body).get("next_cursor") if accept == JSON else None
+                )
+                if not cursor:
+                    break
+            t.rows = rows
+            return rows
+
+        return fn
+
     def geojson(self, path: str, query: dict, page_rows: int = PAGE_ROWS, max_pages=None):
         """Every page of a GeoJSON read (cursor in ``X-Next-Cursor``)."""
 
@@ -191,6 +222,25 @@ class Probe:
             return features
 
         return fn
+
+
+JSON = "application/json"
+ARROW = "application/vnd.apache.arrow.stream"
+PARQUET = "application/vnd.apache.parquet"
+
+
+def _count(body: bytes, accept: str) -> int:
+    """Rows in a page (0 when the format can't be read here)."""
+    if accept == JSON:
+        return len(json.loads(body)["rows"])
+    try:
+        import pyarrow.ipc
+        import pyarrow.parquet
+    except ImportError:
+        return 0
+    if accept == ARROW:
+        return pyarrow.ipc.open_stream(body).read_all().num_rows
+    return pyarrow.parquet.read_metadata(io.BytesIO(body)).num_rows
 
 
 def _row(t: Timing) -> str:
@@ -587,6 +637,13 @@ def diagnose(p: Probe, pool: ThreadPoolExecutor, source: dict) -> None:
     p.read(
         "diag", "results, no geometry (scan only)", p.paged(results, {**query, "geometry": "false"})
     )
+    wide = {**query, "geometry": "false"}
+    for label, accept, gz in (
+        ("results, no geometry, JSON gzipped (as a browser)", JSON, True),
+        ("results, no geometry, Arrow", ARROW, False),
+        ("results, no geometry, Parquet", PARQUET, False),
+    ):
+        p.read("diag", label, p.binary(results, wide, accept, gzip=gz))
     p.read(
         "diag",
         "results, key column only, no geometry",
