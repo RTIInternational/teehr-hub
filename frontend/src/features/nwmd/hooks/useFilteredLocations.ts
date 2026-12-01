@@ -52,7 +52,7 @@ export const useFilteredLocations = () => {
   return {
     ...results,
     data,
-    error: results.error ?? gages.error,
+    error: results.error ?? gages.error ?? crosswalk.error,
     isLoading: isLoading || results.isLoading || gages.isLoading,
   };
 };

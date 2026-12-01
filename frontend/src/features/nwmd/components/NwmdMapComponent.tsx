@@ -730,6 +730,18 @@ const NwmdMapComponent = <TActionTypes extends ActionTypesShape>({
           </div>
         )}
 
+        {/* The map's read failed: say so (cleared by the next read that works) */}
+        {state.mapLoaded && locations.error && !locations.isLoading && (
+          <div
+            className="position-absolute bottom-0 start-50 translate-middle-x mb-4 px-3"
+            style={{ zIndex: 1100, maxWidth: '90%' }}
+          >
+            <div className="alert alert-danger shadow-sm small mb-0 py-2" role="alert">
+              Couldn&apos;t load the map&apos;s results: {locations.error.message}
+            </div>
+          </div>
+        )}
+
         {/* Map Controls */}
         {state.mapLoaded && mapFilterControls}
 
