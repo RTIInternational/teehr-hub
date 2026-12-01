@@ -1,149 +1,94 @@
 import { useMemo, useState } from 'react';
-import { Card, Spinner } from 'react-bootstrap';
-import { Form } from 'react-bootstrap';
+import { Card, Form, Spinner } from 'react-bootstrap';
 
 import PlotlyChart from '@/shared/components/PlotlyChart';
-import { useDistinctValues } from '@/shared/queries/distinctValues';
-import { usePrimaryTimeseries, useSecondaryTimeseries } from '@/shared/queries/timeseries';
 import type { MapLocation } from '@/shared/types/locations';
-import type { TimeseriesFilters } from '@/shared/types/timeseries';
 import {
   filterWaterYearMonthOptions,
-  getMonthDateRangeFromWaterYearMonth,
   getWaterYearMonthOptionsFromQuarters,
 } from '@/shared/utils/dates';
 
-import type { NwmdMapFilters } from '../types/maps';
-import { getConfigurationFilter } from '../utils/filters';
+import { useFilters } from '../hooks/useFilters';
+import { useSecondaryKey, useSelection } from '../hooks/useSelection';
+import { useForecastTimeseries } from '../queries/nwmd';
 
 const MONTH_ORDER = [10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-
 const monthRank = (monthNumber: number) => {
   const idx = MONTH_ORDER.indexOf(monthNumber);
   return idx < 0 ? Number.MAX_SAFE_INTEGER : idx;
 };
-
 const monthKey = (monthNumber: number) => String(monthNumber).padStart(2, '0');
 
+/** A calendar month in UTC: [first instant, first instant of the next). */
+const utcMonth = (calendarYear: number, monthNumber: number) => ({
+  start: new Date(Date.UTC(calendarYear, monthNumber - 1, 1)),
+  end: new Date(Date.UTC(calendarYear, monthNumber, 1)),
+});
+
 type NwmdTimeseriesPlotProps = {
-  table: string;
-  mapFilters: NwmdMapFilters;
   selectedLocation: MapLocation | null;
-  timeseriesFilters: TimeseriesFilters;
 };
 
-const NwmdTimeseriesPlot = ({
-  table,
-  mapFilters,
-  selectedLocation,
-  timeseriesFilters,
-}: NwmdTimeseriesPlotProps) => {
-  const quarters = useDistinctValues(
-    table,
-    'quarter',
-    getConfigurationFilter(mapFilters.configuration ?? undefined)
-  );
-
+/**
+ * The selected gage's observations over a month, and the forecasts issued in it from the
+ * selected configuration (one line each).
+ */
+const NwmdTimeseriesPlot = ({ selectedLocation }: NwmdTimeseriesPlotProps) => {
+  const { mapFilters } = useFilters();
+  const { source, options } = useSelection();
   const [waterYearPreference, setWaterYearPreference] = useState<string | null>(null);
   const [monthPreference, setMonthPreference] = useState<string | null>(null);
 
-  const temporalOptions = useMemo(() => {
-    const quarterValues = Array.isArray(quarters.data) ? quarters.data : [];
-    const expanded = getWaterYearMonthOptionsFromQuarters(quarterValues);
-
-    return filterWaterYearMonthOptions(expanded, {
-      mapWaterYear: mapFilters.waterYear,
-      mapQuarter: mapFilters.quarter,
-      selectedWaterYear: null,
-    });
-  }, [quarters.data, mapFilters.waterYear, mapFilters.quarter]);
+  const temporalOptions = useMemo(
+    () =>
+      filterWaterYearMonthOptions(getWaterYearMonthOptionsFromQuarters(options?.quarters ?? []), {
+        mapWaterYear: mapFilters.waterYear,
+        mapQuarter: mapFilters.quarter,
+        selectedWaterYear: null,
+      }),
+    [options?.quarters, mapFilters.waterYear, mapFilters.quarter]
+  );
 
   const selectedWaterYear = useMemo(() => {
-    const availableYears = temporalOptions.availableWaterYears;
-    if (!availableYears.length) return null;
-
-    if (waterYearPreference && availableYears.includes(waterYearPreference)) {
-      return waterYearPreference;
-    }
-
-    return availableYears[0];
+    const years = temporalOptions.availableWaterYears;
+    if (!years.length) return null;
+    return waterYearPreference && years.includes(waterYearPreference)
+      ? waterYearPreference
+      : years[0];
   }, [temporalOptions.availableWaterYears, waterYearPreference]);
 
-  const availableMonths = useMemo(() => {
-    const source = temporalOptions.constrained;
-    if (!selectedWaterYear) return [];
-
-    return source
-      .filter((item) => item.waterYear === selectedWaterYear)
-      .toSorted((a, b) => monthRank(a.monthNumber) - monthRank(b.monthNumber));
-  }, [temporalOptions.constrained, selectedWaterYear]);
+  const availableMonths = useMemo(
+    () =>
+      selectedWaterYear
+        ? temporalOptions.constrained
+            .filter((item) => item.waterYear === selectedWaterYear)
+            .toSorted((a, b) => monthRank(a.monthNumber) - monthRank(b.monthNumber))
+        : [],
+    [temporalOptions.constrained, selectedWaterYear]
+  );
 
   const selectedMonth = useMemo(() => {
     if (!availableMonths.length) return null;
-
-    if (
-      monthPreference &&
-      availableMonths.some((item) => monthKey(item.monthNumber) === monthPreference)
-    ) {
-      return monthPreference;
-    }
-
-    const mostRecentMonth = [...availableMonths].sort((a, b) => {
-      if (a.calendarYear !== b.calendarYear) return b.calendarYear - a.calendarYear;
-      return b.monthNumber - a.monthNumber;
-    })[0];
-
-    return monthKey(mostRecentMonth.monthNumber);
+    const preferred = availableMonths.find((m) => monthKey(m.monthNumber) === monthPreference);
+    if (preferred) return preferred;
+    return availableMonths.toSorted(
+      (a, b) => b.calendarYear - a.calendarYear || b.monthNumber - a.monthNumber
+    )[0];
   }, [availableMonths, monthPreference]);
 
-  const baseTimeseriesFilters = useMemo(
-    () => ({
-      ...timeseriesFilters,
-      secondary: {
-        ...timeseriesFilters.secondary,
-        configurations: mapFilters.configuration ? [mapFilters.configuration] : [],
-        variables: mapFilters.variable
-          ? [mapFilters.variable]
-          : timeseriesFilters.secondary.variables,
-      },
-    }),
-    [timeseriesFilters, mapFilters.configuration, mapFilters.variable]
+  const month = selectedMonth
+    ? utcMonth(selectedMonth.calendarYear, selectedMonth.monthNumber)
+    : null;
+  const location = selectedLocation?.primary_location_id;
+  const secondary = useSecondaryKey(location);
+  const timeseries = useForecastTimeseries(
+    source,
+    location,
+    secondary.key,
+    secondary.isLoading ? null : month
   );
-
-  const timeseriesFiltersForSelection = useMemo(() => {
-    if (!selectedWaterYear || !selectedMonth) return baseTimeseriesFilters;
-
-    const monthNumber = Number.parseInt(selectedMonth, 10);
-    if (!Number.isFinite(monthNumber)) return baseTimeseriesFilters;
-
-    const monthRange = getMonthDateRangeFromWaterYearMonth(selectedWaterYear, monthNumber);
-    if (!monthRange) return baseTimeseriesFilters;
-
-    return {
-      ...baseTimeseriesFilters,
-      primary: {
-        ...baseTimeseriesFilters.primary,
-        start_date: monthRange.start_date,
-        end_date: monthRange.end_date,
-      },
-      secondary: {
-        ...baseTimeseriesFilters.secondary,
-        reference_start_date: monthRange.start_date,
-        reference_end_date: monthRange.end_date,
-      },
-    };
-  }, [baseTimeseriesFilters, selectedWaterYear, selectedMonth]);
-
-  const primary_location_id = selectedLocation?.primary_location_id;
-  const primary = usePrimaryTimeseries({ primary_location_id, ...timeseriesFiltersForSelection });
-  const secondary = useSecondaryTimeseries({
-    primary_location_id,
-    ...timeseriesFiltersForSelection,
-  });
-
-  const primaryData = primary.data ?? [];
-  const secondaryData = secondary.data ?? [];
-
+  const primaryData = timeseries.data?.primary ?? [];
+  const secondaryData = timeseries.data?.secondary ?? [];
   const hasData = primaryData.length > 0 || secondaryData.length > 0;
 
   return (
@@ -157,7 +102,7 @@ const NwmdTimeseriesPlot = ({
                 size="sm"
                 value={selectedWaterYear ?? ''}
                 onChange={(e) => setWaterYearPreference(e.target.value || null)}
-                disabled={quarters.isLoading || temporalOptions.availableWaterYears.length === 0}
+                disabled={temporalOptions.availableWaterYears.length === 0}
               >
                 {temporalOptions.availableWaterYears.map((waterYear) => (
                   <option key={waterYear} value={waterYear}>
@@ -171,9 +116,9 @@ const NwmdTimeseriesPlot = ({
               <Form.Label className="small fw-bold mb-1">Month</Form.Label>
               <Form.Select
                 size="sm"
-                value={selectedMonth ?? ''}
+                value={selectedMonth ? monthKey(selectedMonth.monthNumber) : ''}
                 onChange={(e) => setMonthPreference(e.target.value || null)}
-                disabled={quarters.isLoading || availableMonths.length === 0}
+                disabled={availableMonths.length === 0}
               >
                 {availableMonths.map((month) => (
                   <option key={monthKey(month.monthNumber)} value={monthKey(month.monthNumber)}>
@@ -193,39 +138,36 @@ const NwmdTimeseriesPlot = ({
               <p>Click on a location on the map to view its time series data.</p>
             </div>
           </div>
-        ) : primary.isLoading || secondary.isLoading ? (
+        ) : timeseries.isLoading || secondary.isLoading ? (
           <div className="d-flex justify-content-center align-items-center flex-grow-1">
             <div className="text-center">
               <Spinner animation="border" variant="primary" />
               <div className="mt-2 small text-muted">Loading timeseries data...</div>
             </div>
           </div>
+        ) : hasData ? (
+          <div className="flex-grow-1 p-2" style={{ overflow: 'hidden', minHeight: 0 }}>
+            <PlotlyChart
+              selectedLocation={selectedLocation}
+              primaryData={primaryData}
+              secondaryData={secondaryData}
+              height="100%"
+              allowForecastSelect={true}
+              showLegend={false}
+            />
+          </div>
         ) : (
-          <>
-            {hasData ? (
-              <div className="flex-grow-1 p-2" style={{ overflow: 'hidden', minHeight: 0 }}>
-                <PlotlyChart
-                  selectedLocation={selectedLocation}
-                  primaryData={primaryData}
-                  secondaryData={secondaryData}
-                  height="100%"
-                  allowForecastSelect={true}
-                  showLegend={false}
-                />
-              </div>
-            ) : (
-              <div className="d-flex align-items-center justify-content-center flex-grow-1">
-                <div className="text-center text-muted">
-                  <div style={{ fontSize: '2rem' }}>📊</div>
-                  <h6>No Data Available</h6>
-                  <p className="small">
-                    Try switching to Filters to adjust the time range or check if data exists for
-                    this location.
-                  </p>
-                </div>
-              </div>
-            )}
-          </>
+          <div className="d-flex align-items-center justify-content-center flex-grow-1">
+            <div className="text-center text-muted">
+              <div style={{ fontSize: '2rem' }}>📊</div>
+              <h6>No Data Available</h6>
+              <p className="small">
+                {timeseries.isError
+                  ? `Couldn't load the timeseries: ${timeseries.error.message}`
+                  : 'No observations or forecasts at this location in the selected month.'}
+              </p>
+            </div>
+          </div>
         )}
       </Card.Body>
     </Card>

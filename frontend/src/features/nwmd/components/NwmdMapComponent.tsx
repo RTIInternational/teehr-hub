@@ -24,7 +24,6 @@ type NwmdMapState = {
 type MapComponentProps<TActionTypes extends ActionTypesShape> = {
   state: NwmdMapState;
   dispatch: Dispatch<MapComponentAction<TActionTypes>>;
-  table: string;
   ActionTypes: TActionTypes;
   selectLocation: (location: MapLocation | null) => void;
   onViewportBoundsChange?: ((bounds: ViewportBounds) => void) | null;
@@ -54,7 +53,6 @@ type MapComponentAction<TActionTypes extends ActionTypesShape> =
 const NwmdMapComponent = <TActionTypes extends ActionTypesShape>({
   state,
   dispatch,
-  table,
   ActionTypes,
   selectLocation,
   onViewportBoundsChange = null,
@@ -72,7 +70,7 @@ const NwmdMapComponent = <TActionTypes extends ActionTypesShape>({
   const visibleLocationBounds = useRef<[[number, number], [number, number]] | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const locations = useFilteredLocations({ table, ...state.mapFilters });
+  const locations = useFilteredLocations();
 
   const selectFeatureOnMap = useCallback(
     (feature: Feature<Point>, options: { flyTo?: boolean } = {}) => {
@@ -728,6 +726,18 @@ const NwmdMapComponent = <TActionTypes extends ActionTypesShape>({
                 <span className="visually-hidden">Loading map data...</span>
               </output>
               <div className="small text-muted">Loading map data...</div>
+            </div>
+          </div>
+        )}
+
+        {/* The map's read failed: say so (cleared by the next read that works) */}
+        {state.mapLoaded && locations.error && !locations.isLoading && (
+          <div
+            className="position-absolute bottom-0 start-50 translate-middle-x mb-4 px-3"
+            style={{ zIndex: 1100, maxWidth: '90%' }}
+          >
+            <div className="alert alert-danger shadow-sm small mb-0 py-2" role="alert">
+              Couldn&apos;t load the map&apos;s results: {locations.error.message}
             </div>
           </div>
         )}

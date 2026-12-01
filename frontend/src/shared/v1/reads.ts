@@ -3,6 +3,8 @@
  * read from one snapshot), distinct values, and an evaluation's latest results.
  */
 
+import { tableFromIPC, type Table, type Vector } from 'apache-arrow';
+
 import { api, call } from './client';
 import { apiError } from './errors';
 import type { Filter } from './filters';
@@ -27,15 +29,33 @@ export interface ReadOptions {
 
 /** Rows per page asked for (the API's JSON cap). */
 const PAGE_ROWS = 10_000;
+/** Rows per page asked for in Arrow (the API's binary cap is larger). */
+const ARROW_PAGE_ROWS = 200_000;
+const ARROW_STREAM = 'application/vnd.apache.arrow.stream';
 
-function query(o: ReadOptions, cursor: string | null, rows: number) {
+function query(o: ReadOptions, cursor: string | null, rows: number, pageRows = PAGE_ROWS) {
   return {
     columns: o.columns?.join(','),
     filter: o.filter,
     unit: o.unit,
-    limit: Math.min(PAGE_ROWS, o.maxRows === undefined ? PAGE_ROWS : o.maxRows - rows),
+    limit: Math.min(pageRows, o.maxRows === undefined ? pageRows : o.maxRows - rows),
     cursor: cursor ?? undefined,
   };
+}
+
+/** An Arrow table's rows as plain objects (int64 as numbers; nulls kept). */
+export function arrowRows(table: Table): Row[] {
+  const columns = table.schema.fields.map((field) => [field.name, table.getChild(field.name)!]);
+  const rows: Row[] = Array.from({ length: table.numRows });
+  for (let i = 0; i < table.numRows; i++) {
+    const row: Row = {};
+    for (const [name, column] of columns as [string, Vector][]) {
+      const value: unknown = column.get(i);
+      row[name] = typeof value === 'bigint' ? Number(value) : value;
+    }
+    rows[i] = row;
+  }
+  return rows;
 }
 
 /** A succeeded run's results: every row the filter keeps (or `maxRows`). */
@@ -82,6 +102,38 @@ export async function datasetRows(
     )) as Page;
     out.push(...(page.rows as Row[]));
     cursor = page.next_cursor ?? null;
+  } while (cursor && (options.maxRows === undefined || out.length < options.maxRows));
+  return out;
+}
+
+/**
+ * A succeeded run's results, read as Arrow and returned as rows, without geometry. For
+ * wide reads (many metric columns): Arrow is several times smaller than JSON and quicker
+ * for the API to make. Timestamps come as epoch milliseconds, not strings.
+ */
+export async function runResultsArrow(
+  project: string,
+  runId: string,
+  options: ReadOptions = {}
+): Promise<Row[]> {
+  const out: Row[] = [];
+  let cursor: string | null = null;
+  do {
+    const { response }: { response: Response } = await api.GET(
+      '/v1/projects/{name}/runs/{run_id}/results',
+      {
+        params: {
+          path: { name: project, run_id: runId },
+          query: { ...query(options, cursor, out.length, ARROW_PAGE_ROWS), geometry: false },
+        },
+        headers: { Accept: ARROW_STREAM },
+        parseAs: 'stream',
+        signal: options.signal,
+      }
+    );
+    if (!response.ok) throw await apiError(response);
+    out.push(...arrowRows(tableFromIPC(new Uint8Array(await response.arrayBuffer()))));
+    cursor = response.headers.get('X-Next-Cursor');
   } while (cursor && (options.maxRows === undefined || out.length < options.maxRows));
   return out;
 }

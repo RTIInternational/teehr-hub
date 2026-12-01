@@ -6,12 +6,11 @@ import { getMetricDisplay, getMetricLabel } from '@/shared/utils/mapMetrics';
 import { useCdfPlot } from '../hooks/useCdfPlots';
 
 type CdfPlotProps = {
-  table: string;
   plotId: string;
 };
 
-export const CdfPlot = ({ table, plotId }: CdfPlotProps) => {
-  const { cdfData, metricName } = useCdfPlot(table, plotId);
+export const CdfPlot = ({ plotId }: CdfPlotProps) => {
+  const { cdfData, metricName } = useCdfPlot(plotId);
   const plotRef = useRef(null);
 
   useEffect(() => {

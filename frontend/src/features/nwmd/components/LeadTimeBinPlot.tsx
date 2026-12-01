@@ -2,244 +2,117 @@ import Plotly from 'plotly.js-dist-min';
 import { useEffect, useMemo, useRef } from 'react';
 import { Card, Spinner } from 'react-bootstrap';
 
-import { useDistinctValues } from '@/shared/queries/distinctValues';
 import type { MapLocation } from '@/shared/types/locations';
 import { getMetricLabel } from '@/shared/utils/mapMetrics';
 
-import { useLeadTimeBinMetrics } from '../queries/useLeadTimeBinMetrics';
-import type { NwmdMapFilters } from '../types/maps';
-import { parseDurationToHours } from '../utils/leadTimeBins';
-import { isNotNull, isNwmdMetric } from '../utils/utils';
+import { useFilters } from '../hooks/useFilters';
+import { useSelection } from '../hooks/useSelection';
+import { useLeadTimeResults } from '../queries/nwmd';
 
-const getMinimumLeadTimeHours = (leadTimeBin: string) => {
-  if (typeof leadTimeBin !== 'string') return null;
-  const minDuration = leadTimeBin.split('_')[0];
-  const hours = parseDurationToHours(minDuration);
-  if (hours === null) return null;
-  return Math.round(hours);
-};
-
-const parseFiniteMetricValue = (value: string) => {
+const finite = (value: unknown) => {
   if (value === null || value === undefined || value === '') return null;
-  const numericValue = Number(value);
-  return Number.isFinite(numericValue) ? numericValue : null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
 };
 
 type LeadTimeBinPlotProps = {
-  table: string;
   selectedLocation: MapLocation | null;
-  mapFilters: NwmdMapFilters;
 };
 
-const LeadTimeBinPlot = ({ table, selectedLocation, mapFilters }: LeadTimeBinPlotProps) => {
-  const primaryLocationId = selectedLocation?.primary_location_id;
+/** The selected gage's metric in each lead time bin, with its interval when it has one. */
+const LeadTimeBinPlot = ({ selectedLocation }: LeadTimeBinPlotProps) => {
+  const location = selectedLocation?.primary_location_id;
+  const { mapFilters } = useFilters();
+  const { source, options, ready } = useSelection();
+  const results = useLeadTimeResults(source, options, mapFilters, location, ready);
+  const plotRef = useRef<HTMLDivElement>(null);
 
-  const plotRef = useRef(null);
+  const metricName = mapFilters.metricName;
+  const interval = metricName ? options?.intervals[metricName] : undefined;
 
-  const leadTimeBins = useDistinctValues(table, 'forecast_lead_time_bin');
-  const leadTimeBinMetrics = useLeadTimeBinMetrics({
-    table,
-    primary_location_id: primaryLocationId,
-    configuration: mapFilters.configuration,
-    variable: mapFilters.variable,
-    waterYear: mapFilters.waterYear,
-    quarter: mapFilters.quarter,
-    threshold: mapFilters.threshold,
-    aggMethod: mapFilters.aggMethod,
-  });
-  const rows = leadTimeBinMetrics.data;
-
-  const metricName = mapFilters?.metricName;
-  const lowerBoundMetricName = metricName ? `${metricName}_boot_0_025` : null;
-  const upperBoundMetricName = metricName ? `${metricName}_boot_0_975` : null;
-
-  const chartData = useMemo(() => {
-    if (!metricName || !lowerBoundMetricName || !upperBoundMetricName || !rows?.length) {
-      return { x: [], y: [] };
-    }
-
-    const rowsByBin = new Map();
-
-    rows.forEach((row) => {
-      const bin = row.forecast_lead_time_bin;
-      if (!bin || rowsByBin.has(bin)) {
-        if (bin && rowsByBin.has(bin)) {
-          console.warn(
-            `LeadTimeBinPlot received duplicate rows for lead time bin ${bin}; using the first row only.`
-          );
-        }
-        return;
-      }
-
-      const value = parseFiniteMetricValue(row[metricName]);
-      const lowerBound = parseFiniteMetricValue(row[lowerBoundMetricName]);
-      const upperBound = parseFiniteMetricValue(row[upperBoundMetricName]);
-
-      if (value === null) {
-        return;
-      }
-
-      const hasConfidenceInterval = lowerBound !== null && upperBound !== null;
-
-      rowsByBin.set(bin, {
-        value,
-        lowerBound: hasConfidenceInterval ? lowerBound : null,
-        upperBound: hasConfidenceInterval ? upperBound : null,
-        hasConfidenceInterval,
-      });
+  const points = useMemo(() => {
+    if (!metricName || !results.data || !options) return [];
+    const byBin = new Map(results.data.map((row) => [String(row.lead_time_bin), row]));
+    return options.leadTimeBins.flatMap((bin) => {
+      const row = byBin.get(bin);
+      const value = row ? finite(row[metricName]) : null;
+      if (value === null) return [];
+      const lower = interval ? finite(row![interval[0]]) : null;
+      const upper = interval ? finite(row![interval[1]]) : null;
+      return [{ bin, value, lower, upper }];
     });
-
-    const availableBins = Array.isArray(leadTimeBins.data)
-      ? leadTimeBins.data.filter((bin) => rowsByBin.has(bin))
-      : [];
-    const fallbackBins = Array.from(rowsByBin.keys()).sort((a, b) => a.localeCompare(b));
-    const orderedBins = availableBins.length ? availableBins : fallbackBins;
-
-    const points = orderedBins
-      .map((bin) => {
-        const item = rowsByBin.get(bin);
-        if (!item) return null;
-
-        const minLeadTimeHours = getMinimumLeadTimeHours(bin);
-        if (minLeadTimeHours === null) return null;
-
-        return {
-          bin,
-          minLeadTimeHours,
-          value: item.value,
-          lowerBound: item.lowerBound,
-          upperBound: item.upperBound,
-          hasConfidenceInterval: item.hasConfidenceInterval,
-        };
-      })
-      .filter(Boolean)
-      .filter(isNotNull)
-      .sort((a, b) => a.minLeadTimeHours - b.minLeadTimeHours);
-
-    const pointsWithCi = points.filter((point) => point.hasConfidenceInterval);
-    const pointsWithoutCi = points.filter((point) => !point.hasConfidenceInterval);
-
-    return {
-      x: points.map((point) => point.minLeadTimeHours),
-      y: points.map((point) => point.value),
-      withCi: {
-        x: pointsWithCi.map((point) => point.minLeadTimeHours),
-        y: pointsWithCi.map((point) => point.value),
-        errorUpper: pointsWithCi.map((point) => point.upperBound - point.value),
-        errorLower: pointsWithCi.map((point) => point.value - point.lowerBound),
-        customdata: pointsWithCi.map((point) => [point.bin, point.lowerBound, point.upperBound]),
-      },
-      withoutCi: {
-        x: pointsWithoutCi.map((point) => point.minLeadTimeHours),
-        y: pointsWithoutCi.map((point) => point.value),
-        customdata: pointsWithoutCi.map((point) => [point.bin]),
-      },
-      customdata: points.map((point) => [point.bin, point.lowerBound, point.upperBound]),
-    };
-  }, [leadTimeBins.data, rows, lowerBoundMetricName, metricName, upperBoundMetricName]);
+  }, [results.data, options, metricName, interval]);
 
   useEffect(() => {
     if (!plotRef.current) return;
-
-    if (!chartData.x.length) {
+    if (!points.length || !metricName) {
       Plotly.purge(plotRef.current);
       return;
     }
-
-    const metricLabel =
-      !!metricName && isNwmdMetric(metricName)
-        ? getMetricLabel(metricName)
-        : metricName || 'metric';
-    const traces: Plotly.Data[] = [];
-
-    if (chartData.withCi?.x.length) {
-      traces.push({
-        x: chartData.withCi.x,
-        y: chartData.withCi.y,
-        type: 'bar',
-        marker: {
-          color: '#0d6efd',
-          line: { color: '#0a58ca', width: 1 },
-        },
+    const metricLabel = getMetricLabel(metricName);
+    const withCi = points.every((p) => p.lower !== null && p.upper !== null);
+    const trace: Plotly.Data = {
+      x: points.map((p) => p.bin),
+      y: points.map((p) => p.value),
+      type: 'bar',
+      marker: { color: '#0d6efd', line: { color: '#0a58ca', width: 1 } },
+      customdata: points.map((p) => [p.lower, p.upper]),
+      hovertemplate:
+        '<b>Lead time</b>: %{x}<br>' +
+        `<b>${metricLabel}</b>: %{y:.2f}` +
+        (withCi ? '<br><b>95% CI</b>: %{customdata[0]:.2f} -- %{customdata[1]:.2f}' : '') +
+        '<extra></extra>',
+      ...(withCi && {
         error_y: {
           type: 'data',
-          array: chartData.withCi.errorUpper,
-          arrayminus: chartData.withCi.errorLower,
+          array: points.map((p) => p.upper! - p.value),
+          arrayminus: points.map((p) => p.value - p.lower!),
           color: '#000000',
           thickness: 1,
           width: 6,
         },
-        customdata: chartData.withCi.customdata,
-        hovertemplate:
-          '<b>Minimum Lead Time (h)</b>: %{x}<br>' +
-          `<b>${metricLabel}</b>: %{y:.2f}<br>` +
-          '<b>95% CI</b>: %{customdata[1]:.2f} -- %{customdata[2]:.2f}<extra></extra>',
-      });
-    }
-
-    if (chartData.withoutCi?.x.length) {
-      traces.push({
-        x: chartData.withoutCi.x,
-        y: chartData.withoutCi.y,
-        type: 'bar',
-        marker: {
-          color: '#0d6efd',
-          line: { color: '#0a58ca', width: 1 },
-        },
-        customdata: chartData.withoutCi.customdata,
-        hovertemplate:
-          '<b>Minimum Lead Time (h)</b>: %{x}<br>' +
-          `<b>${metricLabel}</b>: %{y:.2f}<extra></extra>`,
-      });
-    }
-
+      }),
+    };
     const layout: Partial<Plotly.Layout> = {
-      margin: { l: 70, r: 20, t: 20, b: 60 },
-      xaxis: {
-        title: { text: 'Minimum Lead Time (h)' },
-        tickangle: -30,
-      },
-      yaxis: {
-        title: { text: metricLabel },
-      },
+      margin: { l: 70, r: 20, t: 20, b: 100 },
+      xaxis: { title: { text: 'Lead time' }, type: 'category', tickangle: -90, automargin: true },
+      yaxis: { title: { text: metricLabel } },
       showlegend: false,
     };
-
-    void Plotly.react(plotRef.current, traces, layout, {
+    void Plotly.react(plotRef.current, [trace], layout, {
       responsive: true,
       displayModeBar: 'hover',
     }).catch((error) => {
       console.error('Failed to render LeadTimeBinPlot', error);
     });
-  }, [chartData, metricName]);
+  }, [points, metricName]);
+
+  const message = !location
+    ? 'Select a location to view lead-time metrics.'
+    : !metricName
+      ? 'Select a metric to view the lead-time bin plot.'
+      : results.isError
+        ? `Couldn't load lead-time metrics: ${results.error.message}`
+        : !results.isLoading && !points.length
+          ? 'No lead-time bin data found for current filters.'
+          : null;
 
   return (
     <Card className="shadow-lg h-100 d-flex flex-column" style={{ borderRadius: '8px' }}>
       <Card.Body className="p-2 d-flex flex-column" style={{ minHeight: 0 }}>
-        {!primaryLocationId ? (
+        {message ? (
           <div className="d-flex align-items-center justify-content-center text-muted h-100">
-            Select a location to view lead-time metrics.
+            {message}
           </div>
-        ) : leadTimeBins.isLoading || leadTimeBinMetrics.isLoading ? (
-          <div
-            key="leadTimePlotLoading"
-            className="d-flex align-items-center justify-content-center h-100"
-          >
+        ) : results.isLoading ? (
+          <div className="d-flex align-items-center justify-content-center h-100">
             <div className="text-center">
               <Spinner animation="border" size="sm" />
               <div className="small text-muted mt-2">Loading lead-time metrics...</div>
             </div>
           </div>
-        ) : !metricName ? (
-          <div className="d-flex align-items-center justify-content-center text-muted h-100">
-            Select a metric to view the lead-time bin plot.
-          </div>
-        ) : !chartData.x.length ? (
-          <div className="d-flex align-items-center justify-content-center text-muted h-100">
-            No lead-time bin data found for current filters.
-          </div>
         ) : (
-          <div key="leadTimePlot" ref={plotRef} style={{ width: '100%', height: '100%' }} />
+          <div ref={plotRef} style={{ width: '100%', height: '100%' }} />
         )}
       </Card.Body>
     </Card>

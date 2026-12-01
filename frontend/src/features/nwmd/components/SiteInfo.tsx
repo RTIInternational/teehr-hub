@@ -1,9 +1,12 @@
+import { useMemo } from 'react';
 import { Card, Spinner, Row, Col, Badge, ListGroup } from 'react-bootstrap';
 
 import type { LocationMetadataResponse } from '@/shared/api/locations';
-import { useLocationMetadata } from '@/shared/queries/locations';
 import type { MapLocation } from '@/shared/types/locations';
 import { isPointCollection } from '@/shared/utils/geojson';
+
+import { useSecondaryKey, useSelection } from '../hooks/useSelection';
+import { useLayerRow, usePrimaryLocations } from '../queries/nwmd';
 
 const getUsTimezoneRegion = (timezone: string) => {
   if (!timezone) return null;
@@ -28,8 +31,31 @@ type SiteInfoProps = {
   selectedLocation: MapLocation | null;
 };
 
+/**
+ * The selected gage's row in the primary dataset's location layer (e.g. `usgs_gages`),
+ * as the one feature the panels read.
+ */
+const useGageMetadata = (seriesKey: string | undefined) => {
+  const { source } = useSelection();
+  const primary = source?.spec.inputs.primary;
+  const located = usePrimaryLocations(
+    primary && 'dataset' in primary ? primary.dataset : undefined
+  );
+  const gage = seriesKey ? located.data?.gages.get(seriesKey) : undefined;
+  const row = useLayerRow(located.data?.project, located.data?.layer, gage?.locationKey);
+  const data = useMemo(() => {
+    if (!row.data) return undefined;
+    const { geometry, ...properties } = row.data;
+    return {
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', id: properties.location_key, geometry, properties }],
+    } as unknown as LocationMetadataResponse;
+  }, [row.data]);
+  return { data, isLoading: located.isLoading || row.isLoading };
+};
+
 export const SiteInfo = ({ selectedLocation }: SiteInfoProps) => {
-  const metadata = useLocationMetadata(selectedLocation?.primary_location_id);
+  const metadata = useGageMetadata(selectedLocation?.primary_location_id);
 
   return (
     <Card className="shadow-lg h-100 d-flex flex-column" style={{ borderRadius: '8px' }}>
@@ -83,7 +109,7 @@ const SiteHeader = ({ locationMetadata, selectedLocation }: SiteHeaderProps) => 
   const primaryIdRaw =
     selectedLocation?.primary_location_id || data.id || data.properties?.id || '';
   const primaryIdValue = String(primaryIdRaw).replace(/^usgs-/i, '');
-  const secondaryIdValue = selectedLocation?.secondary_location_id;
+  const secondaryIdValue = useSecondaryKey(selectedLocation?.primary_location_id).key;
   const usgsUrl = getUsgsSiteUrl(
     typeof data.id === 'string' ? data.id?.toUpperCase() : primaryIdRaw
   );

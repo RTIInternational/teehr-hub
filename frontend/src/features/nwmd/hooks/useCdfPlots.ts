@@ -6,9 +6,9 @@ import { ActionTypes, useDashboard } from '../DashboardContext';
 import { computeCdfData } from '../utils/utils';
 import { useFilteredLocations } from './useFilteredLocations';
 
-const useNwmdVisibleLocations = (table: string) => {
+const useNwmdVisibleLocations = () => {
   const { state } = useDashboard();
-  const locations = useFilteredLocations({ table, ...state.mapFilters });
+  const locations = useFilteredLocations();
 
   const visibleLocations = useMemo(() => {
     const features = locations.data?.features || [];
@@ -60,9 +60,9 @@ export const useCdfPlots = () => {
   };
 };
 
-export const useCdfPlot = (table: string, plotId: string) => {
+export const useCdfPlot = (plotId: string) => {
   const { state } = useDashboard();
-  const { visibleLocations } = useNwmdVisibleLocations(table);
+  const { visibleLocations } = useNwmdVisibleLocations();
 
   const cdfData = useMemo(() => {
     const metricName = state.cdfPlots?.[plotId]?.metricName || null;

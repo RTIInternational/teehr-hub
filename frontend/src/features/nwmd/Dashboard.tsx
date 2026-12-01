@@ -11,19 +11,15 @@ import NwmdMapComponent from './components/NwmdMapComponent';
 import NwmdTimeseriesPlot from './components/NwmdTimeseriesPlot';
 import { SiteInfo } from './components/SiteInfo';
 import { useDashboard, ActionTypes } from './DashboardContext';
-import { useFilters } from './hooks/useFilters';
-import { useInitialFilters } from './hooks/useInitialFilters';
 import { useLocationSelection } from './hooks/useLocationSelection';
+import { useResolvedFilters } from './hooks/useSelection';
 import type { ViewportBounds } from './types/maps';
 
 export const Dashboard = () => {
-  const tables = ['nwmd_metrics_by_location_v3'];
-
-  const initialFilters = useInitialFilters(tables[0]);
+  const selection = useResolvedFilters();
 
   const { state, dispatch } = useDashboard();
   const { selectLocation, selectedLocation } = useLocationSelection();
-  const { mapFilters, timeseriesFilters } = useFilters();
   const hasSelectedLocation = Boolean(state.selectedLocation?.primary_location_id);
 
   const handleViewportBoundsChange = useCallback(
@@ -89,10 +85,10 @@ export const Dashboard = () => {
           >
             <Tabs defaultActiveKey="filter" id="cdf-tabs">
               <Tab eventKey="filter" title="Filters" className="overflow-y-auto">
-                <FilterSidebar tables={tables} />
+                <FilterSidebar />
               </Tab>
               <Tab eventKey="cdf" title="CDF Config">
-                <CdfSidebar tables={tables} />
+                <CdfSidebar />
               </Tab>
             </Tabs>
           </div>
@@ -113,11 +109,10 @@ export const Dashboard = () => {
             <NwmdMapComponent
               state={state}
               dispatch={dispatch}
-              table={tables[0]}
               ActionTypes={ActionTypes}
               selectLocation={selectLocation}
               onViewportBoundsChange={handleViewportBoundsChange}
-              isLoading={initialFilters.isLoading}
+              isLoading={selection.isLoading}
             />
           </div>
 
@@ -142,12 +137,11 @@ export const Dashboard = () => {
                 gap: '5px',
               }}
             >
-              <CdfPlot table={tables[0]} plotId="Metric 1" />
-              <CdfPlot table={tables[0]} plotId="Metric 2" />
-              <CdfPlot table={tables[0]} plotId="Metric 3" />
-              <CdfPlot table={tables[0]} plotId="Metric 4" />
+              <CdfPlot plotId="Metric 1" />
+              <CdfPlot plotId="Metric 2" />
+              <CdfPlot plotId="Metric 3" />
+              <CdfPlot plotId="Metric 4" />
             </div>
-            {/* )} */}
           </div>
 
           <div
@@ -191,12 +185,7 @@ export const Dashboard = () => {
                     overflow: 'hidden', // Prevent the panel itself from overflowing
                   }}
                 >
-                  <NwmdTimeseriesPlot
-                    table={tables[0]}
-                    mapFilters={mapFilters}
-                    selectedLocation={selectedLocation}
-                    timeseriesFilters={timeseriesFilters}
-                  />
+                  <NwmdTimeseriesPlot selectedLocation={selectedLocation} />
                 </div>
                 <div
                   style={{
@@ -206,11 +195,7 @@ export const Dashboard = () => {
                     overflow: 'hidden',
                   }}
                 >
-                  <LeadTimeBinPlot
-                    table={tables[0]}
-                    selectedLocation={state.selectedLocation}
-                    mapFilters={mapFilters}
-                  />
+                  <LeadTimeBinPlot selectedLocation={state.selectedLocation} />
                 </div>
               </>
             )}
