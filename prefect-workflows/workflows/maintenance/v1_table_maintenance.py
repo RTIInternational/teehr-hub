@@ -218,9 +218,13 @@ def v1_table_maintenance(
         },
     )
     spark = ev.spark
-    names = tables or sorted(
+    present = sorted(
         r["tableName"] for r in spark.sql(f"SHOW TABLES IN {CATALOG}.{namespace}").collect()
     )
+    unknown = sorted(set(tables or ()) - set(present))
+    if unknown:
+        raise ValueError(f"no table {', '.join(map(repr, unknown))} in {CATALOG}.{namespace}")
+    names = tables or present
     since = None if days is None else datetime.now(UTC) - timedelta(days=days)
     for table in names:
         set_now = set_layout_properties(spark, namespace, table)
