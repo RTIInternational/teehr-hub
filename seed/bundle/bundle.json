@@ -1,0 +1,643 @@
+{
+  "description": "TEEHR Hub: legacy's 21 development gages; NWM 3.1 forecasts issued 2026-10-05 to 2026-11-05; NWM 3.0 retrospective and Penn State models for water year 2010; the platform evaluations of them. Exported from https://control-plane.teehr.rtiamanzi.org by seed/export.py.",
+  "projects": [
+    {
+      "name": "public",
+      "datasets": [
+        {
+          "create": {
+            "type": "layer",
+            "name": "usgs_gages",
+            "description": "USGS stream gages",
+            "source": "Legacy TEEHR warehouse (locations, location attributes, crosswalk); USGS Water Data. Locations: USGS; https://github.com/DOI-USGS/dataretrieval-python; retrieved 04-01-2026",
+            "attributes": [
+              {
+                "name": "aggecoregion",
+                "type": "string"
+              },
+              {
+                "name": "bfi_mean",
+                "type": "float64"
+              },
+              {
+                "name": "county",
+                "type": "string"
+              },
+              {
+                "name": "county_name",
+                "type": "string"
+              },
+              {
+                "name": "dam_dist_nearest_km",
+                "type": "float64"
+              },
+              {
+                "name": "disturbance_index",
+                "type": "float64"
+              },
+              {
+                "name": "drainage_area",
+                "type": "float64"
+              },
+              {
+                "name": "drainage_area_km2",
+                "type": "float64"
+              },
+              {
+                "name": "ecoregion_l2",
+                "type": "string"
+              },
+              {
+                "name": "elev_mean_m",
+                "type": "float64"
+              },
+              {
+                "name": "epa_ecoregion_l1",
+                "type": "string"
+              },
+              {
+                "name": "epa_ecoregion_l2",
+                "type": "string"
+              },
+              {
+                "name": "first_year",
+                "type": "int32"
+              },
+              {
+                "name": "gagesii_class",
+                "type": "string"
+              },
+              {
+                "name": "has_inst_discharge",
+                "type": "boolean"
+              },
+              {
+                "name": "has_inst_stage",
+                "type": "boolean"
+              },
+              {
+                "name": "has_max_daily_discharge",
+                "type": "boolean"
+              },
+              {
+                "name": "has_max_daily_stage",
+                "type": "boolean"
+              },
+              {
+                "name": "has_mean_daily_discharge",
+                "type": "boolean"
+              },
+              {
+                "name": "has_mean_daily_stage",
+                "type": "boolean"
+              },
+              {
+                "name": "horton_percent",
+                "type": "float64"
+              },
+              {
+                "name": "huc10",
+                "type": "string"
+              },
+              {
+                "name": "huc12",
+                "type": "string"
+              },
+              {
+                "name": "huc2",
+                "type": "string"
+              },
+              {
+                "name": "huc4",
+                "type": "string"
+              },
+              {
+                "name": "huc6",
+                "type": "string"
+              },
+              {
+                "name": "huc8",
+                "type": "string"
+              },
+              {
+                "name": "iana_timezone",
+                "type": "string"
+              },
+              {
+                "name": "is_active",
+                "type": "boolean"
+              },
+              {
+                "name": "last_year",
+                "type": "int32"
+              },
+              {
+                "name": "max_record",
+                "type": "float64"
+              },
+              {
+                "name": "ndams",
+                "type": "float64"
+              },
+              {
+                "name": "ndams_100km2",
+                "type": "float64"
+              },
+              {
+                "name": "ndams_major",
+                "type": "float64"
+              },
+              {
+                "name": "ndams_major_100km2",
+                "type": "float64"
+              },
+              {
+                "name": "num_timeseries",
+                "type": "int32"
+              },
+              {
+                "name": "nwm30_calb",
+                "type": "string"
+              },
+              {
+                "name": "nws_region",
+                "type": "string"
+              },
+              {
+                "name": "pcpn_mean_mm",
+                "type": "float64"
+              },
+              {
+                "name": "pcpn_percent_snow",
+                "type": "float64"
+              },
+              {
+                "name": "percent_canals",
+                "type": "float64"
+              },
+              {
+                "name": "percent_developed",
+                "type": "float64"
+              },
+              {
+                "name": "percent_imperv",
+                "type": "float64"
+              },
+              {
+                "name": "percent_irrig",
+                "type": "float64"
+              },
+              {
+                "name": "q10_cms",
+                "type": "float64"
+              },
+              {
+                "name": "q50_cms",
+                "type": "float64"
+              },
+              {
+                "name": "q90_cms",
+                "type": "float64"
+              },
+              {
+                "name": "relief_ratio",
+                "type": "float64"
+              },
+              {
+                "name": "rfc",
+                "type": "string"
+              },
+              {
+                "name": "rfc_action_flow_cms",
+                "type": "float64"
+              },
+              {
+                "name": "rfc_major_flow_cms",
+                "type": "float64"
+              },
+              {
+                "name": "rfc_minor_flow_cms",
+                "type": "float64"
+              },
+              {
+                "name": "rfc_moderate_flow_cms",
+                "type": "float64"
+              },
+              {
+                "name": "runoff_mean_mm",
+                "type": "float64"
+              },
+              {
+                "name": "runoff_ratio",
+                "type": "float64"
+              },
+              {
+                "name": "season_index",
+                "type": "float64"
+              },
+              {
+                "name": "sinuousity",
+                "type": "float64"
+              },
+              {
+                "name": "site_type_code",
+                "type": "string"
+              },
+              {
+                "name": "slope_mean_percent",
+                "type": "float64"
+              },
+              {
+                "name": "state",
+                "type": "string"
+              },
+              {
+                "name": "state_name",
+                "type": "string"
+              },
+              {
+                "name": "storage_max_mlkm2",
+                "type": "float64"
+              },
+              {
+                "name": "storage_normal_mlkm2",
+                "type": "float64"
+              },
+              {
+                "name": "stream_order",
+                "type": "int32"
+              },
+              {
+                "name": "temp_mean_c",
+                "type": "float64"
+              },
+              {
+                "name": "timezone",
+                "type": "string"
+              },
+              {
+                "name": "topo_wetness_index",
+                "type": "float64"
+              },
+              {
+                "name": "wfo",
+                "type": "string"
+              },
+              {
+                "name": "withdrawals_mlkm2",
+                "type": "float64"
+              }
+            ]
+          },
+          "data": "rows/usgs_gages.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "usgs_inst_streamflow",
+            "description": "USGS instantaneous streamflow (discharge, 00060), hourly values",
+            "role": "observed",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [
+              "approval_status",
+              "qualifier"
+            ],
+            "location_layer": "usgs_gages",
+            "time_partition": "month",
+            "source": "USGS Water Data (api.waterdata.usgs.gov): instantaneous discharge, 00060, hourly"
+          },
+          "data": "rows/usgs_inst_streamflow.parquet",
+          "series": "rows/usgs_inst_streamflow__series.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "usgs_daily_streamflow",
+            "description": "USGS daily mean streamflow (discharge, 00060), at midnight UTC of each day",
+            "role": "observed",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "mean",
+            "period": "day_starting",
+            "optional_columns": [
+              "approval_status",
+              "qualifier"
+            ],
+            "location_layer": "usgs_gages",
+            "time_partition": "month",
+            "source": "USGS Water Data (api.waterdata.usgs.gov): daily mean discharge, 00060, statistic 00003"
+          },
+          "data": "rows/usgs_daily_streamflow.parquet",
+          "series": "rows/usgs_daily_streamflow__series.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "nwm31_short_range",
+            "description": "NWM 3.1 short range streamflow at the gages' reaches",
+            "role": "forecast",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [
+              "reference_time"
+            ],
+            "time_partition": "month",
+            "source": "NOAA National Water Model operational channel_rt (GCS national-water-model); history before the v1 ingests copied from the legacy TEEHR warehouse"
+          },
+          "data": "rows/nwm31_short_range.parquet",
+          "series": "rows/nwm31_short_range__series.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "nwm31_short_range_hawaii",
+            "description": "NWM 3.1 short range hawaii streamflow at the gages' reaches",
+            "role": "forecast",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [
+              "reference_time"
+            ],
+            "time_partition": "month",
+            "source": "NOAA National Water Model operational channel_rt (GCS national-water-model); history before the v1 ingests copied from the legacy TEEHR warehouse",
+            "series_table": "nwm31_short_range_series"
+          },
+          "data": "rows/nwm31_short_range_hawaii.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "nwm31_short_range_puertorico",
+            "description": "NWM 3.1 short range puertorico streamflow at the gages' reaches",
+            "role": "forecast",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [
+              "reference_time"
+            ],
+            "time_partition": "month",
+            "source": "NOAA National Water Model operational channel_rt (GCS national-water-model); history before the v1 ingests copied from the legacy TEEHR warehouse",
+            "series_table": "nwm31_short_range_series"
+          },
+          "data": "rows/nwm31_short_range_puertorico.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "nwm31_short_range_alaska",
+            "description": "NWM 3.1 short range alaska streamflow at the gages' reaches",
+            "role": "forecast",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [
+              "reference_time"
+            ],
+            "time_partition": "month",
+            "source": "NOAA National Water Model operational channel_rt (GCS national-water-model); history before the v1 ingests copied from the legacy TEEHR warehouse",
+            "series_table": "nwm31_short_range_series"
+          },
+          "data": "rows/nwm31_short_range_alaska.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "nwm31_medium_range",
+            "description": "NWM 3.1 medium range mem1 streamflow at the gages' reaches",
+            "role": "forecast",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [
+              "reference_time",
+              "member"
+            ],
+            "time_partition": "month",
+            "source": "NOAA National Water Model operational channel_rt (GCS national-water-model); history before the v1 ingests copied from the legacy TEEHR warehouse",
+            "series_table": "nwm31_short_range_series"
+          },
+          "data": "rows/nwm31_medium_range.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "nwm31_medium_range_alaska",
+            "description": "NWM 3.1 medium range alaska mem1 streamflow at the gages' reaches",
+            "role": "forecast",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [
+              "reference_time",
+              "member"
+            ],
+            "time_partition": "month",
+            "source": "NOAA National Water Model operational channel_rt (GCS national-water-model); history before the v1 ingests copied from the legacy TEEHR warehouse",
+            "series_table": "nwm31_short_range_series"
+          },
+          "data": "rows/nwm31_medium_range_alaska.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "nwm31_medium_range_blend",
+            "description": "NWM 3.1 medium range blend streamflow at the gages' reaches",
+            "role": "forecast",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [
+              "reference_time"
+            ],
+            "time_partition": "month",
+            "source": "NOAA National Water Model operational channel_rt (GCS national-water-model); history before the v1 ingests copied from the legacy TEEHR warehouse",
+            "series_table": "nwm31_short_range_series"
+          },
+          "data": "rows/nwm31_medium_range_blend.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "nwm31_medium_range_blend_alaska",
+            "description": "NWM 3.1 medium range blend alaska streamflow at the gages' reaches",
+            "role": "forecast",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [
+              "reference_time"
+            ],
+            "time_partition": "month",
+            "source": "NOAA National Water Model operational channel_rt (GCS national-water-model); history before the v1 ingests copied from the legacy TEEHR warehouse",
+            "series_table": "nwm31_short_range_series"
+          },
+          "data": "rows/nwm31_medium_range_blend_alaska.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "nwm30_medium_range",
+            "description": "nwm30_medium_range (legacy copy)",
+            "role": "forecast",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [
+              "reference_time",
+              "member"
+            ],
+            "time_partition": "month",
+            "source": "Legacy TEEHR warehouse (copied)"
+          }
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "nwm30_retrospective",
+            "description": "NWM 3.0 retrospective hourly streamflow at the gages' reaches, 1981-2023",
+            "role": "simulated",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "inst",
+            "period": "instant",
+            "optional_columns": [],
+            "time_partition": "month",
+            "source": "NOAA National Water Model 3.0 retrospective (CHRTOUT); copied from the legacy TEEHR warehouse",
+            "series_table": "nwm30_medium_range_series"
+          },
+          "data": "rows/nwm30_retrospective.parquet",
+          "series": "rows/nwm30_retrospective__series.parquet"
+        },
+        {
+          "create": {
+            "type": "crosswalk",
+            "name": "usgs_nwm31",
+            "description": "USGS gages to their nwm31 reaches",
+            "left": "usgs_inst_streamflow",
+            "right": "nwm31_short_range",
+            "source": "Legacy TEEHR warehouse (location crosswalks)"
+          },
+          "data": "rows/usgs_nwm31.parquet"
+        },
+        {
+          "create": {
+            "type": "crosswalk",
+            "name": "usgs_nwm30",
+            "description": "USGS gages to their nwm30 reaches",
+            "left": "usgs_inst_streamflow",
+            "right": "nwm30_medium_range",
+            "source": "Legacy TEEHR warehouse (locations, location attributes, crosswalk); USGS Water Data"
+          },
+          "data": "rows/usgs_nwm30.parquet"
+        },
+        {
+          "create": {
+            "type": "percentiles",
+            "name": "usgs_inst_streamflow_percentiles",
+            "description": "percentiles of usgs_inst_streamflow",
+            "observed": "usgs_inst_streamflow"
+          },
+          "mode": "overwrite",
+          "data": "rows/usgs_inst_streamflow_percentiles.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "psu_dhbv_hf",
+            "description": "PSU differentiable HBV simulations, AORC forcing, Hydrofabric v2.2, 1980-1995 training period",
+            "role": "simulated",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "mean",
+            "period": "day_starting",
+            "optional_columns": [],
+            "location_layer": "usgs_gages",
+            "time_partition": "month",
+            "source": "Penn State (MHPI) differentiable models, AORC forcing, Hydrofabric v2.2, 1980-1995 training; copied from the legacy TEEHR warehouse"
+          },
+          "data": "rows/psu_dhbv_hf.parquet",
+          "series": "rows/psu_dhbv_hf__series.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "psu_dprms_hf",
+            "description": "PSU differentiable PRMS simulations, AORC forcing, Hydrofabric v2.2, 1980-1995 training period",
+            "role": "simulated",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "mean",
+            "period": "day_starting",
+            "optional_columns": [],
+            "location_layer": "usgs_gages",
+            "time_partition": "month",
+            "source": "Penn State (MHPI) differentiable models, AORC forcing, Hydrofabric v2.2, 1980-1995 training; copied from the legacy TEEHR warehouse",
+            "series_table": "psu_dhbv_hf_series"
+          },
+          "data": "rows/psu_dprms_hf.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "psu_dsacsma_hf",
+            "description": "PSU differentiable SACSMA simulations, AORC forcing, Hydrofabric v2.2, 1980-1995 training period",
+            "role": "simulated",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "mean",
+            "period": "day_starting",
+            "optional_columns": [],
+            "location_layer": "usgs_gages",
+            "time_partition": "month",
+            "source": "Penn State (MHPI) differentiable models, AORC forcing, Hydrofabric v2.2, 1980-1995 training; copied from the legacy TEEHR warehouse",
+            "series_table": "psu_dhbv_hf_series"
+          },
+          "data": "rows/psu_dsacsma_hf.parquet"
+        },
+        {
+          "create": {
+            "type": "timeseries",
+            "name": "psu_densemble_hf",
+            "description": "PSU ensemble mean of dHBV-dPRMS-dSACSMA, AORC forcing, Hydrofabric v2.2, 1980-1995 training period",
+            "role": "simulated",
+            "variable": "streamflow",
+            "unit": "m3/s",
+            "statistic": "mean",
+            "period": "day_starting",
+            "optional_columns": [],
+            "location_layer": "usgs_gages",
+            "time_partition": "month",
+            "source": "Penn State (MHPI) differentiable models, AORC forcing, Hydrofabric v2.2, 1980-1995 training; copied from the legacy TEEHR warehouse",
+            "series_table": "psu_dhbv_hf_series"
+          },
+          "data": "rows/psu_densemble_hf.parquet"
+        }
+      ]
+    },
+    {
+      "name": "platform",
+      "evaluations": [
+        "evaluations/nwmd_nwm31_short_range.yaml",
+        "evaluations/nwmd_nwm31_short_range_alaska.yaml",
+        "evaluations/nwmd_nwm31_medium_range.yaml",
+        "evaluations/retrospective_hourly.yaml",
+        "evaluations/retrospective_daily.yaml"
+      ]
+    }
+  ]
+}

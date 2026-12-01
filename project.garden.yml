@@ -34,6 +34,10 @@ environments:
       teehrCoreVersion: cd2e7503bfc2715855742e2cb116c44d3dcdbeb3
       stableTeehrVersion: place-holder # Needed for sync to work for some reason.
       previousTeehrVersion: place-holder
+      # The local seed (teehr-cloud-core's control-plane-local-seed): the hub's 21 gages,
+      # a month of NWM 3.1 forecasts and the platform evaluations (seed/README.md).
+      # Relative to teehr-cloud-core/control-plane.
+      localSeed: ../../seed/bundle
       polaris:
         inCluster: "true"
         catalogS3PathStyleAccess: "true"
