@@ -150,7 +150,7 @@ class Probe:
 
         return fn
 
-    def paged(self, path: str, query: dict):
+    def paged(self, path: str, query: dict, page_rows: int = PAGE_ROWS, max_pages=None):
         """Every page of a JSON read (``rows`` + ``next_cursor``)."""
 
         def fn(t: Timing):
@@ -158,20 +158,20 @@ class Probe:
             while True:
                 page, _ = self._get(
                     path,
-                    {**query, "limit": PAGE_ROWS, "cursor": cursor},
+                    {**query, "limit": page_rows, "cursor": cursor},
                     "application/json",
                     t,
                 )
                 rows.extend(page["rows"])
                 cursor = page.get("next_cursor")
-                if not cursor:
+                if not cursor or t.pages == max_pages:
                     break
             t.rows = len(rows)
             return rows
 
         return fn
 
-    def geojson(self, path: str, query: dict):
+    def geojson(self, path: str, query: dict, page_rows: int = PAGE_ROWS, max_pages=None):
         """Every page of a GeoJSON read (cursor in ``X-Next-Cursor``)."""
 
         def fn(t: Timing):
@@ -179,13 +179,13 @@ class Probe:
             while True:
                 page, headers = self._get(
                     path,
-                    {**query, "limit": PAGE_ROWS, "cursor": cursor},
+                    {**query, "limit": page_rows, "cursor": cursor},
                     "application/geo+json",
                     t,
                 )
                 features.extend(page["features"])
                 cursor = headers.get("X-Next-Cursor")
-                if not cursor:
+                if not cursor or t.pages == max_pages:
                     break
             t.rows = len(features)
             return features
@@ -570,6 +570,57 @@ def read_token() -> str:
     return token
 
 
+def diagnose(p: Probe, pool: ThreadPoolExecutor, source: dict) -> None:
+    """The map's reads one at a time (no contention), and the results read split
+    into its parts: the scan alone (no geometry), then placing pages of growing size."""
+    print(f"\n== diagnose {source['slug']}|{source['dataset']} (one read at a time)")
+    options = load_options(p, pool, source)
+    if options is None:
+        return
+    sel = defaults(options)
+    print(f"  selection: {sel}")
+    results = f"/v1/projects/{PROJECT}/runs/{source['run']}/results"
+    query = {
+        "columns": ",".join(["primary_series_key", *options["columns"]]),
+        "filter": results_filter(source, sel),
+    }
+    p.read(
+        "diag", "results, no geometry (scan only)", p.paged(results, {**query, "geometry": "false"})
+    )
+    p.read(
+        "diag",
+        "results, key column only, no geometry",
+        p.paged(results, {**query, "columns": "primary_series_key", "geometry": "false"}),
+    )
+    for rows in (100, 1000):
+        p.read(
+            "diag",
+            f"results GeoJSON, first page of {rows}",
+            p.geojson(results, query, page_rows=rows, max_pages=1),
+        )
+    p.read("diag", "results GeoJSON, whole (as the map)", p.geojson(results, query))
+    project, name = split(source["spec"]["inputs"]["primary"]["dataset"])
+    ts = p.read("diag", "primary dataset", p.json(f"/v1/projects/{project}/datasets/{name}"))
+    if ts:
+        data = f"/v1/projects/{project}/datasets/{{}}/data"
+        ts = ts["timeseries"]
+        p.read(
+            "diag",
+            "series table (whole)",
+            p.paged(data.format(ts["series_table"]), {"columns": "series_key,location_key"}),
+        )
+        p.read(
+            "diag",
+            "layer, key + name (whole)",
+            p.paged(data.format(ts["location_layer"]), {"columns": "location_key,name"}),
+        )
+        p.read(
+            "diag",
+            "layer, key + geometry (whole)",
+            p.paged(data.format(ts["location_layer"]), {"columns": "location_key,geometry"}),
+        )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
@@ -580,6 +631,11 @@ def main() -> int:
     parser.add_argument("--insecure", action="store_true", help="skip TLS verification")
     parser.add_argument(
         "--all-sources", action="store_true", help="probe every source, not just the default"
+    )
+    parser.add_argument(
+        "--diagnose",
+        action="store_true",
+        help="time the default source's map reads one at a time, and in parts",
     )
     parser.add_argument("--gage", help="primary series key (default: the map's first gage)")
     parser.add_argument("--month", help="YYYY-MM for the timeseries reads")
@@ -611,7 +667,9 @@ def main() -> int:
         )
         primary_cache: dict = {}
         crosswalk_cache: dict = {}
-        for s in sources if args.all_sources else [first]:
+        if args.diagnose:
+            diagnose(p, pool, first)
+        for s in [] if args.diagnose else sources if args.all_sources else [first]:
             probe_source(p, pool, s, primary_cache, crosswalk_cache, args.gage, args.month)
 
     print(f"\ntotal {time.perf_counter() - start:.2f}s; slowest reads:")
