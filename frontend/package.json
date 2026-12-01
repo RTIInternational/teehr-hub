@@ -13,6 +13,7 @@
     "keycloak-js": "^26.2.1",
     "luxon": "^3.7.2",
     "maplibre-gl": "^5.13.0",
+    "openapi-fetch": "0.17.0",
     "plotly.js-dist-min": "^3.3.0",
     "pmtiles": "^4.5.0",
     "react": "^19.2.0",
@@ -28,7 +29,10 @@
     "format:check": "oxfmt --check '**/*.{ts,tsx,css}'",
     "format:fix": "oxfmt '**/*.{ts,tsx,css}'",
     "lint": "oxlint . --report-unused-disable-directives --max-warnings 0",
-    "lint:fix": "oxlint . --fix"
+    "lint:fix": "oxlint . --fix",
+    "gen:api": "npx --yes -p typescript@5.9.3 -p openapi-typescript@7.13.0 openapi-typescript ../teehr-cloud-core/control-plane/openapi.json -o src/shared/v1/schema.d.ts --default-non-nullable false && oxfmt src/shared/v1/schema.d.ts",
+    "check:api": "npm run gen:api && git diff --exit-code -- src/shared/v1/schema.d.ts",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
@@ -43,6 +47,7 @@
     "oxlint": "^1.79.0",
     "oxlint-tsgolint": "^7.0.2001",
     "typescript": "^7.0.2",
-    "vite": "^7.2.6"
+    "vite": "^7.2.6",
+    "vitest": "5.1.2"
   }
 }

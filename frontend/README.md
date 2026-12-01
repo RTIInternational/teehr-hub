@@ -75,6 +75,8 @@ Create a `.env` file in the project root to configure the API endpoint and exter
 
 ```
 VITE_API_BASE_URL=http://localhost:8000
+# The control plane (v1 API: projects, evaluations, results), for src/shared/v1
+VITE_CONTROL_PLANE_URL=https://control-plane.teehr.local.app.garden
 VITE_KEYCLOAK_URL=https://auth.teehr.local.app.garden
 VITE_PREFECT_URL=https://prefect.teehr.local.app.garden
 VITE_JUPYTERHUB_URL=https://hub.teehr.local.app.garden/hub/spawn
