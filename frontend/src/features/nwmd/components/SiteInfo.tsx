@@ -5,7 +5,7 @@ import type { LocationMetadataResponse } from '@/shared/api/locations';
 import type { MapLocation } from '@/shared/types/locations';
 import { isPointCollection } from '@/shared/utils/geojson';
 
-import { useSelection } from '../hooks/useSelection';
+import { useSecondaryKey, useSelection } from '../hooks/useSelection';
 import { useLayerRow, usePrimaryLocations } from '../queries/nwmd';
 
 const getUsTimezoneRegion = (timezone: string) => {
@@ -109,7 +109,7 @@ const SiteHeader = ({ locationMetadata, selectedLocation }: SiteHeaderProps) => 
   const primaryIdRaw =
     selectedLocation?.primary_location_id || data.id || data.properties?.id || '';
   const primaryIdValue = String(primaryIdRaw).replace(/^usgs-/i, '');
-  const secondaryIdValue = selectedLocation?.secondary_location_id;
+  const secondaryIdValue = useSecondaryKey(selectedLocation?.primary_location_id).key;
   const usgsUrl = getUsgsSiteUrl(
     typeof data.id === 'string' ? data.id?.toUpperCase() : primaryIdRaw
   );

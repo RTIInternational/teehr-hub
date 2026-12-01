@@ -9,7 +9,7 @@ import {
 } from '@/shared/utils/dates';
 
 import { useFilters } from '../hooks/useFilters';
-import { useSelection } from '../hooks/useSelection';
+import { useSecondaryKey, useSelection } from '../hooks/useSelection';
 import { useForecastTimeseries } from '../queries/nwmd';
 
 const MONTH_ORDER = [10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -79,11 +79,13 @@ const NwmdTimeseriesPlot = ({ selectedLocation }: NwmdTimeseriesPlotProps) => {
   const month = selectedMonth
     ? utcMonth(selectedMonth.calendarYear, selectedMonth.monthNumber)
     : null;
+  const location = selectedLocation?.primary_location_id;
+  const secondary = useSecondaryKey(location);
   const timeseries = useForecastTimeseries(
     source,
-    selectedLocation?.primary_location_id,
-    selectedLocation?.secondary_location_id,
-    month
+    location,
+    secondary.key,
+    secondary.isLoading ? null : month
   );
   const primaryData = timeseries.data?.primary ?? [];
   const secondaryData = timeseries.data?.secondary ?? [];
@@ -136,7 +138,7 @@ const NwmdTimeseriesPlot = ({ selectedLocation }: NwmdTimeseriesPlotProps) => {
               <p>Click on a location on the map to view its time series data.</p>
             </div>
           </div>
-        ) : timeseries.isLoading ? (
+        ) : timeseries.isLoading || secondary.isLoading ? (
           <div className="d-flex justify-content-center align-items-center flex-grow-1">
             <div className="text-center">
               <Spinner animation="border" variant="primary" />

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 import { ActionTypes, useDashboard } from '../DashboardContext';
-import { useNwmdSources, useSourceOptions } from '../queries/nwmd';
+import { useCrosswalk, useNwmdSources, useSourceOptions } from '../queries/nwmd';
 import { changes, defaultSource, resolveSelections } from '../utils/filters';
 
 /**
@@ -63,4 +63,18 @@ export const useResolvedFilters = () => {
   }, [selection.error, dispatch]);
 
   return selection;
+};
+
+/**
+ * The selected source's forecast series for a gage (its crosswalk's right key). Read
+ * from the source each time, not kept with the selected gage: configurations pair
+ * gages through different crosswalks (e.g. `usgs_nwm30`, `usgs_nwm31`).
+ */
+export const useSecondaryKey = (primaryKey: string | undefined) => {
+  const { source } = useSelection();
+  const crosswalk = useCrosswalk(source?.spec.pair?.relation ?? undefined);
+  return {
+    key: primaryKey ? crosswalk.data?.get(primaryKey) : undefined,
+    isLoading: crosswalk.isLoading,
+  };
 };
