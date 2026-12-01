@@ -1,12 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Form } from 'react-bootstrap';
-
-import { formatLeadTimeBinLabel, sortLeadTimeBins } from '../utils/leadTimeBins';
 
 type LeadTimeRangeSliderProps = {
   leadTimeBins: string[];
   selectedLeadTimeBin?: string | null;
-  onCommit: (nextBin: string) => Promise<void>;
+  onCommit: (nextBin: string) => void;
 };
 
 const LeadTimeRangeSlider = ({
@@ -18,32 +16,25 @@ const LeadTimeRangeSlider = ({
     leadTimeBins.findIndex((bin) => bin === selectedLeadTimeBin),
     0
   );
-  const [pendingLeadTimeIndex, setPendingLeadTimeIndex] = useState(initialIndex);
-
-  const pendingLeadTimeBin = leadTimeBins[pendingLeadTimeIndex];
-  const selectedLeadTimeLabel = pendingLeadTimeBin
-    ? formatLeadTimeBinLabel(pendingLeadTimeBin)
-    : 'No lead time bins available';
+  const [pendingIndex, setPendingIndex] = useState(initialIndex);
+  const pendingBin = leadTimeBins[pendingIndex];
 
   const commitPendingSelection = () => {
-    const nextBin = leadTimeBins[pendingLeadTimeIndex];
-    if (nextBin && nextBin !== selectedLeadTimeBin) {
-      void onCommit(nextBin);
-    }
+    if (pendingBin && pendingBin !== selectedLeadTimeBin) onCommit(pendingBin);
   };
 
   return (
     <>
-      <Form.Label className="small fw-bold">Lead time (hours): {selectedLeadTimeLabel}</Form.Label>
+      <Form.Label className="small fw-bold">
+        Lead time: {pendingBin ?? 'No lead time bins available'}
+      </Form.Label>
       <Form.Range
         min={0}
         max={Math.max(leadTimeBins.length - 1, 0)}
         step={1}
         disabled={leadTimeBins.length === 0}
-        value={pendingLeadTimeIndex}
-        onChange={(e) => {
-          setPendingLeadTimeIndex(Number(e.target.value));
-        }}
+        value={pendingIndex}
+        onChange={(e) => setPendingIndex(Number(e.target.value))}
         onPointerUp={commitPendingSelection}
         onKeyUp={commitPendingSelection}
       />
@@ -52,34 +43,23 @@ const LeadTimeRangeSlider = ({
 };
 
 type LeadTimeRangeFilterProps = {
-  leadTimeBins?: string[];
+  /** The bins' labels, in order (`(0h, 6h]`, ...). */
+  leadTimeBins: string[];
   selectedLeadTimeBin?: string | null;
-  onCommit: (nextBin: string) => Promise<void>;
+  onCommit: (nextBin: string) => void;
 };
 
 const LeadTimeRangeFilter = ({
   leadTimeBins,
   selectedLeadTimeBin,
   onCommit,
-}: LeadTimeRangeFilterProps) => {
-  const orderedLeadTimeBins = useMemo(
-    () => sortLeadTimeBins(Array.isArray(leadTimeBins) ? leadTimeBins : []),
-    [leadTimeBins]
-  );
-  const selectedLeadTimeIndex = orderedLeadTimeBins.findIndex((bin) => bin === selectedLeadTimeBin);
-  const selectedLeadTimeBinValue =
-    orderedLeadTimeBins[selectedLeadTimeIndex >= 0 ? selectedLeadTimeIndex : 0] ||
-    selectedLeadTimeBin;
-  const resetKey = `${orderedLeadTimeBins.join('|')}:${selectedLeadTimeBinValue || 'none'}`;
-
-  return (
-    <LeadTimeRangeSlider
-      key={resetKey}
-      leadTimeBins={orderedLeadTimeBins}
-      selectedLeadTimeBin={selectedLeadTimeBinValue}
-      onCommit={onCommit}
-    />
-  );
-};
+}: LeadTimeRangeFilterProps) => (
+  <LeadTimeRangeSlider
+    key={`${leadTimeBins.join('|')}:${selectedLeadTimeBin ?? 'none'}`}
+    leadTimeBins={leadTimeBins}
+    selectedLeadTimeBin={selectedLeadTimeBin}
+    onCommit={onCommit}
+  />
+);
 
 export default LeadTimeRangeFilter;

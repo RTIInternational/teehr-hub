@@ -1,149 +1,75 @@
-import type { QueryClient } from '@tanstack/react-query';
-
-import { NWMD_DASHBOARD_DEFAULTS, selectDefault } from '@/config/dashboardDefaults';
-import { distinctValuesQuery } from '@/shared/queries/distinctValues';
+import { NWMD_DASHBOARD_DEFAULTS } from '@/config/dashboardDefaults';
+import type { MapMetric } from '@/shared/types/maps';
 import { getWaterYearForQuarter } from '@/shared/utils/dates';
 
+import type { Source, SourceOptions } from '../queries/nwmd';
 import type { NwmdMapFilters } from '../types/maps';
-import { sortLeadTimeBins } from './leadTimeBins';
 
-type NullableString = string | null;
-
-export type ConfigurationScopedOptions = {
-  variables: string[];
-  waterYears: NullableString[];
-  quarters: string[];
-  thresholds: NullableString[];
-  aggMethods: string[];
-  leadTimeBins: string[];
-};
-
-export const getConfigurationFilter = (configuration?: string) =>
-  configuration ? { secondary_configuration_name: configuration } : undefined;
-
-const pickLatestValue = (values: NullableString[]) =>
-  values.filter((value): value is string => !!value).sort((a, b) => b.localeCompare(a))[0] ?? null;
-
-export const getAvailableQuartersForWaterYear = (
-  quarters: string[],
-  waterYear: NullableString | undefined
-) => {
-  if (waterYear === null) {
-    return [null];
-  }
-
-  return [
-    null,
-    ...quarters
-      .filter((quarter) => !waterYear || getWaterYearForQuarter(quarter) === waterYear)
-      .sort((a, b) => a.localeCompare(b)),
-  ];
-};
-
-export const getFilterSelectionsByConfig = (
-  currentFilters: Pick<
+type Resolved = Required<
+  Pick<
     NwmdMapFilters,
-    'variable' | 'waterYear' | 'quarter' | 'threshold' | 'aggMethod' | 'leadTimeBin'
-  >,
-  options: ConfigurationScopedOptions
-) => {
-  const variable =
-    currentFilters.variable !== undefined && options.variables.includes(currentFilters.variable)
-      ? currentFilters.variable
-      : pickLatestValue(options.variables);
+    'waterYear' | 'quarter' | 'flow' | 'stat' | 'leadTimeBin' | 'metricName' | 'altHypothesis95'
+  >
+>;
 
+const latest = (values: string[]) => values.toSorted((a, b) => b.localeCompare(a))[0] ?? null;
+
+const keepOr = <T>(current: T | undefined, available: T[], fallback: T | null): T | null =>
+  current !== undefined && available.includes(current)
+    ? current
+    : fallback !== null && available.includes(fallback)
+      ? fallback
+      : (available[0] ?? null);
+
+/** The quarters to choose from in a water year (null first: the whole year). */
+export const quartersFor = (quarters: string[], waterYear: string | null | undefined) =>
+  waterYear === null
+    ? [null]
+    : [null, ...quarters.filter((q) => !waterYear || getWaterYearForQuarter(q) === waterYear)];
+
+/** The source to show first: the preferred one if there, else the first. */
+export const defaultSource = (sources: Source[]) =>
+  sources.find(
+    (s) =>
+      s.slug === NWMD_DASHBOARD_DEFAULTS.preferredEvaluation &&
+      s.dataset === NWMD_DASHBOARD_DEFAULTS.preferredSecondary
+  ) ?? sources[0];
+
+/**
+ * The selections to show for a source: each current one the source's results have,
+ * else the preferred default (periods: the latest water year and quarter).
+ */
+export function resolveSelections(current: NwmdMapFilters, options: SourceOptions): Resolved {
+  const d = NWMD_DASHBOARD_DEFAULTS;
   const waterYear =
-    currentFilters.waterYear !== undefined && options.waterYears.includes(currentFilters.waterYear)
-      ? currentFilters.waterYear
-      : pickLatestValue(options.waterYears);
-
-  const availableQuarters = getAvailableQuartersForWaterYear(options.quarters, waterYear);
+    current.waterYear === null ||
+    (current.waterYear && options.waterYears.includes(current.waterYear))
+      ? current.waterYear
+      : latest(options.waterYears);
+  const quarters = quartersFor(options.quarters, waterYear);
   const quarter =
-    currentFilters.quarter !== undefined && availableQuarters.includes(currentFilters.quarter)
-      ? currentFilters.quarter
-      : pickLatestValue(availableQuarters);
-
-  const threshold =
-    currentFilters.threshold !== undefined && options.thresholds.includes(currentFilters.threshold)
-      ? currentFilters.threshold
-      : selectDefault(NWMD_DASHBOARD_DEFAULTS.preferredThreshold, options.thresholds);
-
-  const aggMethod =
-    currentFilters.aggMethod != null && options.aggMethods.includes(currentFilters.aggMethod)
-      ? currentFilters.aggMethod
-      : selectDefault(NWMD_DASHBOARD_DEFAULTS.preferredAggMethod, options.aggMethods);
-
-  const orderedLeadTimeBins = sortLeadTimeBins(options.leadTimeBins);
-  const leadTimeBin =
-    currentFilters.leadTimeBin != null && orderedLeadTimeBins.includes(currentFilters.leadTimeBin)
-      ? currentFilters.leadTimeBin
-      : selectDefault(NWMD_DASHBOARD_DEFAULTS.preferredLeadTimeBin, orderedLeadTimeBins);
-
+    current.quarter !== undefined && quarters.includes(current.quarter)
+      ? current.quarter
+      : latest(quarters.filter((q): q is string => q !== null));
+  const metricName = keepOr(
+    current.metricName ?? undefined,
+    options.metrics,
+    d.defaultMetricName as MapMetric
+  );
   return {
-    variable,
     waterYear,
     quarter,
-    threshold,
-    aggMethod,
-    leadTimeBin,
-  };
-};
+    flow: keepOr(current.flow, options.flows, d.preferredFlow) ?? undefined,
+    stat: keepOr(current.stat, options.stats, d.preferredStat) ?? undefined,
+    leadTimeBin:
+      keepOr(current.leadTimeBin, options.leadTimeBins, d.preferredLeadTimeBin) ?? undefined,
+    metricName,
+    // An interval test needs the metric's intervals.
+    altHypothesis95:
+      metricName && options.intervals[metricName] ? (current.altHypothesis95 ?? null) : null,
+  } as Resolved;
+}
 
-export const shouldInitializeFilters = (
-  currentFilters: Pick<
-    NwmdMapFilters,
-    | 'configuration'
-    | 'variable'
-    | 'waterYear'
-    | 'quarter'
-    | 'threshold'
-    | 'aggMethod'
-    | 'leadTimeBin'
-  >,
-  nextFilters: Pick<
-    NwmdMapFilters,
-    | 'configuration'
-    | 'variable'
-    | 'waterYear'
-    | 'quarter'
-    | 'threshold'
-    | 'aggMethod'
-    | 'leadTimeBin'
-  >
-) =>
-  currentFilters.configuration !== (currentFilters.configuration ?? nextFilters.configuration) ||
-  currentFilters.variable !== (currentFilters.variable ?? nextFilters.variable) ||
-  currentFilters.waterYear !== nextFilters.waterYear ||
-  currentFilters.quarter !== (currentFilters.quarter ?? nextFilters.quarter) ||
-  currentFilters.threshold !==
-    (currentFilters.threshold !== undefined ? currentFilters.threshold : nextFilters.threshold) ||
-  currentFilters.aggMethod !== (currentFilters.aggMethod ?? nextFilters.aggMethod) ||
-  currentFilters.leadTimeBin !== (currentFilters.leadTimeBin ?? nextFilters.leadTimeBin);
-
-export const fetchFilterOptionsByConfig = async (
-  queryClient: QueryClient,
-  table: string,
-  configuration: string
-): Promise<ConfigurationScopedOptions> => {
-  const filters = getConfigurationFilter(configuration);
-
-  const [variables, waterYears, quarters, thresholds, aggMethods, leadTimeBins] = await Promise.all(
-    [
-      queryClient.fetchQuery(distinctValuesQuery(table, 'secondary_variable_name', filters)),
-      queryClient.fetchQuery(distinctValuesQuery(table, 'water_year', filters)),
-      queryClient.fetchQuery(distinctValuesQuery(table, 'quarter', filters)),
-      queryClient.fetchQuery(distinctValuesQuery(table, 'threshold', filters)),
-      queryClient.fetchQuery(distinctValuesQuery(table, 'window_agg', filters)),
-      queryClient.fetchQuery(distinctValuesQuery(table, 'forecast_lead_time_bin', filters)),
-    ]
-  );
-
-  return {
-    variables,
-    waterYears,
-    quarters,
-    thresholds,
-    aggMethods,
-    leadTimeBins,
-  };
-};
+/** Whether `resolved` changes any of `current`'s selections. */
+export const changes = (current: NwmdMapFilters, resolved: Resolved) =>
+  (Object.keys(resolved) as (keyof Resolved)[]).some((k) => current[k] !== resolved[k]);

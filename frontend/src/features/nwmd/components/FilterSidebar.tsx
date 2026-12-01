@@ -1,21 +1,16 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import { Form } from 'react-bootstrap';
 
-import { useDistinctValues } from '@/shared/queries/distinctValues';
-import { useTableProperties } from '@/shared/queries/queryables';
+import { getMetricLabel } from '@/shared/utils/mapMetrics';
 
 import { useFilters } from '../hooks/useFilters';
-import {
-  getFilterSelectionsByConfig,
-  fetchFilterOptionsByConfig,
-  getAvailableQuartersForWaterYear,
-  getConfigurationFilter,
-} from '../utils/filters';
+import { useSelection } from '../hooks/useSelection';
+import { splitDataset, type Source } from '../queries/nwmd';
+import type { AltHypothesisOperator, NwmdMapFilters } from '../types/maps';
+import { quartersFor } from '../utils/filters';
 import { isNwmdMetric } from '../utils/utils';
 import LeadTimeRangeFilter from './LeadTimeRangeFilter';
 
-const NULL_OPTION = '__NULL__';
+const ALL = '__ALL__';
 const ALT_HYPOTHESIS_OPTIONS = [
   { value: '=0', label: 'Metric = 0' },
   { value: '!=0', label: 'Metric != 0' },
@@ -25,234 +20,150 @@ const ALT_HYPOTHESIS_OPTIONS = [
   { value: '<0', label: 'Metric < 0' },
 ];
 
-type FilterSidebarProps = {
-  tables: string[];
+/** `above_q85` -> `Above 85th percentile`; `all` -> `All flows`. */
+const flowLabel = (flow: string) => {
+  if (flow === 'all') return 'All flows';
+  const m = /^above_q(\d+)$/.exec(flow);
+  return m ? `Above ${m[1]}th percentile` : flow;
 };
 
-export const FilterSidebar = ({ tables }: FilterSidebarProps) => {
+/** Sources grouped by evaluation, in order. */
+const byEvaluation = (sources: Source[]) => {
+  const groups = new Map<string, Source[]>();
+  for (const s of sources) {
+    if (!groups.has(s.slug)) groups.set(s.slug, []);
+    groups.get(s.slug)!.push(s);
+  }
+  return [...groups.entries()];
+};
+
+export const FilterSidebar = () => {
   const { mapFilters, updateMapFilters } = useFilters();
-  const queryClient = useQueryClient();
-  const tableProperties = useTableProperties(tables);
-  const configurationFilter = getConfigurationFilter(mapFilters.configuration ?? undefined);
-
-  // Queryable values
-  const waterYears = useDistinctValues(tables[0], 'water_year', configurationFilter);
-  const quarters = useDistinctValues(tables[0], 'quarter', configurationFilter);
-  const configurations = useDistinctValues(tables[0], 'secondary_configuration_name');
-  const thresholds = useDistinctValues(tables[0], 'threshold', configurationFilter);
-  const aggMethods = useDistinctValues(tables[0], 'window_agg', configurationFilter);
-  const leadTimeBins = useDistinctValues(tables[0], 'forecast_lead_time_bin', configurationFilter);
-
-  const availableQuarters = useMemo(() => {
-    const quarterValues = Array.isArray(quarters.data)
-      ? quarters.data.filter(
-          (quarter): quarter is string => typeof quarter === 'string' && quarter.length > 0
-        )
-      : [];
-
-    return getAvailableQuartersForWaterYear(quarterValues, mapFilters.waterYear);
-  }, [quarters.data, mapFilters.waterYear]);
-
-  const handleMapFilterChange = async (filterType: string, value: string | null) => {
-    // Reset alt hypothesis when the metric changes — the operator is metric-specific
-    const extraUpdates = filterType === 'metricName' ? { altHypothesis95: null } : {};
-    updateMapFilters({ [filterType]: value, ...extraUpdates });
-  };
-
-  const handleConfigurationChange = async (configuration: string) => {
-    try {
-      const nextOptions = await fetchFilterOptionsByConfig(queryClient, tables[0], configuration);
-
-      updateMapFilters({
-        configuration,
-        ...getFilterSelectionsByConfig(mapFilters, nextOptions),
-      });
-    } catch {
-      updateMapFilters({ configuration });
-    }
-  };
+  const { sources, options } = useSelection();
+  const update = (filters: Partial<NwmdMapFilters>) => updateMapFilters(filters);
+  const nullable = (value: string) => (value === ALL ? null : value);
+  const quarters = options ? quartersFor(options.quarters, mapFilters.waterYear) : [];
+  const metrics = options?.metrics ?? [];
+  const hasInterval = !!(mapFilters.metricName && options?.intervals[mapFilters.metricName]);
 
   return (
     <div className="p-3">
-      {/* Configuration Filter */}
       <Form.Group className="mb-3">
         <Form.Label className="small fw-bold">Model Configuration</Form.Label>
         <Form.Select
           size="sm"
-          value={mapFilters.configuration || ''}
-          onChange={(e) => void handleConfigurationChange(e.target.value)}
+          value={mapFilters.configuration ?? ''}
+          onChange={(e) => update({ configuration: e.target.value })}
         >
-          {Array.isArray(configurations.data) &&
-            configurations.data.map((config) => (
-              <option key={config} value={config}>
-                {config}
-              </option>
-            ))}
+          {byEvaluation(sources.data ?? []).map(([slug, group]) => (
+            <optgroup key={slug} label={slug}>
+              {group.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {splitDataset(s.dataset)[1]}
+                </option>
+              ))}
+            </optgroup>
+          ))}
         </Form.Select>
       </Form.Group>
 
-      {/* Water Year Filter */}
       <Form.Group className="mb-3">
         <Form.Label className="small fw-bold">Water Year</Form.Label>
         <Form.Select
           size="sm"
-          value={mapFilters.waterYear === null ? NULL_OPTION : (mapFilters.waterYear ?? '')}
-          onChange={(e) =>
-            handleMapFilterChange(
-              'waterYear',
-              e.target.value === NULL_OPTION ? null : e.target.value || null
-            )
-          }
+          value={mapFilters.waterYear === null ? ALL : (mapFilters.waterYear ?? '')}
+          onChange={(e) => update({ waterYear: nullable(e.target.value) })}
         >
-          {Array.isArray(waterYears.data) &&
-            waterYears.data
-              .toSorted((a, b) => {
-                if (a === null) return -1;
-                if (b === null) return 1;
-                return b.localeCompare(a);
-              })
-              .map((waterYear) => {
-                const optionValue = waterYear === null ? NULL_OPTION : waterYear;
-                const optionLabel = waterYear === null ? '<all>' : waterYear;
-                return (
-                  <option key={String(optionValue)} value={optionValue}>
-                    {optionLabel}
-                  </option>
-                );
-              })}
+          <option value={ALL}>&lt;all&gt;</option>
+          {(options?.waterYears ?? []).map((waterYear) => (
+            <option key={waterYear} value={waterYear}>
+              {waterYear}
+            </option>
+          ))}
         </Form.Select>
       </Form.Group>
 
-      {/* Quarter Filter */}
       <Form.Group className="mb-3">
         <Form.Label className="small fw-bold">Quarter</Form.Label>
         <Form.Select
           size="sm"
-          value={mapFilters.quarter === null ? NULL_OPTION : (mapFilters.quarter ?? '')}
-          onChange={(e) =>
-            handleMapFilterChange(
-              'quarter',
-              e.target.value === NULL_OPTION ? null : e.target.value || null
-            )
-          }
+          value={mapFilters.quarter === null ? ALL : (mapFilters.quarter ?? '')}
+          onChange={(e) => update({ quarter: nullable(e.target.value) })}
         >
-          {availableQuarters.map((quarter) => {
-            const optionValue = quarter === null ? NULL_OPTION : quarter;
-            const optionLabel = quarter === null ? '<all>' : quarter;
-            return (
-              <option key={String(optionValue)} value={optionValue}>
-                {optionLabel}
-              </option>
-            );
-          })}
+          {quarters.map((quarter) => (
+            <option key={quarter ?? ALL} value={quarter ?? ALL}>
+              {quarter ?? '<all>'}
+            </option>
+          ))}
         </Form.Select>
       </Form.Group>
 
-      {/* Threshold Filter */}
       <Form.Group className="mb-3">
-        <Form.Label className="small fw-bold">Threshold</Form.Label>
+        <Form.Label className="small fw-bold">Flow</Form.Label>
         <Form.Select
           size="sm"
-          value={mapFilters.threshold === null ? NULL_OPTION : (mapFilters.threshold ?? '')}
-          onChange={(e) =>
-            handleMapFilterChange(
-              'threshold',
-              e.target.value === NULL_OPTION ? null : e.target.value || null
-            )
-          }
+          value={mapFilters.flow ?? ''}
+          onChange={(e) => update({ flow: e.target.value })}
         >
-          {Array.isArray(thresholds.data) &&
-            thresholds.data
-              .toSorted((a, b) => {
-                if (a === null) return -1;
-                if (b === null) return 1;
-                return a.localeCompare(b);
-              })
-              .map((threshold) => {
-                const optionValue = threshold === null ? NULL_OPTION : threshold;
-                const optionLabel = threshold === null ? 'None' : threshold;
-                return (
-                  <option key={String(optionValue)} value={optionValue}>
-                    {optionLabel}
-                  </option>
-                );
-              })}
+          {(options?.flows ?? []).map((flow) => (
+            <option key={flow} value={flow}>
+              {flowLabel(flow)}
+            </option>
+          ))}
         </Form.Select>
       </Form.Group>
 
-      {/* Metric Filter */}
       <Form.Group className="mb-3">
         <Form.Label className="small fw-bold">Metric</Form.Label>
         <Form.Select
           size="sm"
-          value={mapFilters.metricName || ''}
+          value={mapFilters.metricName ?? ''}
           onChange={(e) => {
-            const selectedMetric = e.target.value;
-            void handleMapFilterChange(
-              'metricName',
-              selectedMetric && isNwmdMetric(selectedMetric) ? selectedMetric : null
-            );
+            const metric = e.target.value;
+            // The alternative hypothesis is the metric's: start over.
+            update({ metricName: isNwmdMetric(metric) ? metric : null, altHypothesis95: null });
           }}
         >
-          {(() => {
-            // Try to find metrics from any available table in the batch response
-            // This works for both single-table and multi-table dashboards
-            const allTableProps = tableProperties.data || {};
-            const allMetrics: string[] = [];
-
-            // Collect all unique metrics from all tables
-            Object.values(allTableProps).forEach((tableProps) => {
-              if (Array.isArray(tableProps?.metrics)) {
-                tableProps.metrics.forEach((metric) => {
-                  if (!allMetrics.includes(metric)) {
-                    allMetrics.push(metric);
-                  }
-                });
-              }
-            });
-
-            return allMetrics.filter(isNwmdMetric).map((metricName) => (
-              <option key={metricName} value={metricName}>
-                {metricName}
-              </option>
-            ));
-          })()}
+          {metrics.map((metricName) => (
+            <option key={metricName} value={metricName}>
+              {getMetricLabel(metricName)}
+            </option>
+          ))}
         </Form.Select>
       </Form.Group>
 
-      {/* Aggregation Method Filter */}
       <Form.Group className="mb-3">
         <Form.Label className="small fw-bold">Streamflow aggregation method</Form.Label>
         <Form.Select
           size="sm"
-          value={mapFilters.aggMethod || ''}
-          onChange={(e) => handleMapFilterChange('aggMethod', e.target.value || null)}
+          value={mapFilters.stat ?? ''}
+          onChange={(e) => update({ stat: e.target.value })}
         >
-          {Array.isArray(aggMethods.data) &&
-            aggMethods.data.map((aggMethod) => (
-              <option key={aggMethod} value={aggMethod}>
-                {aggMethod}
-              </option>
-            ))}
+          {(options?.stats ?? []).map((stat) => (
+            <option key={stat} value={stat}>
+              {stat}
+            </option>
+          ))}
         </Form.Select>
       </Form.Group>
 
-      {/* Forecast Lead Time Bin Filter */}
       <Form.Group className="mb-3">
         <LeadTimeRangeFilter
-          leadTimeBins={leadTimeBins.data}
+          leadTimeBins={options?.leadTimeBins ?? []}
           selectedLeadTimeBin={mapFilters.leadTimeBin}
-          onCommit={(nextBin: string) => handleMapFilterChange('leadTimeBin', nextBin)}
+          onCommit={(leadTimeBin) => update({ leadTimeBin })}
         />
       </Form.Group>
 
-      {/* Alt Hypothesis Filter */}
       <Form.Group className="mb-3">
         <Form.Label className="small fw-bold">Alt. Hypothesis (95% confidence)</Form.Label>
         <Form.Select
           size="sm"
-          value={mapFilters.altHypothesis95 || ''}
-          onChange={(e) => handleMapFilterChange('altHypothesis95', e.target.value || null)}
+          disabled={!hasInterval}
+          value={mapFilters.altHypothesis95 ?? ''}
+          onChange={(e) =>
+            update({ altHypothesis95: (e.target.value || null) as AltHypothesisOperator | null })
+          }
         >
           <option value="">None</option>
           {ALT_HYPOTHESIS_OPTIONS.map((option) => (

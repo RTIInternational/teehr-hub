@@ -62,6 +62,20 @@ export const metricDisplay = {
       'Much Higher',
     ],
   },
+  multiplicative_bias: {
+    label: 'Multiplicative Bias',
+    colors: ['#4575b4', '#91bfdb', '#e0f3f8', '#f7f7f7', '#fee090', '#fc8d59', '#d73027'],
+    stops: [0, 0.5, 0.9, 1, 1.1, 1.5, 2],
+    stopLabels: [
+      'Much Lower',
+      'Lower',
+      'Slightly Lower',
+      'Near Match',
+      'Slightly Higher',
+      'Higher',
+      'Much Higher',
+    ],
+  },
   relative_median: {
     label: 'Relative Median',
     colors: ['#4575b4', '#91bfdb', '#e0f3f8', '#f7f7f7', '#fee090', '#fc8d59', '#d73027'],

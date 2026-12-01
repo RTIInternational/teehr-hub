@@ -24,7 +24,6 @@ type NwmdMapState = {
 type MapComponentProps<TActionTypes extends ActionTypesShape> = {
   state: NwmdMapState;
   dispatch: Dispatch<MapComponentAction<TActionTypes>>;
-  table: string;
   ActionTypes: TActionTypes;
   selectLocation: (location: MapLocation | null) => void;
   onViewportBoundsChange?: ((bounds: ViewportBounds) => void) | null;
@@ -54,7 +53,6 @@ type MapComponentAction<TActionTypes extends ActionTypesShape> =
 const NwmdMapComponent = <TActionTypes extends ActionTypesShape>({
   state,
   dispatch,
-  table,
   ActionTypes,
   selectLocation,
   onViewportBoundsChange = null,
@@ -72,7 +70,7 @@ const NwmdMapComponent = <TActionTypes extends ActionTypesShape>({
   const visibleLocationBounds = useRef<[[number, number], [number, number]] | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const locations = useFilteredLocations({ table, ...state.mapFilters });
+  const locations = useFilteredLocations();
 
   const selectFeatureOnMap = useCallback(
     (feature: Feature<Point>, options: { flyTo?: boolean } = {}) => {

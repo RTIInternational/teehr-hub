@@ -30,8 +30,6 @@ export const computeCdfData = (
   return cdfPoints;
 };
 
-export const isNotNull = <T>(value: T | null): value is T => value !== null;
-
 const parseFiniteNumber = (value: number) => {
   const num = Number(value);
   return Number.isFinite(num) ? num : null;
@@ -56,48 +54,27 @@ const evaluateAltHypothesis = (lower: number, upper: number, operator: AltHypoth
   }
 };
 
+/**
+ * Keep the locations whose metric's interval (`[low, high]` columns) supports the
+ * alternative hypothesis.
+ */
 export const applyAltHypothesisFilter = (
   locations: FeatureCollection<Point>,
-  metricName: MapMetric,
+  [lowerKey, upperKey]: [string, string],
   altHypothesis95: AltHypothesisOperator
-) => {
-  if (!altHypothesis95 || !metricName) return locations;
-
-  const features = Array.isArray(locations?.features) ? locations.features : [];
-  if (!features.length) return locations;
-
-  const lowerKey = `${metricName}_boot_0_025`;
-  const upperKey = `${metricName}_boot_0_975`;
-  const hasBootstrapBounds = features.some((feature) => {
-    const properties = feature?.properties || {};
-    return lowerKey in properties && upperKey in properties;
-  });
-
-  if (!hasBootstrapBounds) {
-    console.warn(
-      `Skipping alt-hypothesis filter: bootstrap CI fields not found for metric '${metricName}'.`
-    );
-    return locations;
-  }
-
-  const filteredFeatures = features.filter((feature) => {
-    const properties = feature?.properties || {};
+): FeatureCollection<Point> => ({
+  ...locations,
+  features: locations.features.filter((feature) => {
+    const properties = feature.properties || {};
     const lower = parseFiniteNumber(properties[lowerKey]);
     const upper = parseFiniteNumber(properties[upperKey]);
-
     if (lower === null || upper === null) return false;
-
     return evaluateAltHypothesis(lower, upper, altHypothesis95);
-  });
-
-  return {
-    ...locations,
-    features: filteredFeatures,
-  };
-};
+  }),
+});
 
 export const NWMD_METRICS = new Set<MapMetric>([
-  'relative_mean',
+  'multiplicative_bias',
   'relative_median',
   'relative_minimum',
   'relative_maximum',

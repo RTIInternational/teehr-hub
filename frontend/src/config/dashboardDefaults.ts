@@ -45,16 +45,13 @@ export const DATA_DASHBOARD_DEFAULTS = {
 };
 
 export const NWMD_DASHBOARD_DEFAULTS = {
-  preferredConfiguration: 'nwm30_medium_range',
-  preferredVariable: 'streamflow_hourly_inst',
-  preferredThreshold: null,
-  preferredAggMethod: 'mean',
-  preferredLeadTimeBin: 'PT0S_P1DT0H',
+  // The evaluation (platform project) and secondary dataset shown first
+  preferredEvaluation: 'nwmd_nwm31_medium_range',
+  preferredSecondary: 'public.nwm31_medium_range',
+  preferredFlow: 'all',
+  preferredStat: 'mean',
+  preferredLeadTimeBin: '(0h, 24h]',
   defaultMetricName: 'relative_bias',
-
-  // Default variable and duration for the Observations (primary timeseries) controls
-  preferredObservationsVariable: 'streamflow_none_inst',
-  preferredObservationsDuration: 'PT1H',
 };
 
 /**

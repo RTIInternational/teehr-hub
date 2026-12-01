@@ -1,19 +1,17 @@
 import { Form } from 'react-bootstrap';
 
-import { useTableProperties } from '@/shared/queries/queryables';
+import { getMetricLabel } from '@/shared/utils/mapMetrics';
 
 import { useDashboard } from '../DashboardContext';
 import { useCdfPlots } from '../hooks/useCdfPlots';
+import { useSelection } from '../hooks/useSelection';
 import { isNwmdMetric } from '../utils/utils';
 
-type CdfSidebarProps = {
-  tables: string[];
-};
-
-export const CdfSidebar = ({ tables }: CdfSidebarProps) => {
+export const CdfSidebar = () => {
   const { state } = useDashboard();
   const { plotIds, setCdfPlotMetric } = useCdfPlots();
-  const tableProperties = useTableProperties(tables);
+  const { options } = useSelection();
+  const metrics = options?.metrics ?? [];
 
   return (
     <div className="p-3">
@@ -30,29 +28,11 @@ export const CdfSidebar = ({ tables }: CdfSidebarProps) => {
               }
             }}
           >
-            {(() => {
-              // Try to find metrics from any available table in the batch response
-              // This works for both single-table and multi-table dashboards
-              const allTableProps = tableProperties.data || {};
-              const allMetrics: string[] = [];
-
-              // Collect all unique metrics from all tables
-              Object.values(allTableProps).forEach((tableProps) => {
-                if (Array.isArray(tableProps?.metrics)) {
-                  tableProps.metrics.forEach((metric) => {
-                    if (!allMetrics.includes(metric)) {
-                      allMetrics.push(metric);
-                    }
-                  });
-                }
-              });
-
-              return allMetrics.filter(isNwmdMetric).map((metricName) => (
-                <option key={metricName} value={metricName}>
-                  {metricName}
-                </option>
-              ));
-            })()}
+            {metrics.map((metricName) => (
+              <option key={metricName} value={metricName}>
+                {getMetricLabel(metricName)}
+              </option>
+            ))}
           </Form.Select>
         </Form.Group>
       ))}
