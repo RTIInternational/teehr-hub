@@ -16,24 +16,26 @@ Each request's time to first byte (about the server's time, plus one round trip)
 and total time are printed, with pages, rows and bytes. Standard library only.
 
 The token is a Keycloak access token for the deployment: sign in to its dashboards
-and copy the bearer token from an API request's ``Authorization`` header. It is read
-from ``TEEHR_TOKEN`` or prompted for (not echoed). Access tokens are short-lived
+and copy the bearer token from an API request's ``Authorization`` header (with or
+without ``Bearer``). It is read from ``TEEHR_TOKEN``, else stdin when piped, else the
+macOS clipboard (``pbpaste``); not from a prompt, since a terminal line holds 1024
+characters and a token is longer. Access tokens are short-lived
 (minutes), so copy a fresh one just before running.
 
 Examples
 --------
->>> # python3 frontend/scripts/nwmd_probe.py
->>> # python3 frontend/scripts/nwmd_probe.py --all-sources
+>>> # python3 frontend/scripts/nwmd_probe.py  (token copied to the clipboard)
+>>> # pbpaste | python3 frontend/scripts/nwmd_probe.py --all-sources
 >>> # python3 frontend/scripts/nwmd_probe.py --url https://control-plane.teehr.local.app.garden --insecure
 """
 
 from __future__ import annotations
 
 import argparse
-import getpass
 import json
 import os
 import ssl
+import subprocess
 import sys
 import threading
 import time
@@ -540,6 +542,25 @@ def probe_source(p, pool, source, primary_cache, crosswalk_cache, gage=None, mon
     print(f"  gage panels ready in {time.perf_counter() - start:.2f}s")
 
 
+def read_token() -> str:
+    """The token from TEEHR_TOKEN, piped stdin, or the clipboard; ``Bearer`` dropped."""
+    token = os.environ.get("TEEHR_TOKEN", "")
+    if not token and not sys.stdin.isatty():
+        token = sys.stdin.read()
+    if not token:
+        try:
+            token = subprocess.run(["pbpaste"], capture_output=True, text=True, check=True).stdout
+        except (OSError, subprocess.CalledProcessError):
+            token = ""
+    token = token.strip()
+    if token.lower().startswith("bearer "):
+        token = token[7:].strip()
+    if token and token.count(".") != 2:
+        print("that doesn't look like a token (expected a JWT: a.b.c)", file=sys.stderr)
+        return ""
+    return token
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
@@ -555,8 +576,14 @@ def main() -> int:
     parser.add_argument("--month", help="YYYY-MM for the timeseries reads")
     args = parser.parse_args()
 
-    token = os.environ.get("TEEHR_TOKEN") or getpass.getpass("Access token: ")
-    p = Probe(args.url, token.strip(), args.insecure)
+    token = read_token()
+    if not token:
+        print(
+            "no token: copy one to the clipboard, or set TEEHR_TOKEN, or pipe it in",
+            file=sys.stderr,
+        )
+        return 2
+    p = Probe(args.url, token, args.insecure)
     start = time.perf_counter()
     with ThreadPoolExecutor(BROWSER_CONNECTIONS * 2) as pool:
         print("== sources")
