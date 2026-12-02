@@ -759,86 +759,95 @@ const ResultsMap = <TActionTypes extends ActionTypesShape>({
           </div>
         )}
 
-        {/* Map Controls */}
-        {state.mapLoaded && mapFilterControls}
-
-        {/* Location search */}
-        {state.mapLoaded && showSearch && (
-          <div className="position-absolute top-0 start-0 end-0 px-3 pt-3" style={{ zIndex: 1200 }}>
-            <div className="input-group shadow-sm" style={{ height: '38px' }}>
-              <span
-                className="input-group-text bg-white border-end-0 rounded-start-3"
-                aria-hidden="true"
-              >
-                🔎
-              </span>
-              <input
-                type="text"
-                className="form-control border-start-0"
-                placeholder="Search by primary ID, secondary ID, or name"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                aria-label="Search map locations"
-                style={{ height: '38px' }}
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  className="btn rounded-end-3"
-                  onClick={() => setSearchTerm('')}
-                  aria-label="Clear search"
-                  style={{
-                    height: '38px',
-                    backgroundColor: '#ffffff',
-                    borderColor: '#ced4da',
-                    color: '#6c757d',
-                  }}
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-
-            {searchTerm.trim() && (
-              <div
-                className="list-group shadow-sm"
-                style={{ maxHeight: '260px', overflowY: 'auto' }}
-              >
-                {matchedLocations.length > 0 ? (
-                  matchedLocations.map((feature: Feature<Point>) => {
-                    const props = feature.properties || {};
-                    return (
+        {/* Location search, and the map's controls beside it (the search spans the rest) */}
+        {state.mapLoaded && (showSearch || mapFilterControls) && (
+          <div
+            className="position-absolute top-0 start-0 end-0 px-3 pt-3 d-flex align-items-start gap-2"
+            style={{ zIndex: 1200, pointerEvents: 'none' }}
+          >
+            <div className="flex-grow-1" style={{ pointerEvents: 'auto' }}>
+              {showSearch && (
+                <>
+                  <div className="input-group shadow-sm" style={{ height: '38px' }}>
+                    <span
+                      className="input-group-text bg-white border-end-0 rounded-start-3"
+                      aria-hidden="true"
+                    >
+                      🔎
+                    </span>
+                    <input
+                      type="text"
+                      className="form-control border-start-0"
+                      placeholder="Search by primary ID, secondary ID, or name"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      aria-label="Search map locations"
+                      style={{ height: '38px' }}
+                    />
+                    {searchTerm && (
                       <button
-                        key={`${props.location_id}-${props.secondary_location_id || ''}`}
                         type="button"
-                        className="list-group-item list-group-item-action"
-                        aria-label={props.name || 'Unnamed location'}
-                        onClick={() => {
-                          selectFeatureOnMap(feature, { flyTo: true });
-                          setSearchTerm('');
+                        className="btn rounded-end-3"
+                        onClick={() => setSearchTerm('')}
+                        aria-label="Clear search"
+                        style={{
+                          height: '38px',
+                          backgroundColor: '#ffffff',
+                          borderColor: '#ced4da',
+                          color: '#6c757d',
                         }}
                       >
-                        <div className="d-flex justify-content-between align-items-start gap-2">
-                          <div className="text-start">
-                            <div className="fw-semibold">{props.name || 'Unnamed location'}</div>
-                            <div className="small text-muted">
-                              Location: {props.location_id || 'N/A'}
-                            </div>
-                            <div className="small text-muted">
-                              Secondary: {props.secondary_location_id || 'N/A'}
-                            </div>
-                          </div>
-                        </div>
+                        Clear
                       </button>
-                    );
-                  })
-                ) : (
-                  <div className="list-group-item small text-muted">
-                    No matching locations found.
+                    )}
                   </div>
-                )}
-              </div>
-            )}
+
+                  {searchTerm.trim() && (
+                    <div
+                      className="list-group shadow-sm"
+                      style={{ maxHeight: '260px', overflowY: 'auto' }}
+                    >
+                      {matchedLocations.length > 0 ? (
+                        matchedLocations.map((feature: Feature<Point>) => {
+                          const props = feature.properties || {};
+                          return (
+                            <button
+                              key={`${props.location_id}-${props.secondary_location_id || ''}`}
+                              type="button"
+                              className="list-group-item list-group-item-action"
+                              aria-label={props.name || 'Unnamed location'}
+                              onClick={() => {
+                                selectFeatureOnMap(feature, { flyTo: true });
+                                setSearchTerm('');
+                              }}
+                            >
+                              <div className="d-flex justify-content-between align-items-start gap-2">
+                                <div className="text-start">
+                                  <div className="fw-semibold">
+                                    {props.name || 'Unnamed location'}
+                                  </div>
+                                  <div className="small text-muted">
+                                    Location: {props.location_id || 'N/A'}
+                                  </div>
+                                  <div className="small text-muted">
+                                    Secondary: {props.secondary_location_id || 'N/A'}
+                                  </div>
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <div className="list-group-item small text-muted">
+                          No matching locations found.
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+            {mapFilterControls && <div style={{ pointerEvents: 'auto' }}>{mapFilterControls}</div>}
           </div>
         )}
 

@@ -20,8 +20,8 @@ const EvaluationMapSettings = ({ sources, metrics, mapFilters, updateMapFilters 
   const [show, setShow] = useState(false);
 
   return (
-    <div className="position-absolute top-0 end-0 m-3" style={{ zIndex: 1000 }}>
-      <Dropdown show={show} onToggle={setShow}>
+    <div>
+      <Dropdown show={show} onToggle={setShow} align="end">
         <Dropdown.Toggle variant="light" className="shadow-sm">
           🗺️ Map Display Settings
         </Dropdown.Toggle>
