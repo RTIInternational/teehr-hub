@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Source } from '@/shared/evaluations';
+import { mapMetrics, specMetrics, type Source } from '@/shared/evaluations';
 import { leadTimeLabelStart, type EvaluationSpec } from '@/shared/v1';
 
 import { defaultSource } from '../hooks/useSelection';
-import { mapMetrics, specMetrics } from '../queries/forecast';
 
 const SPEC = {
   aggregate: [

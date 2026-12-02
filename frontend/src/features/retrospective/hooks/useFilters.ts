@@ -1,21 +1,24 @@
 import { useCallback } from 'react';
 
-import { useDashboard, ActionTypes } from '@/features/retrospective/DashboardContext';
-import type { MapFilters } from '@/shared/types/maps';
-import type { TimeseriesFilters } from '@/shared/types/timeseries';
+import {
+  ActionTypes,
+  useDashboard,
+  type RetrospectiveMapFilters,
+  type RetrospectiveTimeseriesFilters,
+} from '../DashboardContext';
 
 export const useFilters = () => {
   const { state, dispatch } = useDashboard();
 
   const updateMapFilters = useCallback(
-    (filters: Partial<MapFilters>) => {
+    (filters: Partial<RetrospectiveMapFilters>) => {
       dispatch({ type: ActionTypes.UPDATE_MAP_FILTERS, payload: filters });
     },
     [dispatch]
   );
 
   const updateTimeseriesFilters = useCallback(
-    (filters: Partial<TimeseriesFilters>) => {
+    (filters: Partial<RetrospectiveTimeseriesFilters>) => {
       dispatch({ type: ActionTypes.UPDATE_TIMESERIES_FILTERS, payload: filters });
     },
     [dispatch]

@@ -1,16 +1,18 @@
+import EvaluationMapSettings from '@/shared/components/EvaluationMapSettings';
 import LocationCard from '@/shared/components/LocationCard';
 import ResultsMap from '@/shared/components/ResultsMap';
 
 import ForecastMetrics from './components/ForecastMetrics';
 import ForecastTimeseries from './components/ForecastTimeseries';
-import MapSettings from './components/MapSettings';
 import { ActionTypes, useDashboard } from './DashboardContext';
+import { useFilters } from './hooks/useFilters';
 import { useLocationSelection } from './hooks/useLocationSelection';
 import { useMapLocations } from './hooks/useMapLocations';
 import { useResolvedFilters } from './hooks/useSelection';
 
 export const Dashboard = () => {
-  useResolvedFilters();
+  const { sources, metrics } = useResolvedFilters();
+  const { mapFilters, updateMapFilters } = useFilters();
   const { state, dispatch } = useDashboard();
   const { selectLocation, selectedLocation } = useLocationSelection();
   const locations = useMapLocations();
@@ -68,7 +70,14 @@ export const Dashboard = () => {
               dispatch={dispatch}
               ActionTypes={ActionTypes}
               selectLocation={selectLocation}
-              mapFilterControls={<MapSettings />}
+              mapFilterControls={
+                <EvaluationMapSettings
+                  sources={sources.data ?? []}
+                  metrics={metrics}
+                  mapFilters={mapFilters}
+                  updateMapFilters={updateMapFilters}
+                />
+              }
             />
           </div>
 

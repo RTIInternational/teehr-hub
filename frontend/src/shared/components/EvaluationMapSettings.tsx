@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { Dropdown, Form } from 'react-bootstrap';
 
-import { byEvaluation, splitDataset } from '@/shared/evaluations';
+import { byEvaluation, splitDataset, type Source } from '@/shared/evaluations';
+import type { MapMetric } from '@/shared/types/maps';
 import { getMetricLabel, isMapMetric } from '@/shared/utils/mapMetrics';
 
-import { useFilters } from '../hooks/useFilters';
-import { useSelection } from '../hooks/useSelection';
+type MapSelections = { configuration?: string | null; metricName?: MapMetric | null };
 
-/** The map's forecast (grouped by evaluation) and the metric it's colored by. */
-const MapSettings = () => {
+type Props = {
+  sources: Source[];
+  /** The metrics the selected source's results can be colored by. */
+  metrics: MapMetric[];
+  mapFilters: MapSelections;
+  updateMapFilters: (filters: Partial<MapSelections>) => void;
+};
+
+/** The map's configuration (sources grouped by evaluation) and the metric it's colored by. */
+const EvaluationMapSettings = ({ sources, metrics, mapFilters, updateMapFilters }: Props) => {
   const [show, setShow] = useState(false);
-  const { mapFilters, updateMapFilters } = useFilters();
-  const { sources, metrics } = useSelection();
 
   return (
     <div className="position-absolute top-0 end-0 m-3" style={{ zIndex: 1000 }}>
@@ -27,9 +33,9 @@ const MapSettings = () => {
                 size="sm"
                 value={mapFilters.configuration ?? ''}
                 onChange={(e) => updateMapFilters({ configuration: e.target.value || null })}
-                disabled={!sources.data?.length}
+                disabled={!sources.length}
               >
-                {byEvaluation(sources.data ?? []).map(([slug, group]) => (
+                {byEvaluation(sources).map(([slug, group]) => (
                   <optgroup key={slug} label={slug}>
                     {group.map((s) => (
                       <option key={s.key} value={s.key}>
@@ -66,4 +72,4 @@ const MapSettings = () => {
   );
 };
 
-export default MapSettings;
+export default EvaluationMapSettings;

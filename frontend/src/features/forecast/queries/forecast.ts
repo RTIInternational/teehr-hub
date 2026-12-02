@@ -7,9 +7,13 @@
 
 import { useQueries, useQuery } from '@tanstack/react-query';
 
-import { FOREVER, splitDataset, useEvaluationSources, type Source } from '@/shared/evaluations';
-import type { MapMetric } from '@/shared/types/maps';
-import { isMapMetric } from '@/shared/utils/mapMetrics';
+import {
+  FOREVER,
+  specMetrics,
+  splitDataset,
+  useEvaluationSources,
+  type Source,
+} from '@/shared/evaluations';
 import {
   ALL,
   compareLeadTimeLabels,
@@ -17,7 +21,6 @@ import {
   keys,
   runResults,
   runResultsArrow,
-  type EvaluationSpec,
   type Row,
 } from '@/shared/v1';
 
@@ -26,15 +29,6 @@ const PREFIX = 'fcst_';
 
 /** Every forecast evaluation's secondary datasets, from each one's latest run. */
 export const useForecastSources = () => useEvaluationSources(PROJECT, PREFIX);
-
-/** The metrics a spec's first stage computes (those a map can color first). */
-export function specMetrics(spec: EvaluationSpec): string[] {
-  const metrics = spec.aggregate[0].metrics.filter((m): m is string => typeof m === 'string');
-  return [...metrics.filter(isMapMetric), ...metrics.filter((m) => !isMapMetric(m))];
-}
-
-export const mapMetrics = (spec: EvaluationSpec | undefined): MapMetric[] =>
-  spec ? specMetrics(spec).filter(isMapMetric) : [];
 
 /** The map's results: a row per gage over every lead time, with every metric. */
 export const useMapResults = (source: Source | undefined) => {

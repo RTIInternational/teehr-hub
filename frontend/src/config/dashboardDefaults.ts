@@ -6,23 +6,17 @@
  */
 
 export const RETROSPECTIVE_DASHBOARD_DEFAULTS = {
-  // Preferred default configuration - will be selected if available in the payload
-  // Falls back to first available configuration if not found
-  preferredConfiguration: 'nwm30_retrospective',
-
-  // Preferred default variable - will be selected if available
-  // Falls back to first available variable if not found
-  preferredVariable: 'streamflow_hourly_inst',
+  // The evaluation (platform project) and secondary dataset shown first
+  preferredEvaluation: 'retrospective_hourly',
+  preferredSecondary: 'public.nwm30_retrospective',
 
   // Default metric for map coloring
   defaultMetricName: 'relative_bias',
 
-  // Default date range for retrospective analysis
-  defaultStartDate: '2020-01-01T00:00',
-  defaultEndDate: '2020-12-31T23:59',
-
-  // Default duration for the Observations (primary timeseries) timestep control
-  preferredObservationsDuration: 'PT1H',
+  // The timeseries' first window (UTC): water year 2010, which the NWM retrospective and
+  // the Penn State models both cover
+  defaultStartDate: '2009-10-01T00:00',
+  defaultEndDate: '2010-10-01T00:00',
 };
 
 export const FORECAST_DASHBOARD_DEFAULTS = {

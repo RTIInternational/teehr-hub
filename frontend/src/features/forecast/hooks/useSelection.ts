@@ -1,18 +1,18 @@
 import { useEffect } from 'react';
 
 import { FORECAST_DASHBOARD_DEFAULTS } from '@/config/dashboardDefaults';
-import type { Source } from '@/shared/evaluations';
+import { mapMetrics, preferredSource, type Source } from '@/shared/evaluations';
 
 import { ActionTypes, useDashboard } from '../DashboardContext';
-import { mapMetrics, useForecastSources } from '../queries/forecast';
+import { useForecastSources } from '../queries/forecast';
 
 /** The source to show first: the preferred one if there, else the first. */
 export const defaultSource = (sources: Source[]) =>
-  sources.find(
-    (s) =>
-      s.slug === FORECAST_DASHBOARD_DEFAULTS.preferredEvaluation &&
-      s.dataset === FORECAST_DASHBOARD_DEFAULTS.preferredSecondary
-  ) ?? sources[0];
+  preferredSource(
+    sources,
+    FORECAST_DASHBOARD_DEFAULTS.preferredEvaluation,
+    FORECAST_DASHBOARD_DEFAULTS.preferredSecondary
+  );
 
 /** The sources, the map's (`configuration`), and the metrics it can be colored by. */
 export const useSelection = () => {
