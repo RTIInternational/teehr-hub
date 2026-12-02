@@ -15,7 +15,8 @@ teehr-cloud-core's `control-plane/README.md`, "Seeded data").
 - **Simulations:** NWM 3.0 retrospective and Penn State's differentiable models (4 of the
   gages), water year 2010.
 - **Evaluations:** `platform`'s `nwmd_nwm31_short_range`, `nwmd_nwm31_short_range_alaska`,
-  `nwmd_nwm31_medium_range`, `retrospective_hourly` and `retrospective_daily`
+  `nwmd_nwm31_medium_range`, `fcst_nwm31_short_range`, `fcst_nwm31_medium_range`,
+  `retrospective_hourly` and `retrospective_daily`
   (`bundle/evaluations` links to `evaluations/platform`), run once.
 
 Datasets are declared as they are on use1, values as stored (m3/s). About 1.5M rows, 3 MB.
