@@ -70,6 +70,16 @@ deployments:
       collision_strategy: CANCEL_NEW
     work_pool: *work_pool_control_plane
 
+  - name: v1-refresh-series-inventory
+    description: Refresh the series inventories of public's timeseries (what each holds, per series and month), from what changed
+    entrypoint: flows/inventory.py:refresh_series_inventory
+    parameters:
+      namespace: public
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool
+
   - name: v1-build-usgs-streamflow-percentiles
     description: Build public.usgs_inst_streamflow_percentiles from public.usgs_inst_streamflow
     entrypoint: flows/derived.py:build_derived_dataset
