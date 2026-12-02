@@ -142,3 +142,58 @@ export const useManyForecasts = (reads: ForecastRead[]) => {
     error: results.find((r) => r.error)?.error ?? null,
   };
 };
+
+/** A simulation read: a source's series for one gage over a window of value times. */
+export type SimulationRead = {
+  source: Source;
+  location: string;
+  secondaryKey: string;
+  window: Window;
+};
+
+const simulationQuery = (read: SimulationRead) => {
+  const range = [iso(read.window.start), iso(read.window.end)];
+  return {
+    queryKey: [
+      ...keys.all,
+      'simulations',
+      read.source.key,
+      read.secondaryKey,
+      read.source.filter,
+      range,
+    ],
+    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Timeseries[]> => {
+      const [start, end] = range;
+      const [project, name] = splitDataset(read.source.dataset);
+      const rows = await datasetRows(project, name, {
+        columns: ['value_time', 'value'],
+        filter: f.and(
+          read.source.filter,
+          f.eq('series_key', read.secondaryKey),
+          f.gte('value_time', start),
+          f.lt('value_time', end)
+        ),
+        unit: UNIT,
+        signal,
+      });
+      return toSeries(rows, {
+        series_type: 'secondary',
+        primary_location_id: read.location,
+        secondary_location_id: read.secondaryKey,
+        reference_time: null,
+        configuration_name: name,
+      });
+    },
+    staleTime: FOREVER,
+  };
+};
+
+/** Several sources' simulations of a gage over a window, all series together. */
+export const useManySimulations = (reads: SimulationRead[]) => {
+  const results = useQueries({ queries: reads.map(simulationQuery) });
+  return {
+    data: results.flatMap((r) => r.data ?? []),
+    isLoading: results.some((r) => r.isLoading),
+    error: results.find((r) => r.error)?.error ?? null,
+  };
+};

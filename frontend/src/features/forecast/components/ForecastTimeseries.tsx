@@ -6,9 +6,9 @@ import PlotlyChart from '@/shared/components/PlotlyChart';
 import {
   primaryDataset,
   splitDataset,
-  useCrosswalks,
   useManyForecasts,
   useObservations,
+  useSecondaryKeys,
   type ForecastRead,
 } from '@/shared/evaluations';
 import type { MapLocation } from '@/shared/types/locations';
@@ -34,13 +34,9 @@ const ForecastTimeseries = ({ selectedLocation }: Props) => {
   const location = selectedLocation.primary_location_id;
 
   const all = useMemo(() => sources.data ?? [], [sources.data]);
-  const crosswalks = useCrosswalks(
-    all.map((s) => s.spec.pair?.relation).filter((r): r is string => !!r)
-  );
+  const paired = useSecondaryKeys(all, location);
   // The configurations with a series for this gage, by name.
-  const pairable = all.filter((s) =>
-    crosswalks.data.get(s.spec.pair?.relation ?? '')?.has(location)
-  );
+  const pairable = all.filter((s) => paired.data.has(s.key));
   const nameOf = (key: string) => splitDataset(all.find((s) => s.key === key)?.dataset ?? key)[1];
   const keyOf = (name: string) => pairable.find((s) => splitDataset(s.dataset)[1] === name)?.key;
 
@@ -48,7 +44,7 @@ const ForecastTimeseries = ({ selectedLocation }: Props) => {
   const chosen = applied.sources.length ? applied.sources : source ? [source.key] : [];
   const reads: ForecastRead[] = chosen.flatMap((key) => {
     const s = pairable.find((p) => p.key === key);
-    const secondaryKey = s && crosswalks.data.get(s.spec.pair?.relation ?? '')?.get(location);
+    const secondaryKey = paired.data.get(key);
     return s && secondaryKey
       ? [
           {
@@ -65,8 +61,8 @@ const ForecastTimeseries = ({ selectedLocation }: Props) => {
     end: utc(applied.end),
   });
   const forecasts = useManyForecasts(reads);
-  const loading = observed.isLoading || forecasts.isLoading || crosswalks.isLoading;
-  const error = observed.error ?? forecasts.error ?? crosswalks.error;
+  const loading = observed.isLoading || forecasts.isLoading || paired.isLoading;
+  const error = observed.error ?? forecasts.error ?? paired.error;
   const primaryData = observed.data ?? [];
   const secondaryData = forecasts.data;
 
