@@ -12,6 +12,10 @@ teehr evaluations save fcst_nwm31_medium_range evaluations/platform/fcst_nwm31_m
 teehr runs start fcst_nwm31_medium_range -p platform --wait
 ```
 
+On use1 the saved evaluations rerun from Prefect in groups (`prefect-workflows/v1/prefect-remote.yaml`):
+the live forecasts daily, the NWM 3.1 diagnostics monthly, and the NWM 3.0 and retrospective
+ones by hand. Add a new spec to a group there for it to run on a schedule.
+
 Saving an unchanged spec does nothing; a changed one saves the next version. Change a spec
 here and save it again rather than editing it through the API, so this folder stays the record.
 
