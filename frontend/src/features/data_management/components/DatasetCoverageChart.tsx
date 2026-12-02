@@ -38,18 +38,19 @@ const DatasetCoverageChart = ({ datasets, selected, onSelect }: Props) => {
     const [zmin, zmax] = logs.length
       ? [Math.log10(Math.min(...logs)), Math.log10(Math.max(...logs))]
       : [0, 1];
-    const traces: Plotly.Data[] = cells.map(({ d, edges, rowsPerDay, rows }, i) => ({
+    // A heatmap per dataset with data (Plotly can't draw an empty one), so each row has
+    // its own cells: months for most, years for datasets partitioned by year.
+    const withData = cells.filter((c) => c.rows.length > 0);
+    const heatmaps: Plotly.Data[] = withData.map(({ d, edges, rowsPerDay, rows }, i) => ({
       type: 'heatmap',
       x: edges,
       y: [d.name],
       z: [rowsPerDay.map((v) => (v === null ? null : Math.log10(v)))],
-      // Per cell: [rows, from, to]. Plotly takes a cell's array; its types don't say so.
-      customdata: [
-        rows.map((n, j) => [n.toLocaleString(), edges[j], edges[j + 1]]),
-      ] as unknown as Plotly.Datum[][],
-      hovertemplate:
-        '<b>%{y}</b><br>%{customdata[1]} to %{customdata[2]}<br>' +
-        '%{customdata[0]} rows<extra></extra>',
+      // A heatmap's text is per cell, like z (Plotly's types only allow a flat list).
+      text: [
+        rows.map((n, j) => `${edges[j]} to ${edges[j + 1]}<br>${n.toLocaleString()} rows`),
+      ] as unknown as string[],
+      hovertemplate: '<b>%{y}</b><br>%{text}<extra></extra>',
       zmin,
       zmax,
       colorscale: COLORSCALE,
@@ -66,6 +67,18 @@ const DatasetCoverageChart = ({ datasets, selected, onSelect }: Props) => {
       xgap: 0,
       ygap: 2,
     }));
+    // Every dataset keeps its row, data or not: an invisible marker per name.
+    const anchor = withData[0]?.edges[0] ?? new Date().toISOString().slice(0, 10);
+    const rowsTrace: Plotly.Data = {
+      type: 'scatter',
+      mode: 'markers',
+      x: names.map(() => anchor),
+      y: names,
+      marker: { opacity: 0 },
+      hoverinfo: 'skip',
+      showlegend: false,
+    };
+    const traces = [rowsTrace, ...heatmaps];
     const row = selected ? names.indexOf(selected) : -1;
     const layout: Partial<Plotly.Layout> = {
       margin: { l: 10, r: 10, t: 10, b: 30 },
