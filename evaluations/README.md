@@ -7,9 +7,9 @@ The evaluation specs that drive TEEHR Hub, one file per evaluation:
 They're loaded by hand for now (platform admin):
 
 ```
-teehr evaluations plan evaluations/platform/nwm30_medium_range_by_location.yaml -p platform
-teehr evaluations save nwm30_medium_range_by_location evaluations/platform/nwm30_medium_range_by_location.yaml -p platform
-teehr runs start nwm30_medium_range_by_location -p platform --wait
+teehr evaluations plan evaluations/platform/fcst_nwm31_medium_range.yaml -p platform
+teehr evaluations save fcst_nwm31_medium_range evaluations/platform/fcst_nwm31_medium_range.yaml -p platform
+teehr runs start fcst_nwm31_medium_range -p platform --wait
 ```
 
 Saving an unchanged spec does nothing; a changed one saves the next version. Change a spec
@@ -17,8 +17,6 @@ here and save it again rather than editing it through the API, so this folder st
 
 | Evaluation | Compares | Groups by |
 | --- | --- | --- |
-| `nwm30_medium_range_by_location` | NWM 3.0 medium range vs USGS streamflow | gage, member |
-| `nwm30_medium_range_by_lead_time` | NWM 3.0 medium range vs USGS streamflow | gage, member, 6-hour lead time bin |
 | `fcst_nwm31_short_range`, `fcst_nwm30_short_range` | NWM short range (CONUS, Alaska, Hawaii, Puerto Rico) vs USGS streamflow | gage, forecast, 6-hour lead time bin rolled up to all |
 | `fcst_nwm31_medium_range`, `fcst_nwm30_medium_range` | NWM medium range member 1 and blend (CONUS, Alaska) vs USGS streamflow | as above |
 | `fcst_nrds22` | NextGen Research DataStream v2.2 (CFE-NOM, LSTM; short and medium range) vs USGS streamflow | as above |
@@ -35,7 +33,7 @@ The `fcst_*` evaluations feed the forecast dashboard: legacy's
 rows being those with `lead_time_bin` `(all)` (`grouping` `all`). Lead time bins are closed
 on the right as legacy's; medium range is member 1, as legacy's.
 
-The NWM 3.0 medium range and retrospective evaluations compute count, RSR
+The `fcst_*` and retrospective evaluations compute count, RSR
 (`root_mean_standard_deviation_ratio`), relative bias, NSE and KGE, the legacy forecast and
 simulation metrics (`fcst_metrics_by_location`, `fcst_metrics_by_lead_time_bins`,
 `sim_metrics_by_location`); the retrospective ones also the mean observed flow.
