@@ -139,56 +139,58 @@ const DatasetsSummaryTab = () => {
           }
           bodyStyle={{ padding: 0 }}
         >
-          {status ?? (
-            <SharedDataTable
-              headers={COLUMNS}
-              rows={filteredRows}
-              getHeaderKey={(column) => column.key}
-              renderHeaderCell={(column) => (
-                <>
-                  {column.label}
-                  <SortIcon colKey={column.key} />
-                </>
-              )}
-              getHeaderProps={(column) => ({
-                onClick: () => handleSort(column.key),
-                style: {
-                  whiteSpace: 'nowrap',
-                  verticalAlign: 'middle',
-                  cursor: 'pointer',
-                  userSelect: 'none',
-                  textAlign: column.numeric ? 'right' : undefined,
-                },
-                title: `Sort by ${column.label}`,
-              })}
-              getRowProps={(row) => {
-                const isSelected = row.name === selected;
-                return {
-                  onClick: () => toggle(row.name),
-                  style: { cursor: 'pointer', background: isSelected ? '#cfe2ff' : undefined },
-                  className: isSelected ? 'table-primary' : '',
-                };
-              }}
-              renderCell={(row, column) =>
-                column.key === 'name' && row.name === selected ? (
-                  <strong>{row.name}</strong>
-                ) : (
-                  display(row, column)
-                )
-              }
-              getCellProps={(row, column) => ({
-                style: {
-                  verticalAlign: 'middle',
-                  maxWidth: 260,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  textAlign: column.numeric ? 'right' : undefined,
-                },
-                title: title(row, column),
-              })}
-            />
-          )}
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+            {status ?? (
+              <SharedDataTable
+                headers={COLUMNS}
+                rows={filteredRows}
+                getHeaderKey={(column) => column.key}
+                renderHeaderCell={(column) => (
+                  <>
+                    {column.label}
+                    <SortIcon colKey={column.key} />
+                  </>
+                )}
+                getHeaderProps={(column) => ({
+                  onClick: () => handleSort(column.key),
+                  style: {
+                    whiteSpace: 'nowrap',
+                    verticalAlign: 'middle',
+                    cursor: 'pointer',
+                    userSelect: 'none',
+                    textAlign: column.numeric ? 'right' : undefined,
+                  },
+                  title: `Sort by ${column.label}`,
+                })}
+                getRowProps={(row) => {
+                  const isSelected = row.name === selected;
+                  return {
+                    onClick: () => toggle(row.name),
+                    style: { cursor: 'pointer', background: isSelected ? '#cfe2ff' : undefined },
+                    className: isSelected ? 'table-primary' : '',
+                  };
+                }}
+                renderCell={(row, column) =>
+                  column.key === 'name' && row.name === selected ? (
+                    <strong>{row.name}</strong>
+                  ) : (
+                    display(row, column)
+                  )
+                }
+                getCellProps={(row, column) => ({
+                  style: {
+                    verticalAlign: 'middle',
+                    maxWidth: 260,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    textAlign: column.numeric ? 'right' : undefined,
+                  },
+                  title: title(row, column),
+                })}
+              />
+            )}
+          </div>
         </DashboardPanel>
       </div>
     </div>
