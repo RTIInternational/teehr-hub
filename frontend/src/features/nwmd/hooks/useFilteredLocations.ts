@@ -1,8 +1,10 @@
 import type { Feature, FeatureCollection, Point } from 'geojson';
 import { useMemo } from 'react';
 
+import { primaryDataset, useCrosswalk, usePrimaryLocations } from '@/shared/evaluations';
+
 import { useDashboard } from '../DashboardContext';
-import { useCrosswalk, useMapResults, usePrimaryLocations } from '../queries/nwmd';
+import { useMapResults } from '../queries/nwmd';
 import { applyAltHypothesisFilter } from '../utils/utils';
 import { useSelection } from './useSelection';
 
@@ -18,8 +20,7 @@ export const useFilteredLocations = () => {
   const { metricName, altHypothesis95 } = state.mapFilters;
 
   const results = useMapResults(source, options, state.mapFilters, ready);
-  const primary = source?.spec.inputs.primary;
-  const gages = usePrimaryLocations(primary && 'dataset' in primary ? primary.dataset : undefined);
+  const gages = usePrimaryLocations(primaryDataset(source?.spec));
   const crosswalk = useCrosswalk(source?.spec.pair?.relation ?? undefined);
 
   const data = useMemo(() => {

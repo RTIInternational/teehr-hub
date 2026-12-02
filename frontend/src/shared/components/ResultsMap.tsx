@@ -13,16 +13,30 @@ import type { MapLocation } from '@/shared/types/locations';
 import type { InvalidFeature, MapMetric, MapMetricClamped } from '@/shared/types/maps';
 import { getMetricColorExpression, getMetricLabel, isLngLatTuple } from '@/shared/utils/mapMetrics';
 
-import { useFilteredLocations } from '../hooks/useFilteredLocations';
-import type { NwmdMapFilters, ViewportBounds } from '../types/maps';
+/** The map's view, in degrees. */
+export type ViewportBounds = {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+};
 
-type NwmdMapState = {
-  mapFilters: Omit<NwmdMapFilters, 'metricName'> & { metricName?: MapMetric | null };
+/** The gages to show: features whose properties hold the metrics, as a query gives them. */
+export type MapLocations = {
+  data?: FeatureCollection<Point>;
+  isLoading: boolean;
+  error?: Error | null;
+};
+
+type ResultsMapState = {
+  /** `configuration` (a source key): the map zooms to the gages when it changes. */
+  mapFilters: { configuration?: string | null; metricName?: MapMetric | null };
   mapLoaded: boolean;
 };
 
 type MapComponentProps<TActionTypes extends ActionTypesShape> = {
-  state: NwmdMapState;
+  state: ResultsMapState;
+  locations: MapLocations;
   dispatch: Dispatch<MapComponentAction<TActionTypes>>;
   ActionTypes: TActionTypes;
   selectLocation: (location: MapLocation | null) => void;
@@ -50,8 +64,13 @@ type MapComponentAction<TActionTypes extends ActionTypesShape> =
       payload: string;
     };
 
-const NwmdMapComponent = <TActionTypes extends ActionTypesShape>({
+/**
+ * A map of an evaluation's results: a point per gage, colored by the selected metric,
+ * with search, popups and selection. The caller reads the gages (`locations`).
+ */
+const ResultsMap = <TActionTypes extends ActionTypesShape>({
   state,
+  locations,
   dispatch,
   ActionTypes,
   selectLocation,
@@ -69,8 +88,6 @@ const NwmdMapComponent = <TActionTypes extends ActionTypesShape>({
   const lastAutoFitConfiguration = useRef<string | null | undefined>(undefined);
   const visibleLocationBounds = useRef<[[number, number], [number, number]] | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-
-  const locations = useFilteredLocations();
 
   const selectFeatureOnMap = useCallback(
     (feature: Feature<Point>, options: { flyTo?: boolean } = {}) => {
@@ -847,4 +864,4 @@ const NwmdMapComponent = <TActionTypes extends ActionTypesShape>({
   );
 };
 
-export default NwmdMapComponent;
+export default ResultsMap;

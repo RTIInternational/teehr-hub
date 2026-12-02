@@ -1,10 +1,10 @@
 import { Form } from 'react-bootstrap';
 
+import { byEvaluation, splitDataset } from '@/shared/evaluations';
 import { getMetricLabel } from '@/shared/utils/mapMetrics';
 
 import { useFilters } from '../hooks/useFilters';
 import { useSelection } from '../hooks/useSelection';
-import { splitDataset, type Source } from '../queries/nwmd';
 import type { AltHypothesisOperator, NwmdMapFilters } from '../types/maps';
 import { quartersFor } from '../utils/filters';
 import { isNwmdMetric } from '../utils/utils';
@@ -25,16 +25,6 @@ const flowLabel = (flow: string) => {
   if (flow === 'all') return 'All flows';
   const m = /^above_q(\d+)$/.exec(flow);
   return m ? `Above ${m[1]}th percentile` : flow;
-};
-
-/** Sources grouped by evaluation, in order. */
-const byEvaluation = (sources: Source[]) => {
-  const groups = new Map<string, Source[]>();
-  for (const s of sources) {
-    if (!groups.has(s.slug)) groups.set(s.slug, []);
-    groups.get(s.slug)!.push(s);
-  }
-  return [...groups.entries()];
 };
 
 export const FilterSidebar = () => {

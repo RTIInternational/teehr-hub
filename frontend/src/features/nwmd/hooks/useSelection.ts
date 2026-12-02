@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 
+import { useCrosswalk } from '@/shared/evaluations';
+
 import { ActionTypes, useDashboard } from '../DashboardContext';
-import { useCrosswalk, useNwmdSources, useSourceOptions } from '../queries/nwmd';
+import { useNwmdSources, useSourceOptions } from '../queries/nwmd';
 import { changes, defaultSource, resolveSelections } from '../utils/filters';
 
 /**

@@ -1,8 +1,9 @@
 import { NWMD_DASHBOARD_DEFAULTS } from '@/config/dashboardDefaults';
+import type { Source } from '@/shared/evaluations';
 import type { MapMetric } from '@/shared/types/maps';
 import { getWaterYearForQuarter } from '@/shared/utils/dates';
 
-import type { Source, SourceOptions } from '../queries/nwmd';
+import type { SourceOptions } from '../queries/nwmd';
 import type { NwmdMapFilters } from '../types/maps';
 
 type Resolved = Required<
