@@ -115,20 +115,79 @@ definitions:
           effect: NoSchedule
 
 deployments:
-  - name: v1-run-platform-evaluations
-    description: Run every platform evaluation's latest version (incremental), one at a time
+  # The platform evaluations (evaluations/platform/) in groups by how often their inputs
+  # change. Runs are incremental, so a scheduled run recomputes only new months. A new spec
+  # runs on a schedule only once it's added to a group here.
+
+  # Forecasts still being ingested: daily, after the day's USGS, NWM and NRDS ingests.
+  - name: v1-run-platform-evaluations-daily
+    description: Run the platform's live forecast evaluations (incremental), one at a time
     entrypoint: flows/evaluations.py:run_evaluations
     parameters:
       project: platform
+      evaluations:
+        - fcst_nwm31_short_range
+        - fcst_nwm31_medium_range
+        - fcst_nrds22
+        - fcst_nwpsrfc
     concurrency_limit:
       limit: 1
       collision_strategy: CANCEL_NEW
     work_pool: *work_pool_control_plane
-    # Daily, after the day's USGS and NWM medium range ingests. Starts off: turn it on
-    # after a run by hand.
     schedule:
       cron: "0 14 * * *"
-      active: false
+      active: true
+
+  # NWM Diagnostics for the current NWM: monthly, on the 3rd, after the 2nd's percentiles
+  # build and clear of the daily group.
+  - name: v1-run-platform-evaluations-monthly
+    description: Run the platform's NWM 3.1 diagnostics evaluations (incremental), one at a time
+    entrypoint: flows/evaluations.py:run_evaluations
+    parameters:
+      project: platform
+      evaluations:
+        - nwmd_nwm31_short_range
+        - nwmd_nwm31_short_range_alaska
+        - nwmd_nwm31_medium_range
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_control_plane
+    schedule:
+      cron: "0 2 3 * *"
+      active: true
+
+  # By hand: inputs that no longer grow (NWM 3.0 ended 2026-08-18). Rerun when their
+  # observations are revised or the spec changes.
+  - name: v1-run-platform-evaluations-nwm30
+    description: Run the platform's NWM 3.0 evaluations (incremental), one at a time (by hand)
+    entrypoint: flows/evaluations.py:run_evaluations
+    parameters:
+      project: platform
+      evaluations:
+        - fcst_nwm30_short_range
+        - fcst_nwm30_medium_range
+        - nwmd_nwm30_short_range
+        - nwmd_nwm30_short_range_alaska
+        - nwmd_nwm30_medium_range
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_control_plane
+
+  # By hand: rerun when a simulation is added or the observations are revised.
+  - name: v1-run-platform-evaluations-retrospective
+    description: Run the platform's retrospective evaluations (incremental), one at a time (by hand)
+    entrypoint: flows/evaluations.py:run_evaluations
+    parameters:
+      project: platform
+      evaluations:
+        - retrospective_hourly
+        - retrospective_daily
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_control_plane
 
   - name: v1-build-usgs-streamflow-percentiles
     description: Build public.usgs_inst_streamflow_percentiles from public.usgs_inst_streamflow (monthly)

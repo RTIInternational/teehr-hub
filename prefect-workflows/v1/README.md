@@ -15,8 +15,10 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
   `teehr datasets create usgs_inst_streamflow_percentiles -p public --kind percentiles --observed usgs_inst_streamflow`.
 - `flows/evaluations.py`: run a project's evaluations (default: all of `platform`, the specs in
   `evaluations/platform/`) through the control plane, one at a time, waiting for each.
-  Deployed as `v1-run-platform-evaluations` (daily, starts paused: run it once by hand from the
-  Prefect UI before turning on its schedule). Runs act as their caller, so they show
+  Deployed on use1 in groups (`prefect-remote.yaml`): `v1-run-platform-evaluations-daily`
+  (the live forecasts), `-monthly` (NWM 3.1 diagnostics), and by hand `-nwm30` and
+  `-retrospective`, whose inputs no longer grow. A new spec runs on a schedule only once it's
+  added to a group. Locally, `v1-run-platform-evaluations` runs them all. Runs act as their caller, so they show
   `service-account-teehr-platform-automation` as their creator.
 - `flows/write.py`: `write_rows`, the one write path for every ingest. A teehr-core source
   (`teehr_core.fetch.*`) fetches however suits it but returns v1 timeseries rows in its `UNIT`;
