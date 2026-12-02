@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Source } from '@/shared/evaluations';
-import type { EvaluationSpec } from '@/shared/v1';
+import { resultColumns, type EvaluationSpec } from '@/shared/v1';
 
-import { periodFilter, resultsFilter, specMetrics, type SourceOptions } from '../queries/nwmd';
+import { dashboardMetrics, periodFilter, resultsFilter, type SourceOptions } from '../queries/nwmd';
 import { changes, quartersFor, resolveSelections } from '../utils/filters';
 
 /** nwmd_nwm31_short_range's stage (evaluations/platform), less what isn't read here. */
@@ -26,14 +26,18 @@ const SPEC = {
   ],
 } as unknown as EvaluationSpec;
 
-const OPTIONS: SourceOptions = {
-  waterYears: ['2027', '2026'],
-  quarters: ['2026-Q3', '2026-Q4', '2027-Q1'],
-  leadTimeBins: ['(0h, 6h]', '(6h, 12h]', '(12h, 18h]'],
-  flows: ['all', 'above_q85'],
-  stats: ['mean', 'min', 'max'],
-  ...specMetrics(SPEC),
-};
+/** The stage's result columns as its plan names them (`average` is `average_primary`). */
+const PLANNED = resultColumns(SPEC.aggregate[0], [
+  'count',
+  'average_primary',
+  'multiplicative_bias',
+  'relative_bias',
+  'pearson_correlation',
+  'relative_bias_q2_5',
+  'relative_bias_q97_5',
+  'pearson_correlation_q2_5',
+  'pearson_correlation_q97_5',
+]);
 
 const SOURCE: Source = {
   key: 'nwmd_nwm31_short_range|public.nwm31_short_range',
@@ -41,12 +45,22 @@ const SOURCE: Source = {
   slug: 'nwmd_nwm31_short_range',
   runId: 'r',
   spec: SPEC,
+  ...PLANNED,
   dataset: 'public.nwm31_short_range',
 };
 
-describe('specMetrics', () => {
-  it("keeps the dashboard's metrics and names their intervals from the quantiles", () => {
-    expect(specMetrics(SPEC)).toEqual({
+const OPTIONS: SourceOptions = {
+  waterYears: ['2027', '2026'],
+  quarters: ['2026-Q3', '2026-Q4', '2027-Q1'],
+  leadTimeBins: ['(0h, 6h]', '(6h, 12h]', '(12h, 18h]'],
+  flows: ['all', 'above_q85'],
+  stats: ['mean', 'min', 'max'],
+  ...dashboardMetrics(SOURCE),
+};
+
+describe('dashboardMetrics', () => {
+  it("keeps the dashboard's metrics among the planned columns, with their intervals", () => {
+    expect(dashboardMetrics(SOURCE)).toEqual({
       metrics: ['multiplicative_bias', 'relative_bias', 'pearson_correlation'],
       intervals: {
         relative_bias: ['relative_bias_q2_5', 'relative_bias_q97_5'],

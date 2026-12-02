@@ -6,7 +6,15 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { api, call, keys, latestRun, runResultsDistinct, type EvaluationSpec } from '@/shared/v1';
+import {
+  api,
+  call,
+  keys,
+  latestRun,
+  resultColumns,
+  runResultsDistinct,
+  type EvaluationSpec,
+} from '@/shared/v1';
 
 /** One secondary dataset of an evaluation's latest run: what a dashboard shows. */
 export type Source = {
@@ -15,6 +23,14 @@ export type Source = {
   slug: string;
   runId: string;
   spec: EvaluationSpec;
+  /**
+   * The metric columns its results have (from the spec's plan): a metric's column isn't
+   * always its name in the spec (`average` is `average_primary`, `kge` is
+   * `kling_gupta_efficiency`). Bootstrap interval columns aren't included.
+   */
+  metrics: string[];
+  /** Each bootstrapped metric's interval columns (low to high quantile). */
+  intervals: Record<string, string[]>;
   /** The secondary dataset, `project.name` (the `secondary_dataset` values). */
   dataset: string;
   /** The spec's filter on it, if any (e.g. `member = '1'`). */
@@ -36,6 +52,18 @@ export const primaryDataset = (spec: EvaluationSpec | undefined): string | undef
 };
 
 const asList = <T>(value: T | T[]): T[] => (Array.isArray(value) ? value : [value]);
+
+/** The metric (and interval) columns the spec's results have: its last stage's, from its plan. */
+async function planColumns(project: string, saved: unknown, spec: EvaluationSpec) {
+  const plan = await call(() =>
+    api.POST('/v1/projects/{name}/runs/plan', {
+      params: { path: { name: project } },
+      body: saved as never,
+    })
+  );
+  const stage = plan.stages[plan.stages.length - 1];
+  return resultColumns(spec.aggregate[spec.aggregate.length - 1], stage.columns);
+}
 
 async function loadSources(project: string, prefix: string): Promise<Source[]> {
   const evaluations = await call(() =>
@@ -63,6 +91,7 @@ async function loadSources(project: string, prefix: string): Promise<Source[]> {
         ]);
         // The spec as the API returns it: its output schema (lists, not pairs).
         const spec = saved as unknown as EvaluationSpec;
+        const { metrics, intervals } = await planColumns(project, saved, spec);
         const present = new Set(found.values.map((v) => String(v[0])));
         return asList(spec.inputs.secondary)
           .filter((input) => 'dataset' in input && present.has(input.dataset))
@@ -74,6 +103,8 @@ async function loadSources(project: string, prefix: string): Promise<Source[]> {
               slug,
               runId: run.id,
               spec,
+              metrics,
+              intervals,
               dataset,
               filter: (input as { filter?: string | null }).filter ?? undefined,
             };

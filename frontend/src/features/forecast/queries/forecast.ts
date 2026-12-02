@@ -9,7 +9,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 
 import {
   FOREVER,
-  specMetrics,
+  sourceMetrics,
   splitDataset,
   useEvaluationSources,
   type Source,
@@ -32,7 +32,7 @@ export const useForecastSources = () => useEvaluationSources(PROJECT, PREFIX);
 
 /** The map's results: a row per gage over every lead time, with every metric. */
 export const useMapResults = (source: Source | undefined) => {
-  const columns = source ? ['primary_series_key', ...specMetrics(source.spec)] : [];
+  const columns = source ? ['primary_series_key', ...sourceMetrics(source)] : [];
   const filter = source
     ? f.and(f.eq('secondary_dataset', source.dataset), f.eq('lead_time_bin', ALL))
     : undefined;
@@ -55,7 +55,7 @@ export const useLocationMetrics = (sources: Source[], location: string | undefin
   const runs = [...new Map(sources.map((s) => [s.runId, s])).values()];
   const results = useQueries({
     queries: runs.map((source) => {
-      const columns = ['secondary_dataset', 'lead_time_bin', ...specMetrics(source.spec)];
+      const columns = ['secondary_dataset', 'lead_time_bin', ...sourceMetrics(source)];
       const filter = location ? f.eq('primary_series_key', location) : undefined;
       return {
         queryKey: keys.results(PROJECT, source.runId, columns, filter),
@@ -75,7 +75,7 @@ export const useLocationMetrics = (sources: Source[], location: string | undefin
   );
   const byName = (a: LocationMetricsRow, b: LocationMetricsRow) =>
     a.configuration.localeCompare(b.configuration);
-  const metrics = [...new Set(runs.flatMap((s) => specMetrics(s.spec)))];
+  const metrics = [...new Set(runs.flatMap((s) => sourceMetrics(s)))];
   return {
     overall: rows.filter((r) => r.lead_time_bin === ALL).sort(byName),
     byLeadTime: rows

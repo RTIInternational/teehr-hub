@@ -8,7 +8,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 
 import {
   FOREVER,
-  specMetrics,
+  sourceMetrics,
   splitDataset,
   useEvaluationSources,
   type Source,
@@ -23,7 +23,7 @@ export const useRetrospectiveSources = () => useEvaluationSources(PROJECT, PREFI
 
 /** The map's results: a row per gage with every metric. */
 export const useMapResults = (source: Source | undefined) => {
-  const columns = source ? ['primary_series_key', ...specMetrics(source.spec)] : [];
+  const columns = source ? ['primary_series_key', ...sourceMetrics(source)] : [];
   const filter = source ? f.eq('secondary_dataset', source.dataset) : undefined;
   return useQuery({
     queryKey: [...keys.results(PROJECT, source?.runId ?? '', columns, filter), 'arrow'],
@@ -41,7 +41,7 @@ export const useLocationMetrics = (sources: Source[], location: string | undefin
   const runs = [...new Map(sources.map((s) => [s.runId, s])).values()];
   const results = useQueries({
     queries: runs.map((source) => {
-      const columns = ['secondary_dataset', ...specMetrics(source.spec)];
+      const columns = ['secondary_dataset', ...sourceMetrics(source)];
       const filter = location ? f.eq('primary_series_key', location) : undefined;
       return {
         queryKey: keys.results(PROJECT, source.runId, columns, filter),
@@ -62,7 +62,7 @@ export const useLocationMetrics = (sources: Source[], location: string | undefin
     .sort((a, b) => a.configuration.localeCompare(b.configuration));
   return {
     rows,
-    metrics: [...new Set(runs.flatMap((s) => specMetrics(s.spec)))],
+    metrics: [...new Set(runs.flatMap((s) => sourceMetrics(s)))],
     isLoading: results.some((r) => r.isLoading),
     error: results.find((r) => r.error)?.error ?? null,
   };

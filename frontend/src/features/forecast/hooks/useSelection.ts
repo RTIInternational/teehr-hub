@@ -22,7 +22,7 @@ export const useSelection = () => {
   return {
     sources,
     source,
-    metrics: mapMetrics(source?.spec),
+    metrics: mapMetrics(source),
     isLoading: sources.isLoading,
     error: sources.error,
   };

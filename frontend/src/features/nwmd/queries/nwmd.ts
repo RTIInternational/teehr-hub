@@ -16,11 +16,9 @@ import {
   compareLeadTimeLabels,
   f,
   keys,
-  quantileSuffix,
   runResults,
   runResultsDistinct,
   runResultsArrow,
-  type EvaluationSpec,
   type Filter,
 } from '@/shared/v1';
 
@@ -45,20 +43,13 @@ export type SourceOptions = {
   intervals: Partial<Record<MapMetric, [string, string]>>;
 };
 
-/** The dashboard's metrics in a spec's first stage, and their interval columns. */
-export function specMetrics(spec: EvaluationSpec) {
-  const stage = spec.aggregate[0];
-  const metrics = stage.metrics.filter(
-    (m): m is MapMetric => typeof m === 'string' && isNwmdMetric(m)
-  );
+/** The dashboard's metrics among a source's result columns, and their interval columns. */
+export function dashboardMetrics(source: Source) {
+  const metrics = source.metrics.filter(isNwmdMetric);
   const intervals: SourceOptions['intervals'] = {};
-  if (stage.bootstrap) {
-    const quantiles = stage.bootstrap.quantiles ?? [0.05, 0.95];
-    const [lo, hi] = [Math.min(...quantiles), Math.max(...quantiles)].map(quantileSuffix);
-    const booted = stage.bootstrap.metrics;
-    for (const m of metrics) {
-      if (!booted || booted.includes(m)) intervals[m] = [`${m}_${lo}`, `${m}_${hi}`];
-    }
+  for (const m of metrics) {
+    const found = source.intervals[m];
+    if (found?.length) intervals[m] = [found[0], found[found.length - 1]];
   }
   return { metrics, intervals };
 }
@@ -87,7 +78,7 @@ async function loadOptions(source: Source): Promise<SourceOptions> {
     stats: distinct(bins.values, 2).sort(
       (a, b) => statOrder.indexOf(a as never) - statOrder.indexOf(b as never)
     ),
-    ...specMetrics(source.spec),
+    ...dashboardMetrics(source),
   };
 }
 

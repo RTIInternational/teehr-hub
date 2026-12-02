@@ -169,8 +169,8 @@ export const metricDisplay = {
     stops: [0, 100, 500, 1000],
     stopLabels: ['Low', 'Medium', 'High', 'Very High'],
   },
-  average: {
-    label: 'Average',
+  average_primary: {
+    label: 'Mean Observed Flow',
     colors: ['#ffffcc', '#c2e699', '#78c679', '#238443'],
     stops: [0, 1, 5, 20],
     stopLabels: ['Low', 'Medium', 'High', 'Very High'],

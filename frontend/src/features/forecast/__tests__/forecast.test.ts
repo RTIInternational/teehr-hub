@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { mapMetrics, specMetrics, type Source } from '@/shared/evaluations';
+import { mapMetrics, sourceMetrics, type Source } from '@/shared/evaluations';
 import { leadTimeLabelStart, type EvaluationSpec } from '@/shared/v1';
 
 import { defaultSource } from '../hooks/useSelection';
@@ -27,19 +27,28 @@ const source = (slug: string, dataset: string): Source => ({
   slug,
   runId: 'r',
   spec: SPEC,
+  metrics: [
+    'count',
+    'root_mean_standard_deviation_ratio',
+    'relative_bias',
+    'nash_sutcliffe_efficiency',
+    'kling_gupta_efficiency',
+  ],
+  intervals: {},
   dataset,
 });
 
 describe('metrics', () => {
-  it("are the spec's, those the map can color", () => {
-    expect(specMetrics(SPEC)).toEqual([
+  it("are the source's planned columns, those the map can color", () => {
+    const fcst = source('fcst_nwm31_medium_range', 'public.nwm31_medium_range');
+    expect(sourceMetrics(fcst)).toEqual([
       'count',
       'root_mean_standard_deviation_ratio',
       'relative_bias',
       'nash_sutcliffe_efficiency',
       'kling_gupta_efficiency',
     ]);
-    expect(mapMetrics(SPEC)).toEqual(specMetrics(SPEC));
+    expect(mapMetrics(fcst)).toEqual(sourceMetrics(fcst));
     expect(mapMetrics(undefined)).toEqual([]);
   });
 });
