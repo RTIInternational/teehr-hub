@@ -59,7 +59,8 @@ PSU = ["psu_dhbv_hf", "psu_dprms_hf", "psu_dsacsma_hf", "psu_densemble_hf"]
 #: before the window, so their evaluations aren't here).
 EVALUATIONS = [
     "nwmd_nwm31_short_range", "nwmd_nwm31_short_range_alaska",
-    "nwmd_nwm31_medium_range", "retrospective_hourly", "retrospective_daily",
+    "nwmd_nwm31_medium_range", "fcst_nwm31_short_range", "fcst_nwm31_medium_range",
+    "retrospective_hourly", "retrospective_daily",
 ]  # fmt: skip
 
 #: Columns every dataset of a kind has (the rest are declared).

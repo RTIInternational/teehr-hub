@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Source } from '@/shared/evaluations';
 import type { EvaluationSpec } from '@/shared/v1';
 
-import {
-  periodFilter,
-  resultsFilter,
-  specMetrics,
-  type Source,
-  type SourceOptions,
-} from '../queries/nwmd';
+import { periodFilter, resultsFilter, specMetrics, type SourceOptions } from '../queries/nwmd';
 import { changes, quartersFor, resolveSelections } from '../utils/filters';
 
 /** nwmd_nwm31_short_range's stage (evaluations/platform), less what isn't read here. */
@@ -42,6 +37,7 @@ const OPTIONS: SourceOptions = {
 
 const SOURCE: Source = {
   key: 'nwmd_nwm31_short_range|public.nwm31_short_range',
+  project: 'platform',
   slug: 'nwmd_nwm31_short_range',
   runId: 'r',
   spec: SPEC,

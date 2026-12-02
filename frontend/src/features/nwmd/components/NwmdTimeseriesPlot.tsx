@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Card, Form, Spinner } from 'react-bootstrap';
 
 import PlotlyChart from '@/shared/components/PlotlyChart';
+import { primaryDataset, useForecasts, useObservations } from '@/shared/evaluations';
 import type { MapLocation } from '@/shared/types/locations';
 import {
   filterWaterYearMonthOptions,
@@ -10,7 +11,6 @@ import {
 
 import { useFilters } from '../hooks/useFilters';
 import { useSecondaryKey, useSelection } from '../hooks/useSelection';
-import { useForecastTimeseries } from '../queries/nwmd';
 
 const MONTH_ORDER = [10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const monthRank = (monthNumber: number) => {
@@ -81,14 +81,19 @@ const NwmdTimeseriesPlot = ({ selectedLocation }: NwmdTimeseriesPlotProps) => {
     : null;
   const location = selectedLocation?.primary_location_id;
   const secondary = useSecondaryKey(location);
-  const timeseries = useForecastTimeseries(
-    source,
-    location,
-    secondary.key,
-    secondary.isLoading ? null : month
+  const window = secondary.isLoading ? null : month;
+  const observed = useObservations(primaryDataset(source?.spec), location, window);
+  const forecast = useForecasts(
+    source && location && secondary.key && window
+      ? { source, location, secondaryKey: secondary.key, window }
+      : null
   );
-  const primaryData = timeseries.data?.primary ?? [];
-  const secondaryData = timeseries.data?.secondary ?? [];
+  const timeseries = {
+    isLoading: observed.isLoading || forecast.isLoading,
+    error: observed.error ?? forecast.error,
+  };
+  const primaryData = observed.data ?? [];
+  const secondaryData = forecast.data ?? [];
   const hasData = primaryData.length > 0 || secondaryData.length > 0;
 
   return (
@@ -162,7 +167,7 @@ const NwmdTimeseriesPlot = ({ selectedLocation }: NwmdTimeseriesPlotProps) => {
               <div style={{ fontSize: '2rem' }}>📊</div>
               <h6>No Data Available</h6>
               <p className="small">
-                {timeseries.isError
+                {timeseries.error
                   ? `Couldn't load the timeseries: ${timeseries.error.message}`
                   : 'No observations or forecasts at this location in the selected month.'}
               </p>

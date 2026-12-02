@@ -1,22 +1,19 @@
 import LocationCard from '@/shared/components/LocationCard';
-import LocationMetrics from '@/shared/components/LocationMetrics';
-import MapComponent from '@/shared/components/MapComponent';
-import MapFilterButton from '@/shared/components/MapFilterButton';
-import TimeseriesComponent from '@/shared/components/TimeseriesComponent';
+import ResultsMap from '@/shared/components/ResultsMap';
 
-import TimeseriesControls from './components/TimeseriesControls';
-import { useDashboard, ActionTypes } from './DashboardContext';
-import { useFilters } from './hooks/useFilters';
-import { useInitialFilters } from './hooks/useInitialFilters';
+import ForecastMetrics from './components/ForecastMetrics';
+import ForecastTimeseries from './components/ForecastTimeseries';
+import MapSettings from './components/MapSettings';
+import { ActionTypes, useDashboard } from './DashboardContext';
 import { useLocationSelection } from './hooks/useLocationSelection';
+import { useMapLocations } from './hooks/useMapLocations';
+import { useResolvedFilters } from './hooks/useSelection';
 
 export const Dashboard = () => {
-  const tables = ['fcst_metrics_by_location', 'fcst_metrics_by_lead_time_bins'];
-
+  useResolvedFilters();
   const { state, dispatch } = useDashboard();
   const { selectLocation, selectedLocation } = useLocationSelection();
-  const { mapFilters, updateMapFilters, timeseriesFilters, updateTimeseriesFilters } = useFilters();
-  const initialFilters = useInitialFilters(tables[0]);
+  const locations = useMapLocations();
 
   return (
     <div className="d-flex flex-column" style={{ height: 'calc(100dvh - 56px)', minHeight: 0 }}>
@@ -36,17 +33,11 @@ export const Dashboard = () => {
             overflow: 'hidden',
           }}
         >
-          {/* Error Alert */}
           {state.error && (
             <div
               className="alert alert-danger alert-dismissible"
               role="alert"
-              style={{
-                gridColumn: '1 / -1',
-                gridRow: '1 / 2',
-                zIndex: 1000,
-                margin: 0,
-              }}
+              style={{ gridColumn: '1 / -1', gridRow: '1 / 2', zIndex: 1000, margin: 0 }}
             >
               <i className="bi bi-exclamation-triangle-fill me-2"></i>
               <strong>Error:</strong> {state.error}
@@ -59,12 +50,11 @@ export const Dashboard = () => {
             </div>
           )}
 
-          {/* Map Panel - Left Column, reduced height */}
           <div
             className="map-panel"
             style={{
               gridColumn: '1 / 2',
-              gridRow: state.error ? '2 / 4' : '1 / 4', // Reduced from 5 to 4
+              gridRow: state.error ? '2 / 4' : '1 / 4',
               border: '1px solid #e0e0e0',
               borderRadius: '8px',
               overflow: 'hidden',
@@ -72,24 +62,16 @@ export const Dashboard = () => {
               minHeight: 0,
             }}
           >
-            <MapComponent
+            <ResultsMap
               state={state}
+              locations={locations}
               dispatch={dispatch}
-              table={tables[0]}
               ActionTypes={ActionTypes}
               selectLocation={selectLocation}
-              isLoading={initialFilters.isLoading}
-              mapFilterControls={
-                <MapFilterButton
-                  tables={tables}
-                  mapFilters={mapFilters}
-                  updateMapFilters={updateMapFilters}
-                />
-              }
+              mapFilterControls={<MapSettings />}
             />
           </div>
 
-          {/* Location Info Card - Upper Right */}
           <div
             style={{
               gridColumn: '2 / 3',
@@ -103,12 +85,11 @@ export const Dashboard = () => {
             />
           </div>
 
-          {/* Timeseries Panel - Middle Right */}
           <div
             className="timeseries-panel"
             style={{
               gridColumn: '2 / 3',
-              gridRow: state.error ? '3 / 4' : '2 / 4', // Keep same positioning
+              gridRow: state.error ? '3 / 4' : '2 / 4',
               border: '1px solid #e0e0e0',
               borderRadius: '8px',
               overflow: 'hidden',
@@ -116,18 +97,7 @@ export const Dashboard = () => {
             }}
           >
             {selectedLocation ? (
-              <TimeseriesComponent
-                key={selectedLocation.primary_location_id}
-                state={state}
-                Controls={TimeseriesControls}
-                controlsProps={{
-                  table: tables[0],
-                  timeseriesFilters,
-                  updateTimeseriesFilters,
-                  selectedLocation,
-                  mapFilters,
-                }}
-              />
+              <ForecastTimeseries selectedLocation={selectedLocation} />
             ) : (
               <div className="d-flex align-items-center justify-content-center h-100 text-muted">
                 <div className="text-center">
@@ -139,22 +109,21 @@ export const Dashboard = () => {
             )}
           </div>
 
-          {/* Metrics Panel - Full Width Bottom */}
           <div
             className="metrics-panel"
             style={{
-              gridColumn: '1 / -1', // Span full width
-              gridRow: state.error ? '5 / 6' : '4 / 5', // Bottom row
+              gridColumn: '1 / -1',
+              gridRow: state.error ? '5 / 6' : '4 / 5',
               border: '1px solid #e0e0e0',
               borderRadius: '8px',
               minHeight: 0,
               display: 'flex',
               flexDirection: 'column',
-              overflow: 'hidden', // Prevent the panel itself from overflowing
+              overflow: 'hidden',
             }}
           >
             {selectedLocation ? (
-              <LocationMetrics selectedLocation={selectedLocation} tables={tables} />
+              <ForecastMetrics selectedLocation={selectedLocation} />
             ) : (
               <div className="d-flex align-items-center justify-content-center h-100 text-muted">
                 <div className="text-center">

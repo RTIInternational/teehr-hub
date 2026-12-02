@@ -22,9 +22,4 @@ export type NwmdMapFilters = {
   altHypothesis95?: AltHypothesisOperator | null;
 };
 
-export type ViewportBounds = {
-  west: number;
-  south: number;
-  east: number;
-  north: number;
-};
+export type { ViewportBounds } from '@/shared/components/ResultsMap';

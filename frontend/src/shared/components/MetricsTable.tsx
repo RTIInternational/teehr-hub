@@ -7,6 +7,7 @@ import type { TableProperties } from '@/shared/api/utils';
 import MultiSelectDropdown from '@/shared/components/MultiSelectDropdown';
 import SharedDataTable from '@/shared/components/SharedDataTable';
 import { formatUnknownValueForDisplay } from '@/shared/utils/formatters';
+import { leadTimeLabelStart } from '@/shared/v1';
 
 import './MetricsTable.css';
 
@@ -66,6 +67,10 @@ const MetricsTable = ({
   // Function to parse duration for sorting
   const parseDurationForSort = useCallback((durationStr: string) => {
     if (!durationStr || typeof durationStr !== 'string') return 0;
+
+    // A v1 bin label, `(0h, 6h]`: where it starts
+    const start = leadTimeLabelStart(durationStr);
+    if (Number.isFinite(start)) return start * 60 * 60 * 1000;
 
     // Handle BINSTART_BINEND format - use start time for sorting
     const duration = durationStr.includes('_') ? durationStr.split('_')[0] : durationStr;

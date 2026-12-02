@@ -1,0 +1,31 @@
+# NWM 3.0 medium range member 1 and blend (CONUS, Alaska; to 2026-08-18) vs USGS streamflow: the forecast dashboard
+# (legacy fcst_metrics_by_location and fcst_metrics_by_lead_time_bins). Per gage and
+# forecast, by 6-hour lead time bin, closed on the right as legacy's: (0h, 6h] holds
+# leads 1-6; rolled up to all lead times (lead_time_bin '(all)': legacy's by location).
+version: 1
+name: fcst_nwm30_medium_range
+inputs:
+  primary:
+    dataset: public.usgs_inst_streamflow
+  secondary:
+    - dataset: public.nwm30_medium_range
+      filter: "member = '1'"  # legacy's member
+    - dataset: public.nwm30_medium_range_alaska
+      filter: "member = '1'"  # legacy's member
+    - dataset: public.nwm30_medium_range_blend
+    - dataset: public.nwm30_medium_range_blend_alaska
+pair:
+  relation: public.usgs_nwm30
+fields:
+  - {name: lead_time_bin, fn: lead_time_bins, width: PT6H, closed: right}
+aggregate:
+  - group_by: [primary_series_key, secondary_dataset]
+    rollup: [lead_time_bin]
+    metrics:
+      - count
+      - root_mean_standard_deviation_ratio
+      - relative_bias
+      - nash_sutcliffe_efficiency
+      - kling_gupta_efficiency
+output:
+  geometry: primary_series_key

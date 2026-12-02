@@ -635,6 +635,8 @@
         "evaluations/nwmd_nwm31_short_range.yaml",
         "evaluations/nwmd_nwm31_short_range_alaska.yaml",
         "evaluations/nwmd_nwm31_medium_range.yaml",
+        "evaluations/fcst_nwm31_short_range.yaml",
+        "evaluations/fcst_nwm31_medium_range.yaml",
         "evaluations/retrospective_hourly.yaml",
         "evaluations/retrospective_daily.yaml"
       ]

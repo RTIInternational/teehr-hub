@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 import { Card, Spinner, Row, Col, Badge, ListGroup } from 'react-bootstrap';
 
 import type { LocationMetadataResponse } from '@/shared/api/locations';
+import { primaryDataset, useLayerRow, usePrimaryLocations } from '@/shared/evaluations';
 import type { MapLocation } from '@/shared/types/locations';
 import { isPointCollection } from '@/shared/utils/geojson';
 
 import { useSecondaryKey, useSelection } from '../hooks/useSelection';
-import { useLayerRow, usePrimaryLocations } from '../queries/nwmd';
 
 const getUsTimezoneRegion = (timezone: string) => {
   if (!timezone) return null;
@@ -37,10 +37,7 @@ type SiteInfoProps = {
  */
 const useGageMetadata = (seriesKey: string | undefined) => {
   const { source } = useSelection();
-  const primary = source?.spec.inputs.primary;
-  const located = usePrimaryLocations(
-    primary && 'dataset' in primary ? primary.dataset : undefined
-  );
+  const located = usePrimaryLocations(primaryDataset(source?.spec));
   const gage = seriesKey ? located.data?.gages.get(seriesKey) : undefined;
   const row = useLayerRow(located.data?.project, located.data?.layer, gage?.locationKey);
   const data = useMemo(() => {

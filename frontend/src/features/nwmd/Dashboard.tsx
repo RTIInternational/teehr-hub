@@ -3,14 +3,16 @@ import { Card } from 'react-bootstrap';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
 
+import ResultsMap from '@/shared/components/ResultsMap';
+
 import { CdfPlot } from './components/CdfPlot';
 import { CdfSidebar } from './components/CdfSidebar';
 import { FilterSidebar } from './components/FilterSidebar';
 import LeadTimeBinPlot from './components/LeadTimeBinPlot';
-import NwmdMapComponent from './components/NwmdMapComponent';
 import NwmdTimeseriesPlot from './components/NwmdTimeseriesPlot';
 import { SiteInfo } from './components/SiteInfo';
 import { useDashboard, ActionTypes } from './DashboardContext';
+import { useFilteredLocations } from './hooks/useFilteredLocations';
 import { useLocationSelection } from './hooks/useLocationSelection';
 import { useResolvedFilters } from './hooks/useSelection';
 import type { ViewportBounds } from './types/maps';
@@ -20,6 +22,7 @@ export const Dashboard = () => {
 
   const { state, dispatch } = useDashboard();
   const { selectLocation, selectedLocation } = useLocationSelection();
+  const locations = useFilteredLocations();
   const hasSelectedLocation = Boolean(state.selectedLocation?.primary_location_id);
 
   const handleViewportBoundsChange = useCallback(
@@ -106,7 +109,8 @@ export const Dashboard = () => {
               minHeight: 0,
             }}
           >
-            <NwmdMapComponent
+            <ResultsMap
+              locations={locations}
               state={state}
               dispatch={dispatch}
               ActionTypes={ActionTypes}

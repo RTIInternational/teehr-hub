@@ -28,6 +28,7 @@ export {
   GROUPING,
   STAT,
   compareLeadTimeLabels,
+  leadTimeLabelStart,
   groupingNames,
   hoursLabel,
   leadTimeLabels,
