@@ -156,6 +156,13 @@ export const metricDisplay = {
     stops: [-1, 0.3, 0.7, 1],
     stopLabels: ['Poor', 'Fair', 'Good', 'Excellent'],
   },
+  // RSR: 0 is perfect; Moriasi et al. (2007) call <= 0.5 very good, > 0.7 unsatisfactory.
+  root_mean_standard_deviation_ratio: {
+    label: 'RMSE-Observations Std. Dev. Ratio',
+    colors: ['#2166ac', '#91bfdb', '#fc8d59', '#d73027'],
+    stops: [0, 0.5, 0.7, 2],
+    stopLabels: ['Excellent', 'Good', 'Fair', 'Poor'],
+  },
   count: {
     label: 'Count',
     colors: ['#ffffcc', '#a1dab4', '#41b6c4', '#225ea8'],

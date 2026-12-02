@@ -71,6 +71,12 @@ function hours(bound: string): number {
   return m[2] === 'h' ? Number(m[1]) : Number(m[1]) / 60;
 }
 
+/** Where a lead time bin label (`(0h, 6h]`) starts, in hours; NaN for other text. */
+export function leadTimeLabelStart(label: string): number {
+  if (!/^[[(]/.test(label)) return NaN;
+  return hours(label.slice(1, -1).split(', ')[0]);
+}
+
 /** Order lead time bin labels (e.g. from data) by where they start, then end. */
 export function compareLeadTimeLabels(a: string, b: string): number {
   const bounds = (label: string) => label.slice(1, -1).split(', ').map(hours);

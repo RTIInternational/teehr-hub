@@ -1,7 +1,11 @@
-import type { Feature, FeatureCollection, Point } from 'geojson';
 import { useMemo } from 'react';
 
-import { primaryDataset, useCrosswalk, usePrimaryLocations } from '@/shared/evaluations';
+import {
+  primaryDataset,
+  resultFeatures,
+  useCrosswalk,
+  usePrimaryLocations,
+} from '@/shared/evaluations';
 
 import { useDashboard } from '../DashboardContext';
 import { useMapResults } from '../queries/nwmd';
@@ -25,26 +29,7 @@ export const useFilteredLocations = () => {
 
   const data = useMemo(() => {
     if (!results.data || !gages.data) return undefined;
-    const named: FeatureCollection<Point> = {
-      type: 'FeatureCollection',
-      features: results.data.flatMap((row): Feature<Point>[] => {
-        const key = String(row.primary_series_key);
-        const gage = gages.data.gages.get(key);
-        if (!gage?.geometry) return [];
-        return [
-          {
-            type: 'Feature',
-            geometry: gage.geometry as Point,
-            properties: {
-              ...row,
-              location_id: key,
-              name: gage.name || key,
-              secondary_location_id: crosswalk.data?.get(key),
-            },
-          },
-        ];
-      }),
-    };
+    const named = resultFeatures(results.data, gages.data.gages, crosswalk.data);
     const interval = metricName ? options?.intervals[metricName] : undefined;
     if (!metricName || !altHypothesis95 || !interval) return named;
     return applyAltHypothesisFilter(named, interval, altHypothesis95);

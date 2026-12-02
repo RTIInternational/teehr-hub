@@ -1,24 +1,24 @@
 import { useCallback } from 'react';
 
-import type { MapFilters } from '@/shared/types/maps';
-import type { TimeseriesFilters } from '@/shared/types/timeseries';
-
-import { useDashboard, ActionTypes } from '../DashboardContext';
-
-// Custom hook for filter management
+import {
+  ActionTypes,
+  useDashboard,
+  type ForecastMapFilters,
+  type ForecastTimeseriesFilters,
+} from '../DashboardContext';
 
 export const useFilters = () => {
   const { state, dispatch } = useDashboard();
 
   const updateMapFilters = useCallback(
-    (filters: Partial<MapFilters>) => {
+    (filters: Partial<ForecastMapFilters>) => {
       dispatch({ type: ActionTypes.UPDATE_MAP_FILTERS, payload: filters });
     },
     [dispatch]
   );
 
   const updateTimeseriesFilters = useCallback(
-    (filters: Partial<TimeseriesFilters>) => {
+    (filters: Partial<ForecastTimeseriesFilters>) => {
       dispatch({ type: ActionTypes.UPDATE_TIMESERIES_FILTERS, payload: filters });
     },
     [dispatch]

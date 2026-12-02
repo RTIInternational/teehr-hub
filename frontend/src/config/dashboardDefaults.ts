@@ -26,18 +26,15 @@ export const RETROSPECTIVE_DASHBOARD_DEFAULTS = {
 };
 
 export const FORECAST_DASHBOARD_DEFAULTS = {
-  // Preferred default configuration for forecasts
-  preferredConfiguration: 'nwm31_medium_range',
-
-  // Preferred default variable
-  preferredVariable: 'streamflow_hourly_inst',
+  // The evaluation (platform project) and secondary dataset shown first
+  preferredEvaluation: 'fcst_nwm31_medium_range',
+  preferredSecondary: 'public.nwm31_medium_range',
 
   // Default metric for map coloring
   defaultMetricName: 'relative_bias',
 
-  // Default variable and duration for the Observations (primary timeseries) controls
-  preferredObservationsVariable: 'streamflow_none_inst',
-  preferredObservationsDuration: 'PT1H',
+  // Days of observations and forecasts the timeseries shows at first
+  timeseriesDays: 10,
 };
 
 export const DATA_DASHBOARD_DEFAULTS = {
