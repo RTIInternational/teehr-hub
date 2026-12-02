@@ -20,6 +20,11 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
   `-retrospective`, whose inputs no longer grow. A new spec runs on a schedule only once it's
   added to a group. Locally, `v1-run-platform-evaluations` runs them all. Runs act as their caller, so they show
   `service-account-teehr-platform-automation` as their creator.
+- `flows/inventory.py`: refresh the series inventories of `public`'s timeseries (ADR-0023 in
+  teehr-cloud-core): what each holds per series and month, for the data availability dashboard.
+  For each timeseries it makes sure the inventory exists (`PUT .../inventory`), then rereads
+  only the months that changed since the last refresh. Deployed as
+  `v1-refresh-series-inventory` (every 6 hours on use1, by hand on KinD).
 - `flows/write.py`: `write_rows`, the one write path for every ingest. A teehr-core source
   (`teehr_core.fetch.*`) fetches however suits it but returns v1 timeseries rows in its `UNIT`;
   `write_rows` drops non-key columns the dataset lacks, joins batches into commits, logs each,
@@ -44,6 +49,7 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
   legacy). Deployed as `v1-ingest-nwm-<configuration>` (twice daily on legacy's times, each run from the dataset's latest cycle).
 - `tests/smoke_derived.py`: the flow against a throwaway local catalog, in the image.
 - `tests/smoke_evaluations.py`: the run-evaluations flow against a fake control plane.
+- `tests/smoke_inventory.py`: the series-inventory flow against a throwaway local catalog and a fake control plane.
 - `tests/smoke_ingest_usgs.py`: the USGS ingest flow against a throwaway local catalog and a fake API.
 - `tests/smoke_ingest_nwm.py`: the NWM ingest flow against a throwaway local catalog and a fake GCS.
 
