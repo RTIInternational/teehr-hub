@@ -169,7 +169,8 @@ export interface ResultColumns {
  * `as`), so they aren't rebuilt here.
  */
 export function resultColumns(stage: Stage, columns: string[]): ResultColumns {
-  const suffixes = (stage.bootstrap?.quantiles ?? [0.05, 0.95]).map(quantileSuffix);
+  const quantiles = [...(stage.bootstrap?.quantiles ?? [0.05, 0.95])].sort((a, b) => a - b);
+  const suffixes = quantiles.map(quantileSuffix);
   const all = new Set(columns);
   const intervals: Record<string, string[]> = {};
   const interval = new Set<string>();

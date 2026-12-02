@@ -2,19 +2,18 @@
 
 import type { MapMetric } from '@/shared/types/maps';
 import { isMapMetric } from '@/shared/utils/mapMetrics';
-import type { EvaluationSpec } from '@/shared/v1';
 
 import type { Source } from './sources';
 
-/** The metrics a spec's first stage computes, those a map can color first. */
-export function specMetrics(spec: EvaluationSpec): string[] {
-  const metrics = spec.aggregate[0].metrics.filter((m): m is string => typeof m === 'string');
-  return [...metrics.filter(isMapMetric), ...metrics.filter((m) => !isMapMetric(m))];
-}
+/** A source's metric columns, those a map can color first. */
+export const sourceMetrics = ({ metrics }: Source): string[] => [
+  ...metrics.filter(isMapMetric),
+  ...metrics.filter((m) => !isMapMetric(m)),
+];
 
-/** The metrics a map can color a spec's results by. */
-export const mapMetrics = (spec: EvaluationSpec | undefined): MapMetric[] =>
-  spec ? specMetrics(spec).filter(isMapMetric) : [];
+/** The metrics a map can color a source's results by. */
+export const mapMetrics = (source: Source | undefined): MapMetric[] =>
+  source ? source.metrics.filter(isMapMetric) : [];
 
 /** The source to show first: the preferred evaluation's dataset if there, else the first. */
 export const preferredSource = (sources: Source[], evaluation: string, dataset: string) =>
