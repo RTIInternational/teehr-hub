@@ -2,7 +2,7 @@
  * Data Management Dashboard
  *
  * Two tabs:
- *  1. Configurations Summary  — map + configs_summary table
+ *  1. Datasets               — coverage chart + each public dataset's metadata
  *  2. Locations Summary       — map + locations and location_attributes table
  *
  * All tab contents are lazy-mounted (on first visit) and kept mounted thereafter
@@ -10,18 +10,18 @@
  */
 import { useState } from 'react';
 
-import ConfigurationsSummaryTab from './components/ConfigurationsSummaryTab';
+import DatasetsSummaryTab from './components/DatasetsSummaryTab';
 import LocationsSummaryTab from './components/LocationsSummaryTab';
 
 const TABS = [
-  { id: 'configurations', label: 'Configurations Summary' },
+  { id: 'datasets', label: 'Datasets' },
   { id: 'locations', label: 'Locations Summary' },
 ];
 
 const Dashboard = () => {
-  const [activeTab, setActiveTab] = useState('configurations');
+  const [activeTab, setActiveTab] = useState('datasets');
   // Track which tabs have ever been activated so we lazy-mount them
-  const [visitedTabs, setVisitedTabs] = useState(new Set(['configurations']));
+  const [visitedTabs, setVisitedTabs] = useState(new Set(['datasets']));
 
   const handleTabChange = (tabId: string) => {
     setActiveTab(tabId);
@@ -50,16 +50,16 @@ const Dashboard = () => {
 
       {/* Tab content — all tabs kept mounted once visited, hidden via display:none */}
       <div style={{ flex: '1 1 0', minHeight: 0, position: 'relative' }}>
-        {visitedTabs.has('configurations') && (
+        {visitedTabs.has('datasets') && (
           <div
             style={{
               position: 'absolute',
               inset: 0,
-              display: activeTab === 'configurations' ? 'flex' : 'none',
+              display: activeTab === 'datasets' ? 'flex' : 'none',
               flexDirection: 'column',
             }}
           >
-            <ConfigurationsSummaryTab isActive={activeTab === 'configurations'} />
+            <DatasetsSummaryTab />
           </div>
         )}
 

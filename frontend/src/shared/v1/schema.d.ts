@@ -240,6 +240,29 @@ export interface paths {
     patch: operations['update_dataset'];
     trace?: never;
   };
+  '/v1/projects/{name}/datasets/{dataset}/coverage': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Dataset Coverage
+     * @description What the dataset holds, from its table's metadata (no data is read): rows,
+     *     files and size, each timestamp column's first and last value, rows per month (or
+     *     year) partition, and when it last changed. For a catalog of datasets; to list a
+     *     column's values, use `distinct`.
+     */
+    get: operations['read_dataset_coverage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/projects/{name}/datasets/{dataset}/data': {
     parameters: {
       query?: never;
@@ -1087,6 +1110,47 @@ export interface components {
       offset: number;
       /** Scale */
       scale: number;
+    };
+    /**
+     * CoverageOut
+     * @description What a dataset's table holds, from its metadata alone (no data is read): quick
+     *     for any size of table.
+     */
+    CoverageOut: {
+      /**
+       * Bytes
+       * @description The data files' total size
+       */
+      bytes: number;
+      /**
+       * Files
+       * @description Data files
+       */
+      files: number;
+      /**
+       * Partitions
+       * @description Rows per time partition, in order (none when the table isn't partitioned by time)
+       */
+      partitions: components['schemas']['PartitionRowsOut'][];
+      /** Rows */
+      rows: number;
+      /**
+       * Snapshot Id
+       * @description The snapshot described (null: no data)
+       */
+      snapshot_id: number | null;
+      /**
+       * Time Ranges
+       * @description Each timestamp column's first and last value (e.g. value_time)
+       */
+      time_ranges: {
+        [key: string]: components['schemas']['TimeRangeOut'];
+      };
+      /**
+       * Updated At
+       * @description When that snapshot was committed
+       */
+      updated_at: string | null;
     };
     /**
      * CrosswalkCreate
@@ -2293,6 +2357,16 @@ export interface components {
        */
       time?: components['schemas']['TimeMatch'];
     };
+    /** PartitionRowsOut */
+    PartitionRowsOut: {
+      /**
+       * Partition
+       * @description `2025-03` (by month) or `2025` (by year)
+       */
+      partition: string;
+      /** Rows */
+      rows: number;
+    };
     /**
      * PercentileField
      * @description Each pair's stored percentile of its observed series, over its period of record.
@@ -2764,6 +2838,19 @@ export interface components {
        * @constant
        */
       method?: 'exact';
+    };
+    /** TimeRangeOut */
+    TimeRangeOut: {
+      /**
+       * First
+       * @description The earliest value (null: none)
+       */
+      first: string | null;
+      /**
+       * Last
+       * @description The latest value (null: none)
+       */
+      last: string | null;
     };
     /**
      * TimeseriesCreate
@@ -4540,6 +4627,85 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  read_dataset_coverage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Dataset name */
+        dataset: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CoverageOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description A Keycloak or Polaris call failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
         };
       };
       /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
