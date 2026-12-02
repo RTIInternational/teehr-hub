@@ -19,12 +19,21 @@ here and save it again rather than editing it through the API, so this folder st
 | --- | --- | --- |
 | `nwm30_medium_range_by_location` | NWM 3.0 medium range vs USGS streamflow | gage, member |
 | `nwm30_medium_range_by_lead_time` | NWM 3.0 medium range vs USGS streamflow | gage, member, 6-hour lead time bin |
+| `fcst_nwm31_short_range`, `fcst_nwm30_short_range` | NWM short range (CONUS, Alaska, Hawaii, Puerto Rico) vs USGS streamflow | gage, forecast, 6-hour lead time bin rolled up to all |
+| `fcst_nwm31_medium_range`, `fcst_nwm30_medium_range` | NWM medium range member 1 and blend (CONUS, Alaska) vs USGS streamflow | as above |
+| `fcst_nrds22` | NextGen Research DataStream v2.2 (CFE-NOM, LSTM; short and medium range) vs USGS streamflow | as above |
+| `fcst_nwpsrfc` | NWPS River Forecast Center forecasts vs USGS streamflow | as above |
 | `retrospective_hourly` | NWM 3.0 retrospective vs USGS streamflow (hourly) | gage |
 | `retrospective_daily` | PSU differentiable models vs USGS daily mean streamflow | gage, model |
 | `nwmd_nwm31_short_range` | NWM 3.1 short range (CONUS, Hawaii, Puerto Rico) vs USGS streamflow | gage, 6-hour lead time bin, flow level, window statistic; quarter rolled up to water year and all |
 | `nwmd_nwm31_short_range_alaska` | NWM 3.1 short range Alaska vs USGS streamflow | as above, 5-hour bins |
 | `nwmd_nwm31_medium_range` | NWM 3.1 medium range member 1 and blend (CONUS, Alaska) vs USGS streamflow | as above, 1-day bins |
 | `nwmd_nwm30_short_range`, `_short_range_alaska`, `_medium_range` | the same for NWM 3.0 (to 2026-08-18) | as above |
+
+The `fcst_*` evaluations feed the forecast dashboard: legacy's
+`fcst_metrics_by_location` and `fcst_metrics_by_lead_time_bins` in one table, the by-location
+rows being those with `lead_time_bin` `(all)` (`grouping` `all`). Lead time bins are closed
+on the right as legacy's; medium range is member 1, as legacy's.
 
 The NWM 3.0 medium range and retrospective evaluations compute count, RSR
 (`root_mean_standard_deviation_ratio`), relative bias, NSE and KGE, the legacy forecast and
