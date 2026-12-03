@@ -184,7 +184,7 @@ function NewToken() {
   if (signIn)
     return (
       <Alert variant="info" className="mb-0 d-flex gap-2 align-items-center flex-wrap">
-        <Spinner animation="border" size="sm" role="status">
+        <Spinner animation="border" size="sm">
           <span className="visually-hidden">Waiting for approval</span>
         </Spinner>
         <span className="flex-grow-1">
