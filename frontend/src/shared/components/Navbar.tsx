@@ -28,29 +28,29 @@ const Navbar = () => {
     if (isHome) return null;
 
     // Projects pages: Projects › <project> › <section>.
-    const project = location.pathname.match(/^\/projects(?:\/([^/]+)(?:\/([^/]+))?)?\/?$/);
-    if (project || location.pathname === '/tokens') {
-      const crumbs: { label: string; to?: string }[] = project
-        ? [
-            { label: 'Projects', to: project[1] ? '/projects' : undefined },
-            ...(project[1]
-              ? [{ label: project[1], to: project[2] ? `/projects/${project[1]}` : undefined }]
-              : []),
-            ...(project[2] ? [{ label: project[2][0].toUpperCase() + project[2].slice(1) }] : []),
-          ]
-        : [{ label: 'Personal tokens' }];
+    const parts = location.pathname.split('/').filter(Boolean);
+    if (parts[0] === 'projects' || location.pathname === '/tokens') {
+      const title = (part: string) => part[0].toUpperCase() + part.slice(1);
+      const crumbs: { label: string; to?: string }[] =
+        parts[0] === 'projects'
+          ? parts.map((part, i) => ({
+              // A project's name and a section's item (a dataset, an upload) keep their case.
+              label: i === 0 ? 'Projects' : i === 2 ? title(part) : part,
+              to: i < parts.length - 1 ? `/${parts.slice(0, i + 1).join('/')}` : undefined,
+            }))
+          : [{ label: 'Personal tokens' }];
       return (
         <nav aria-label="breadcrumb">
           <ol className="breadcrumb mb-0 bg-transparent">
-            {crumbs.map((c) =>
+            {crumbs.map((c, i) =>
               c.to ? (
-                <li key={c.label} className="breadcrumb-item">
+                <li key={i} className="breadcrumb-item">
                   <Link to={c.to} className="text-light text-decoration-none">
                     {c.label}
                   </Link>
                 </li>
               ) : (
-                <li key={c.label} className="breadcrumb-item active text-white" aria-current="page">
+                <li key={i} className="breadcrumb-item active text-white" aria-current="page">
                   {c.label}
                 </li>
               )

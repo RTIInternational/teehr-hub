@@ -37,6 +37,8 @@ const STATUS_COLORS: Record<string, string> = {
   ready: '#146c43',
   succeeded: '#146c43',
   pending: '#995c00',
+  'needs mapping': '#0a58ca',
+  'awaiting file': '#995c00',
   queued: '#995c00',
   running: '#995c00',
   failed: '#b02a37',

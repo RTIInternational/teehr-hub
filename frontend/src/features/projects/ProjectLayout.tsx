@@ -19,7 +19,11 @@ export const useProjectContext = () => useOutletContext<ProjectContext>();
 
 type Section = { to: string; label: string; icon: string; min: Role; tenantOnly?: boolean };
 
-const SECTIONS: Section[] = [{ to: '', label: 'Overview', icon: 'bi-grid', min: 'read' }];
+const SECTIONS: Section[] = [
+  { to: '', label: 'Overview', icon: 'bi-grid', min: 'read' },
+  { to: 'data', label: 'Data', icon: 'bi-database', min: 'read' },
+  { to: 'uploads', label: 'Uploads', icon: 'bi-upload', min: 'write' },
+];
 
 const SETTINGS: Section[] = [
   { to: 'members', label: 'Members', icon: 'bi-people', min: 'read', tenantOnly: true },
@@ -74,7 +78,7 @@ function SidebarLink({ section, collapsed }: { section: Section; collapsed: bool
   return (
     <NavLink
       to={section.to}
-      end
+      end={section.to === ''}
       title={collapsed ? section.label : undefined}
       className={({ isActive }) =>
         `d-flex align-items-center gap-2 px-2 rounded text-decoration-none ${
