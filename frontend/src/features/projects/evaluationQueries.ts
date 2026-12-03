@@ -122,7 +122,11 @@ export function useCancelRun(project: string, runId: string) {
   });
 }
 
-export const useRunLogs = (project: string, runId: string, running: boolean) =>
+/**
+ * A run's log, oldest first. Polled until the API says it has ended (no more lines will
+ * come), not until the run's status does: pods send their last lines as the run finishes.
+ */
+export const useRunLogs = (project: string, runId: string) =>
   useQuery({
     queryKey: [...keys.run(project, runId), 'logs'],
     queryFn: () =>
@@ -131,7 +135,7 @@ export const useRunLogs = (project: string, runId: string, running: boolean) =>
           params: { path: { name: project, run_id: runId }, query: { limit: 10_000 } },
         })
       ),
-    refetchInterval: running ? POLL_MS : false,
+    refetchInterval: (q) => (q.state.data?.ended ? false : POLL_MS),
   });
 
 /** A succeeded run's results, a page at a time, matching `filter`; the first page counts them. */

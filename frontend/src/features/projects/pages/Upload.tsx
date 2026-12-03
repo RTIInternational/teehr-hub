@@ -118,7 +118,7 @@ function Preview({ upload }: { upload: UploadOut }) {
 function Logs({ project, upload }: { project: string; upload: UploadOut }) {
   const running = ACTIVE.includes(upload.status);
   const started = upload.started_at !== null || running;
-  const logs = useUploadLogs(project, upload.id, running, started);
+  const logs = useUploadLogs(project, upload.id, started);
   if (!started) return null;
   return (
     <details className="bg-white border rounded" open={running || upload.status === 'failed'}>

@@ -132,7 +132,7 @@ function Results({ run }: { run: RunOut }) {
 function Logs({ run }: { run: RunOut }) {
   const { project } = useProjectContext();
   const going = ACTIVE.includes(run.status);
-  const logs = useRunLogs(project.name, run.id, going);
+  const logs = useRunLogs(project.name, run.id);
   const lines = logs.data?.lines ?? [];
   return (
     <details

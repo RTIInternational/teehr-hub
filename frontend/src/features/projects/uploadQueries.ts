@@ -166,8 +166,11 @@ export function useUploadActions(project: string, id: string) {
   };
 }
 
-/** A load's log, oldest first (polled while it runs). */
-export const useUploadLogs = (project: string, id: string, running: boolean, enabled = true) =>
+/**
+ * A load's log, oldest first. Polled until the API says it has ended (no more lines will
+ * come), not until the upload's status does: the pod sends its last lines as it finishes.
+ */
+export const useUploadLogs = (project: string, id: string, enabled = true) =>
   useQuery({
     queryKey: [...uploadKey(project, id), 'logs'],
     queryFn: () =>
@@ -176,7 +179,7 @@ export const useUploadLogs = (project: string, id: string, running: boolean, ena
           params: { path: { name: project, upload_id: id }, query: { limit: 10_000 } },
         })
       ),
-    refetchInterval: running ? POLL_MS : false,
+    refetchInterval: (q) => (q.state.data?.ended ? false : POLL_MS),
     enabled,
   });
 
