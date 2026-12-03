@@ -5,6 +5,14 @@ import { DataDashboard } from '@/features/data_management';
 import { ForecastDashboard, ForecastDashboardProvider } from '@/features/forecast';
 import { GriddedDashboard, GriddedDashboardProvider } from '@/features/gridded';
 import { NwmdDashboard, NwmdDashboardProvider } from '@/features/nwmd';
+import {
+  Members,
+  Overview,
+  ProjectLayout,
+  ProjectsList,
+  Settings,
+  Tokens,
+} from '@/features/projects';
 import { RetrospectiveDashboardProvider, RetrospectiveDashboard } from '@/features/retrospective';
 import AdminHome from '@/pages/admin/AdminHome';
 import AdminLayout from '@/pages/admin/AdminLayout';
@@ -142,6 +150,34 @@ const AppRoutes = () => {
                 <GriddedDashboardProvider>
                   <GriddedDashboard />
                 </GriddedDashboardProvider>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/projects"
+            element={
+              <RequireAuth>
+                <ProjectsList />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/projects/:name"
+            element={
+              <RequireAuth>
+                <ProjectLayout />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Overview />} />
+            <Route path="members" element={<Members />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
+          <Route
+            path="/tokens"
+            element={
+              <RequireAuth>
+                <Tokens />
               </RequireAuth>
             }
           />

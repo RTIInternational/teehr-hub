@@ -27,6 +27,39 @@ const Navbar = () => {
 
     if (isHome) return null;
 
+    // Projects pages: Projects › <project> › <section>.
+    const project = location.pathname.match(/^\/projects(?:\/([^/]+)(?:\/([^/]+))?)?\/?$/);
+    if (project || location.pathname === '/tokens') {
+      const crumbs: { label: string; to?: string }[] = project
+        ? [
+            { label: 'Projects', to: project[1] ? '/projects' : undefined },
+            ...(project[1]
+              ? [{ label: project[1], to: project[2] ? `/projects/${project[1]}` : undefined }]
+              : []),
+            ...(project[2] ? [{ label: project[2][0].toUpperCase() + project[2].slice(1) }] : []),
+          ]
+        : [{ label: 'Personal tokens' }];
+      return (
+        <nav aria-label="breadcrumb">
+          <ol className="breadcrumb mb-0 bg-transparent">
+            {crumbs.map((c) =>
+              c.to ? (
+                <li key={c.label} className="breadcrumb-item">
+                  <Link to={c.to} className="text-light text-decoration-none">
+                    {c.label}
+                  </Link>
+                </li>
+              ) : (
+                <li key={c.label} className="breadcrumb-item active text-white" aria-current="page">
+                  {c.label}
+                </li>
+              )
+            )}
+          </ol>
+        </nav>
+      );
+    }
+
     const isHubMainPage = location.pathname === '/hub' || location.pathname === '/hub/';
 
     return (
@@ -107,6 +140,22 @@ const Navbar = () => {
           >
             Dashboards
           </Link>
+          {authenticated && (
+            <>
+              <Link
+                className="btn btn-outline-light btn-sm d-inline-flex align-items-center"
+                to="/projects"
+              >
+                Projects
+              </Link>
+              <Link
+                className="btn btn-outline-light btn-sm d-inline-flex align-items-center"
+                to="/tokens"
+              >
+                Tokens
+              </Link>
+            </>
+          )}
           {canViewHubDeployment && (
             <a
               className="btn btn-outline-light btn-sm d-inline-flex align-items-center"
