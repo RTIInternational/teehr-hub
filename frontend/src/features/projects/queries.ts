@@ -156,3 +156,20 @@ export function useRevokeToken() {
     onSuccess: () => void client.invalidateQueries({ queryKey: keys.tokens() }),
   });
 }
+
+export type TokenRequest = Schemas['TokenRequest'];
+export type TokenCreated = Schemas['TokenCreated'];
+export type SignIn = Schemas['DeviceFlowOut'];
+
+/** Start making a personal token: the user approves at `verification_uri_complete`. */
+export const startTokenSignIn = (body: TokenRequest) =>
+  call(() => api.POST('/v1/tokens/device', { body }));
+
+/** The new token once the sign-in is approved (its secret, shown this once), else null. */
+export async function pollTokenSignIn(poll: string): Promise<TokenCreated | null> {
+  const outcome = await call(async () => {
+    const result = await api.POST('/v1/tokens/device/poll', { body: { poll } });
+    return { ...result, data: result.response.status === 202 ? null : result.data };
+  });
+  return outcome && 'token' in outcome ? (outcome as TokenCreated) : null;
+}
