@@ -166,10 +166,7 @@ export function useUploadActions(project: string, id: string) {
   };
 }
 
-/**
- * A load's log, oldest first. Polled until the API says it has ended (no more lines will
- * come), not until the upload's status does: the pod sends its last lines as it finishes.
- */
+/** A load's log, oldest first, polled until the API says it has ended (no more lines will come). */
 export const useUploadLogs = (project: string, id: string, enabled = true) =>
   useQuery({
     queryKey: [...uploadKey(project, id), 'logs'],

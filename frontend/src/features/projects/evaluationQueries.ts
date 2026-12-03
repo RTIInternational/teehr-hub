@@ -122,10 +122,7 @@ export function useCancelRun(project: string, runId: string) {
   });
 }
 
-/**
- * A run's log, oldest first. Polled until the API says it has ended (no more lines will
- * come), not until the run's status does: pods send their last lines as the run finishes.
- */
+/** A run's log, oldest first, polled until the API says it has ended (no more lines will come). */
 export const useRunLogs = (project: string, runId: string) =>
   useQuery({
     queryKey: [...keys.run(project, runId), 'logs'],
