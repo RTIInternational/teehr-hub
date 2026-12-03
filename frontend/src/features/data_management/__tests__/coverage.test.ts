@@ -30,4 +30,22 @@ describe('coverageGrid', () => {
   it('is empty without partitions', () => {
     expect(coverageGrid([{ name: 'x', partitions: [] }]).edges).toEqual([]);
   });
+
+  it('starts no earlier than 1980, or than the given month', () => {
+    const datasets = [
+      {
+        name: 'long',
+        partitions: [
+          { partition: '1950-06', rows: 30 },
+          { partition: '1980-02', rows: 29 },
+        ],
+      },
+      { name: 'old', partitions: [{ partition: '1960', rows: 366 }] },
+    ];
+    const grid = coverageGrid(datasets);
+    expect(grid.edges).toEqual(['1980-02-01', '1980-03-01']);
+    expect(grid.rowsPerDay).toEqual([[1], [null]]);
+    expect(coverageGrid(datasets, '1950-01').edges[0]).toEqual('1950-06-01');
+    expect(coverageGrid([datasets[1]]).edges).toEqual([]);
+  });
 });
