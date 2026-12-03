@@ -1,0 +1,14 @@
+# Start here: name the observations (primary) and what to compare with them (secondary),
+# how their series pair up, and which metrics to compute. Ctrl-Space completes.
+version: 1
+name: my_evaluation
+inputs:
+  primary:
+    dataset:
+  secondary:
+    - dataset:
+pair:
+  relation:
+aggregate:
+  - group_by: [primary_series_key, secondary_dataset]
+    metrics: [count, kling_gupta_efficiency]

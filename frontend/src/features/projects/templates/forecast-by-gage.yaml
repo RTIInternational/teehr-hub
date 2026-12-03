@@ -1,0 +1,25 @@
+# NWM 3.1 short range forecasts vs USGS streamflow: how each gage's forecasts score,
+# by 6-hour lead time bin and over all lead times.
+version: 1
+name: forecast_by_gage
+inputs:
+  primary:
+    dataset: public.usgs_inst_streamflow
+  secondary:
+    - dataset: public.nwm31_short_range
+pair:
+  relation: public.usgs_nwm31  # links each gage to its NWM reach
+fields:
+  - {name: lead_time_bin, fn: lead_time_bins, width: PT6H, closed: right}
+# Evaluate a few gages only (a quicker first run):
+# filter: "primary_series_key IN ('usgs-01347000', 'usgs-01010000')"
+aggregate:
+  - group_by: [primary_series_key, secondary_dataset]
+    rollup: [lead_time_bin]
+    metrics:
+      - count
+      - relative_bias
+      - nash_sutcliffe_efficiency
+      - kling_gupta_efficiency
+output:
+  geometry: primary_series_key  # results carry each gage's point, for maps

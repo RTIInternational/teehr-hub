@@ -23,6 +23,8 @@ const SECTIONS: Section[] = [
   { to: '', label: 'Overview', icon: 'bi-grid', min: 'read' },
   { to: 'data', label: 'Data', icon: 'bi-database', min: 'read' },
   { to: 'uploads', label: 'Uploads', icon: 'bi-upload', min: 'write' },
+  { to: 'evaluations', label: 'Evaluations', icon: 'bi-clipboard-check', min: 'read' },
+  { to: 'runs', label: 'Runs', icon: 'bi-play-circle', min: 'read' },
 ];
 
 const SETTINGS: Section[] = [

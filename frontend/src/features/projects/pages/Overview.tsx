@@ -4,6 +4,7 @@
  */
 
 import { Alert, Button, Table } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
 
 import { atLeast } from '../access';
 import { ErrorAlert, PageHeader, RoleBadge, StatusBadge } from '../components/common';
@@ -69,7 +70,25 @@ export default function Overview() {
             <RoleBadge role={role} />·<StatusBadge status={project.status} />
           </span>
         }
-      />
+      >
+        {atLeast(role, 'write') && (
+          <>
+            <Link className="btn btn-primary btn-sm" to="evaluations/new">
+              <i className="bi bi-plus-lg me-1" />
+              New evaluation
+            </Link>
+            <Link className="btn btn-outline-secondary btn-sm" to="uploads">
+              <i className="bi bi-upload me-1" />
+              Upload data
+            </Link>
+          </>
+        )}
+        {project.name !== 'public' && (
+          <Link className="btn btn-outline-secondary btn-sm" to="/projects/public/data">
+            Browse public data
+          </Link>
+        )}
+      </PageHeader>
       {project.description && <p className="text-muted">{project.description}</p>}
       <Provisioning />
 
@@ -107,10 +126,17 @@ export default function Overview() {
                   {runs.data.slice(0, RECENT).map((r) => (
                     <tr key={r.id}>
                       <td>
-                        <code title={r.id}>{shortId(r.id)}</code>
+                        <Link to={`runs/${r.id}`} aria-label={`Run ${shortId(r.id)}`}>
+                          <code title={r.id}>{shortId(r.id)}</code>
+                        </Link>
                       </td>
                       <td>
-                        {r.evaluation} <span className="text-muted">v{r.version}</span>
+                        {r.evaluation ? (
+                          <Link to={`evaluations/${r.evaluation}`}>{r.evaluation}</Link>
+                        ) : (
+                          '—'
+                        )}{' '}
+                        <span className="text-muted">v{r.version}</span>
                       </td>
                       <td>
                         <StatusBadge status={r.status} />
@@ -151,7 +177,9 @@ export default function Overview() {
                 <tbody>
                   {evaluations.data.map((e) => (
                     <tr key={e.slug}>
-                      <td>{e.slug}</td>
+                      <td>
+                        <Link to={`evaluations/${e.slug}`}>{e.slug}</Link>
+                      </td>
                       <td>v{e.version}</td>
                       <td>{formatDate(e.updated_at)}</td>
                       <td>
