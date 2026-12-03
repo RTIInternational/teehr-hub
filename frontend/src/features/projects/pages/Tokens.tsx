@@ -88,13 +88,14 @@ function NewToken() {
   const live = useRef(true);
   // The sign-in being waited for (null: none, or cancelled).
   const waiting = useRef<string | null>(null);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Set on every mount: StrictMode mounts, unmounts and mounts again in development.
+    live.current = true;
+    return () => {
       live.current = false;
       popup.current?.close();
-    },
-    []
-  );
+    };
+  }, []);
 
   const toggle = (project: string) =>
     setChosen((c) => {
