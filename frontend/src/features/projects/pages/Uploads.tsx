@@ -22,7 +22,7 @@ const KINDS: Record<UploadKind, { label: string; accept: string; hint: string }>
     hint: 'CSV or Parquet: a series key, times and values (long), or one column per series (wide).',
   },
   layer: {
-    label: 'Layer (points, lines or polygons)',
+    label: 'Geospatial Layer',
     accept: '.geojson,.json,.zip,.gpkg,.csv,.parquet',
     hint: 'Features with a key and attributes (gages, reaches, basins): GeoJSON, a zipped Shapefile, a GeoPackage, or CSV / Parquet with a geometry column (WKT or WKB) or coordinates.',
   },
