@@ -1,6 +1,7 @@
 /**
  * Datasets' rows per partition as one heatmap grid: a row per dataset, a column per
- * month from the earliest partition to the latest, each cell colored by rows per day.
+ * month from the earliest partition (or `from`, whichever is later) to the latest, each
+ * cell colored by rows per day.
  * A year partition (`2025`) fills its twelve months with the year's rate, so month
  * and year partitions share the grid and the scale. Empty where a dataset has none.
  *
@@ -46,9 +47,16 @@ function cells(partitions: Partition[]): Map<number, { rate: number; label: stri
   return out;
 }
 
-export function coverageGrid(datasets: { name: string; partitions: Partition[] }[]): CoverageGrid {
+/** The grid's earliest month by default: earlier data is sparse and rarely of interest. */
+export const COVERAGE_FROM = '1980-01';
+
+export function coverageGrid(
+  datasets: { name: string; partitions: Partition[] }[],
+  from: string = COVERAGE_FROM
+): CoverageGrid {
+  const [start] = span(from);
   const byDataset = datasets.map((d) => cells(d.partitions));
-  const months = byDataset.flatMap((c) => [...c.keys()]);
+  const months = byDataset.flatMap((c) => [...c.keys()]).filter((m) => m >= start);
   const names = datasets.map((d) => d.name);
   if (!months.length) return { edges: [], names, rowsPerDay: [], labels: [] };
   const first = Math.min(...months);
