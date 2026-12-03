@@ -4,8 +4,10 @@
  */
 
 import { useState } from 'react';
-import { Form, Table } from 'react-bootstrap';
+import { Form } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+
+import DataTable from '@/shared/components/DataTable';
 
 import { atLeast } from '../access';
 import { ErrorAlert, Loading, PageHeader } from '../components/common';
@@ -66,45 +68,52 @@ export default function Data() {
         </p>
       )}
       {rows.length > 0 && (
-        <div className="bg-white border rounded overflow-auto">
-          <Table hover size="sm" className="mb-0 align-middle" style={{ fontSize: '0.88rem' }}>
-            <thead className="table-light">
-              <tr>
-                <th>Dataset</th>
-                <th>Kind</th>
-                <th>Role</th>
-                <th>Variable</th>
-                <th>Unit</th>
-                <th>Description</th>
-                <th>Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((d) => (
-                <tr key={d.name}>
-                  <td>
-                    <Link to={d.name} className="fw-semibold">
-                      {d.name}
-                    </Link>
-                  </td>
-                  <td>
-                    <span className="badge text-bg-light border">{d.kind}</span>
-                  </td>
-                  <td>{d.timeseries?.role ?? '—'}</td>
-                  <td>{d.timeseries?.variable ?? '—'}</td>
-                  <td>{d.timeseries?.unit ?? '—'}</td>
-                  <td
-                    className="text-truncate"
-                    style={{ maxWidth: 360 }}
-                    title={d.description ?? undefined}
-                  >
-                    {d.description ?? <span className="text-muted">—</span>}
-                  </td>
-                  <td>{formatDate(d.created_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+        <div className="border rounded overflow-hidden">
+          <DataTable
+            rows={rows}
+            rowKey={(d) => d.name}
+            columns={[
+              {
+                key: 'name',
+                label: 'Dataset',
+                render: (d) => (
+                  <Link to={d.name} className="fw-semibold">
+                    {d.name}
+                  </Link>
+                ),
+              },
+              {
+                key: 'kind',
+                label: 'Kind',
+                render: (d) => <span className="badge text-bg-light border">{d.kind}</span>,
+              },
+              {
+                key: 'role',
+                label: 'Role',
+                sortValue: (d) => d.timeseries?.role,
+                render: (d) => d.timeseries?.role ?? '—',
+              },
+              {
+                key: 'variable',
+                label: 'Variable',
+                sortValue: (d) => d.timeseries?.variable,
+                render: (d) => d.timeseries?.variable ?? '—',
+              },
+              {
+                key: 'unit',
+                label: 'Unit',
+                sortValue: (d) => d.timeseries?.unit,
+                render: (d) => d.timeseries?.unit ?? '—',
+              },
+              {
+                key: 'description',
+                label: 'Description',
+                maxWidth: 360,
+                render: (d) => d.description ?? <span className="text-muted">—</span>,
+              },
+              { key: 'created_at', label: 'Created', render: (d) => formatDate(d.created_at) },
+            ]}
+          />
         </div>
       )}
     </>

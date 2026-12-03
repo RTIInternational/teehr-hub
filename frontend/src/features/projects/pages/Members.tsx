@@ -4,8 +4,10 @@
  */
 
 import { useState } from 'react';
-import { Button, Form, Table } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+
+import DataTable from '@/shared/components/DataTable';
 
 import { atLeast, type Role } from '../access';
 import { ErrorAlert, Loading, PageHeader, RoleBadge } from '../components/common';
@@ -66,83 +68,84 @@ export default function Members() {
       <ErrorAlert error={set.error ?? remove.error} />
       {members.data && (
         <section className="bg-white border rounded overflow-hidden">
-          <div className="overflow-auto">
-            <Table className="mb-0 align-middle" style={{ fontSize: '0.9rem' }}>
-              <thead className="table-light">
-                <tr>
-                  <th>User</th>
-                  <th>Role</th>
-                  <th>Added</th>
-                  <th>
-                    <span className="visually-hidden">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.data.map((m) => {
-                  const self = m.subject === me.data?.subject;
-                  const addedBy = m.added_by_name ?? m.added_by;
+          <DataTable
+            rows={members.data}
+            rowKey={(m) => m.subject}
+            initialSort={{ key: 'user', dir: 'asc' }}
+            columns={[
+              {
+                key: 'user',
+                label: 'User',
+                sortValue: (m) => m.username ?? m.subject,
+                render: (m) => (
+                  <>
+                    <strong>{m.username ?? m.subject}</strong>
+                    {m.subject === me.data?.subject && <span className="text-muted"> (you)</span>}
+                  </>
+                ),
+              },
+              {
+                key: 'role',
+                label: 'Role',
+                render: (m) =>
+                  admin ? (
+                    <Form.Select
+                      size="sm"
+                      style={{ width: 120 }}
+                      value={m.role}
+                      aria-label={`Role for ${m.username ?? m.subject}`}
+                      onChange={(e) =>
+                        set.mutate({ subject: m.subject, role: e.target.value as Role })
+                      }
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r}>{r}</option>
+                      ))}
+                    </Form.Select>
+                  ) : (
+                    <RoleBadge role={m.role} />
+                  ),
+              },
+              {
+                key: 'added_at',
+                label: 'Added',
+                render: (m) => {
+                  const by = m.added_by_name ?? m.added_by;
                   return (
-                    <tr key={m.subject}>
-                      <td>
-                        <strong>{m.username ?? m.subject}</strong>
-                        {self && <span className="text-muted"> (you)</span>}
-                      </td>
-                      <td>
-                        {admin ? (
-                          <Form.Select
-                            size="sm"
-                            style={{ width: 120 }}
-                            value={m.role}
-                            aria-label={`Role for ${m.username ?? m.subject}`}
-                            onChange={(e) =>
-                              set.mutate({ subject: m.subject, role: e.target.value as Role })
-                            }
-                          >
-                            {ROLES.map((r) => (
-                              <option key={r}>{r}</option>
-                            ))}
-                          </Form.Select>
-                        ) : (
-                          <RoleBadge role={m.role} />
-                        )}
-                      </td>
-                      <td>
-                        {formatDate(m.added_at)}
-                        {addedBy && addedBy !== m.username && (
-                          <span className="text-muted"> · by {addedBy}</span>
-                        )}
-                      </td>
-                      <td className="text-end">
-                        {self ? (
-                          <Button
-                            size="sm"
-                            variant="outline-secondary"
-                            onClick={() => leave(m.subject)}
-                          >
-                            Leave
-                          </Button>
-                        ) : (
-                          admin && (
-                            <Button
-                              size="sm"
-                              variant="outline-danger"
-                              onClick={() =>
-                                window.confirm(`Remove ${m.username ?? m.subject}?`) &&
-                                remove.mutate(m.subject)
-                              }
-                            >
-                              Remove
-                            </Button>
-                          )
-                        )}
-                      </td>
-                    </tr>
+                    <>
+                      {formatDate(m.added_at)}
+                      {by && by !== m.username && <span className="text-muted"> · by {by}</span>}
+                    </>
                   );
-                })}
-              </tbody>
-            </Table>
-          </div>
+                },
+              },
+              {
+                key: 'actions',
+                label: <span className="visually-hidden">Actions</span>,
+                align: 'end',
+                sortValue: false,
+                render: (m) =>
+                  m.subject === me.data?.subject ? (
+                    <Button size="sm" variant="outline-secondary" onClick={() => leave(m.subject)}>
+                      Leave
+                    </Button>
+                  ) : (
+                    admin && (
+                      <Button
+                        size="sm"
+                        variant="outline-danger"
+                        onClick={() =>
+                          window.confirm(`Remove ${m.username ?? m.subject}?`) &&
+                          remove.mutate(m.subject)
+                        }
+                      >
+                        Remove
+                      </Button>
+                    )
+                  ),
+              },
+            ]}
+          />
           {admin && <AddMember project={project.name} />}
           <p className="small text-muted px-3 pb-3 mb-0 pt-2">
             <strong>read</strong>: browse data and results · <strong>write</strong>: also upload

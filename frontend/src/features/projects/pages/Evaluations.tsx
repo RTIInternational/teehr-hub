@@ -1,7 +1,8 @@
 /** A project's evaluations: each one's latest version and its last run. */
 
-import { Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+
+import DataTable from '@/shared/components/DataTable';
 
 import { atLeast } from '../access';
 import { ErrorAlert, Loading, PageHeader, StatusBadge } from '../components/common';
@@ -37,39 +38,41 @@ export default function Evaluations() {
         <p className="text-muted">No evaluations yet.</p>
       )}
       {evaluations.data && evaluations.data.length > 0 && (
-        <div className="bg-white border rounded overflow-auto">
-          <Table hover size="sm" className="mb-0 align-middle" style={{ fontSize: '0.88rem' }}>
-            <thead className="table-light">
-              <tr>
-                <th>Evaluation</th>
-                <th>Version</th>
-                <th>Saved</th>
-                <th>By</th>
-                <th>Last run</th>
-              </tr>
-            </thead>
-            <tbody>
-              {evaluations.data.map((e) => (
-                <tr key={e.slug}>
-                  <td>
-                    <Link to={e.slug} className="fw-semibold">
-                      {e.slug}
-                    </Link>
-                  </td>
-                  <td>v{e.version}</td>
-                  <td>{formatDateTime(e.updated_at)}</td>
-                  <td>{e.created_by_name ?? e.created_by}</td>
-                  <td>
-                    {lastRun.has(e.slug) ? (
-                      <StatusBadge status={lastRun.get(e.slug)!} />
-                    ) : (
-                      <span className="text-muted">never run</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+        <div className="border rounded overflow-hidden">
+          <DataTable
+            rows={evaluations.data}
+            rowKey={(e) => e.slug}
+            columns={[
+              {
+                key: 'slug',
+                label: 'Evaluation',
+                render: (e) => (
+                  <Link to={e.slug} className="fw-semibold">
+                    {e.slug}
+                  </Link>
+                ),
+              },
+              { key: 'version', label: 'Version', align: 'end', render: (e) => `v${e.version}` },
+              { key: 'updated_at', label: 'Saved', render: (e) => formatDateTime(e.updated_at) },
+              {
+                key: 'by',
+                label: 'By',
+                sortValue: (e) => e.created_by_name ?? e.created_by,
+                render: (e) => e.created_by_name ?? e.created_by,
+              },
+              {
+                key: 'last',
+                label: 'Last run',
+                sortValue: (e) => lastRun.get(e.slug) ?? null,
+                render: (e) =>
+                  lastRun.has(e.slug) ? (
+                    <StatusBadge status={lastRun.get(e.slug)!} />
+                  ) : (
+                    <span className="text-muted">never run</span>
+                  ),
+              },
+            ]}
+          />
         </div>
       )}
     </>

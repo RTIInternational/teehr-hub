@@ -4,8 +4,10 @@
  */
 
 import { useState } from 'react';
-import { Button, Form, ProgressBar, Table } from 'react-bootstrap';
+import { Button, Form, ProgressBar } from 'react-bootstrap';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+
+import DataTable from '@/shared/components/DataTable';
 
 import { atLeast } from '../access';
 import { ErrorAlert, Loading, PageHeader, StatusBadge } from '../components/common';
@@ -112,42 +114,49 @@ export default function Uploads() {
       <ErrorAlert error={uploads.error} />
       {uploads.data && uploads.data.length === 0 && <p className="text-muted">No uploads yet.</p>}
       {uploads.data && uploads.data.length > 0 && (
-        <div className="bg-white border rounded overflow-auto">
-          <Table hover size="sm" className="mb-0 align-middle" style={{ fontSize: '0.88rem' }}>
-            <thead className="table-light">
-              <tr>
-                <th>File</th>
-                <th>Kind</th>
-                <th>Status</th>
-                <th>Dataset</th>
-                <th>Rows</th>
-                <th>By</th>
-                <th>Uploaded</th>
-              </tr>
-            </thead>
-            <tbody>
-              {uploads.data.map((u) => {
-                const dataset = (u.result as { dataset?: string } | null)?.dataset;
-                return (
-                  <tr key={u.id}>
-                    <td>
-                      <Link to={u.id}>{u.filename}</Link>
-                    </td>
-                    <td>{u.kind}</td>
-                    <td>
-                      <StatusBadge status={uploadStatus(u.status)} />
-                    </td>
-                    <td>{dataset ? <Link to={`../data/${dataset}`}>{dataset}</Link> : '—'}</td>
-                    <td>{u.rows_done ? u.rows_done.toLocaleString() : '—'}</td>
-                    <td className="text-truncate" style={{ maxWidth: 140 }}>
-                      {u.created_by_name ?? u.created_by}
-                    </td>
-                    <td>{formatDateTime(u.created_at)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
+        <div className="border rounded overflow-hidden">
+          <DataTable
+            rows={uploads.data}
+            rowKey={(u) => u.id}
+            initialSort={{ key: 'created_at', dir: 'desc' }}
+            columns={[
+              {
+                key: 'filename',
+                label: 'File',
+                render: (u) => <Link to={u.id}>{u.filename}</Link>,
+              },
+              { key: 'kind', label: 'Kind' },
+              {
+                key: 'status',
+                label: 'Status',
+                sortValue: (u) => uploadStatus(u.status),
+                render: (u) => <StatusBadge status={uploadStatus(u.status)} />,
+              },
+              {
+                key: 'dataset',
+                label: 'Dataset',
+                sortValue: (u) => (u.result as { dataset?: string } | null)?.dataset,
+                render: (u) => {
+                  const dataset = (u.result as { dataset?: string } | null)?.dataset;
+                  return dataset ? <Link to={`../data/${dataset}`}>{dataset}</Link> : '—';
+                },
+              },
+              {
+                key: 'rows_done',
+                label: 'Rows',
+                align: 'end',
+                render: (u) => (u.rows_done ? u.rows_done.toLocaleString() : '—'),
+              },
+              {
+                key: 'by',
+                label: 'By',
+                maxWidth: 160,
+                sortValue: (u) => u.created_by_name ?? u.created_by,
+                render: (u) => u.created_by_name ?? u.created_by,
+              },
+              { key: 'created_at', label: 'Uploaded', render: (u) => formatDateTime(u.created_at) },
+            ]}
+          />
         </div>
       )}
     </>

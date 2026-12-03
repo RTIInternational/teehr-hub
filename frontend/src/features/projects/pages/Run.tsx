@@ -4,10 +4,10 @@
  */
 
 import { useState } from 'react';
-import { Alert, Button, Form, Table } from 'react-bootstrap';
+import { Alert, Button, Form } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 
-import { formatUnknownValueForDisplay } from '@/shared/utils/formatters';
+import DataTable from '@/shared/components/DataTable';
 
 import { atLeast } from '../access';
 import { ErrorAlert, Loading, PageHeader, StatusBadge } from '../components/common';
@@ -73,30 +73,18 @@ function Results({ run }: { run: RunOut }) {
       {pages.isLoading && <Loading />}
       {pages.data && rows.length === 0 && <p className="text-muted m-3">No rows.</p>}
       {rows.length > 0 && (
-        <div className="overflow-auto">
-          <Table size="sm" className="mb-0" style={{ fontSize: '0.84rem' }}>
-            <thead className="table-light">
-              <tr>
-                {columns.map((c) => (
-                  <th key={c} style={{ whiteSpace: 'nowrap' }}>
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i}>
-                  {columns.map((c) => (
-                    <td key={c} style={{ whiteSpace: 'nowrap' }}>
-                      {formatUnknownValueForDisplay(r[c])}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </div>
+        <DataTable
+          rows={rows}
+          rowKey={(_, i) => i}
+          sortable={false}
+          maxHeight="60vh"
+          columns={columns.map((c) => ({
+            key: c,
+            label: c,
+            maxWidth: 320,
+            align: typeof rows[0]?.[c] === 'number' ? ('end' as const) : undefined,
+          }))}
+        />
       )}
       {pages.data && (
         <div className="d-flex align-items-center justify-content-between p-2 border-top flex-wrap gap-2">

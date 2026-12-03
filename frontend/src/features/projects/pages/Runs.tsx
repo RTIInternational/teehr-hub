@@ -1,8 +1,10 @@
 /** A project's runs of every evaluation, newest first (polled while any is going). */
 
 import { useState } from 'react';
-import { Form, Table } from 'react-bootstrap';
+import { Form } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+
+import DataTable from '@/shared/components/DataTable';
 
 import { ErrorAlert, Loading, PageHeader, StatusBadge } from '../components/common';
 import { formatDateTime, shortId, took } from '../format';
@@ -43,48 +45,65 @@ export default function Runs() {
       <ErrorAlert error={runs.error} />
       {runs.data && runs.data.length === 0 && <p className="text-muted">No runs.</p>}
       {runs.data && runs.data.length > 0 && (
-        <div className="bg-white border rounded overflow-auto">
-          <Table hover size="sm" className="mb-0 align-middle" style={{ fontSize: '0.88rem' }}>
-            <thead className="table-light">
-              <tr>
-                <th>Run</th>
-                <th>Evaluation</th>
-                <th>Status</th>
-                <th>Took</th>
-                <th>By</th>
-                <th>Started</th>
-                <th>Rows</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.data.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <Link to={r.id} aria-label={`Run ${shortId(r.id)}`}>
-                      <code>{shortId(r.id)}</code>
-                    </Link>
-                  </td>
-                  <td>
+        <div className="border rounded overflow-hidden">
+          <DataTable
+            rows={runs.data}
+            rowKey={(r) => r.id}
+            columns={[
+              {
+                key: 'id',
+                label: 'Run',
+                sortValue: (r) => r.created_at,
+                render: (r) => (
+                  <Link to={r.id} aria-label={`Run ${shortId(r.id)}`}>
+                    <code>{shortId(r.id)}</code>
+                  </Link>
+                ),
+              },
+              {
+                key: 'evaluation',
+                label: 'Evaluation',
+                render: (r) => (
+                  <>
                     {r.evaluation ? (
                       <Link to={`../evaluations/${r.evaluation}`}>{r.evaluation}</Link>
                     ) : (
                       '—'
                     )}{' '}
                     <span className="text-muted">v{r.version}</span>
-                  </td>
-                  <td>
-                    <StatusBadge status={r.status} />
-                  </td>
-                  <td>{took(r.started_at, r.finished_at)}</td>
-                  <td>{r.created_by_name ?? r.created_by}</td>
-                  <td>{formatDateTime(r.created_at)}</td>
-                  <td>
-                    {typeof r.result?.rows === 'number' ? r.result.rows.toLocaleString() : '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+                  </>
+                ),
+              },
+              { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+              {
+                key: 'took',
+                label: 'Took',
+                align: 'end',
+                sortValue: (r) =>
+                  r.started_at
+                    ? (r.finished_at ? Date.parse(r.finished_at) : Date.now()) -
+                      Date.parse(r.started_at)
+                    : null,
+                render: (r) => took(r.started_at, r.finished_at),
+              },
+              {
+                key: 'by',
+                label: 'By',
+                maxWidth: 160,
+                sortValue: (r) => r.created_by_name ?? r.created_by,
+                render: (r) => r.created_by_name ?? r.created_by,
+              },
+              { key: 'created_at', label: 'Started', render: (r) => formatDateTime(r.created_at) },
+              {
+                key: 'rows',
+                label: 'Rows',
+                align: 'end',
+                sortValue: (r) => (typeof r.result?.rows === 'number' ? r.result.rows : null),
+                render: (r) =>
+                  typeof r.result?.rows === 'number' ? r.result.rows.toLocaleString() : '—',
+              },
+            ]}
+          />
         </div>
       )}
     </>

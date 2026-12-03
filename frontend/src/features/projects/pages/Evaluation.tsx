@@ -5,9 +5,11 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Form, Table } from 'react-bootstrap';
+import { Alert, Button, Form } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { parse } from 'yaml';
+
+import DataTable from '@/shared/components/DataTable';
 
 import { atLeast } from '../access';
 import { ErrorAlert, Loading, PageHeader, StatusBadge } from '../components/common';
@@ -93,36 +95,35 @@ function Runs({ project, slug }: { project: string; slug: string }) {
       <ErrorAlert error={runs.error} className="m-2" />
       {runs.data && runs.data.length === 0 && <p className="text-muted small m-3">Not run yet.</p>}
       {runs.data && runs.data.length > 0 && (
-        <Table size="sm" className="mb-0 align-middle" style={{ fontSize: '0.86rem' }}>
-          <thead className="table-light">
-            <tr>
-              <th>Run</th>
-              <th>Ver.</th>
-              <th>Status</th>
-              <th>Took</th>
-            </tr>
-          </thead>
-          <tbody>
-            {runs.data.slice(0, 20).map((r) => (
-              <tr key={r.id}>
-                <td>
-                  <Link
-                    to={`../../runs/${r.id}`}
-                    relative="path"
-                    aria-label={`Run ${shortId(r.id)}`}
-                  >
-                    <code>{shortId(r.id)}</code>
-                  </Link>
-                </td>
-                <td>v{r.version}</td>
-                <td>
-                  <StatusBadge status={r.status} />
-                </td>
-                <td>{took(r.started_at, r.finished_at)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+        <DataTable
+          rows={runs.data.slice(0, 20)}
+          rowKey={(r) => r.id}
+          columns={[
+            {
+              key: 'id',
+              label: 'Run',
+              sortValue: (r) => r.created_at,
+              render: (r) => (
+                <Link to={`../../runs/${r.id}`} relative="path" aria-label={`Run ${shortId(r.id)}`}>
+                  <code>{shortId(r.id)}</code>
+                </Link>
+              ),
+            },
+            { key: 'version', label: 'Ver.', align: 'end', render: (r) => `v${r.version}` },
+            { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+            {
+              key: 'took',
+              label: 'Took',
+              align: 'end',
+              sortValue: (r) =>
+                r.started_at
+                  ? (r.finished_at ? Date.parse(r.finished_at) : Date.now()) -
+                    Date.parse(r.started_at)
+                  : null,
+              render: (r) => took(r.started_at, r.finished_at),
+            },
+          ]}
+        />
       )}
     </section>
   );
