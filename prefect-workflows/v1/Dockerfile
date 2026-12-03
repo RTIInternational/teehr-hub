@@ -2,6 +2,10 @@
 # writer and builders (PyIceberg, DuckDB). No legacy teehr, Spark or JVM.
 FROM prefecthq/prefect:3.9.0-python3.12
 
+# Prefer IPv6 for sources that offer it (NWM on GCS, PyPI), so their traffic skips the NAT
+# gateway (see gai.conf).
+COPY gai.conf /etc/gai.conf
+
 # A teehr-core commit (an archive URL: the image has no git); project.garden.yml's
 # teehrCoreVersion.
 ARG TEEHR_CORE_VERSION
