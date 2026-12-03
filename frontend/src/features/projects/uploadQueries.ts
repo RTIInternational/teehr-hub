@@ -80,7 +80,15 @@ export function putFile(url: string, file: File, onProgress: (fraction: number) 
       xhr.status >= 200 && xhr.status < 300
         ? resolve()
         : reject(new Error(`Storage refused the file (HTTP ${xhr.status})`));
-    xhr.onerror = () => reject(new Error('The file could not be sent to storage'));
+    // No response at all: unreachable, or (on a local cluster) a certificate the browser
+    // hasn't accepted yet, so name the host to open.
+    xhr.onerror = () =>
+      reject(
+        new Error(
+          `The file could not be sent to storage at ${new URL(url).origin}. If that site's ` +
+            'certificate is self-signed (a local cluster), open it once and accept it, then try again.'
+        )
+      );
     xhr.send(file);
   });
 }
