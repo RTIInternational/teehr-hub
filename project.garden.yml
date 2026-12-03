@@ -31,7 +31,7 @@ environments:
       devTeehrVersion: 62d62cac1ad78e823e736e9d2fa2eee33ca849b2
       devTeehrIcechunkVersion: 60f4414c72d56a437ebd41a3e337ebeb1bd95e0a
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
-      teehrCoreVersion: 65cc8409b016e739665cc685f304ea7b3af85979
+      teehrCoreVersion: ea8718e7efd1036756bc1d07252958bc2a9d921c
       stableTeehrVersion: place-holder # Needed for sync to work for some reason.
       previousTeehrVersion: place-holder
       # The local seed (teehr-cloud-core's control-plane-local-seed): the hub's 21 gages,
@@ -103,7 +103,7 @@ environments:
       devTeehrVersion: 62d62cac1ad78e823e736e9d2fa2eee33ca849b2
       devTeehrIcechunkVersion: 60f4414c72d56a437ebd41a3e337ebeb1bd95e0a
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
-      teehrCoreVersion: 65cc8409b016e739665cc685f304ea7b3af85979
+      teehrCoreVersion: ea8718e7efd1036756bc1d07252958bc2a9d921c
       stableTeehrVersion: v0.8.0
       previousTeehrVersion: v0.7.0
       polaris:
