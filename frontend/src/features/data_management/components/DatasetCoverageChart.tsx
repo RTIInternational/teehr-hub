@@ -6,13 +6,13 @@
 import Plotly from 'plotly.js-dist-min';
 import { useEffect, useRef } from 'react';
 
-import type { DatasetRow } from '../queries/datasets';
 import { coverageGrid } from '../utils/coverage';
 
 type Props = {
-  datasets: DatasetRow[];
-  selected: string | null;
-  onSelect: (name: string) => void;
+  /** One row each, top to bottom: rows per partition (`2025-03` or `2025`). */
+  datasets: { name: string; partitions: { partition: string; rows: number }[] }[];
+  selected?: string | null;
+  onSelect?: (name: string) => void;
 };
 
 const COLORSCALE: [number, string][] = [
@@ -21,7 +21,7 @@ const COLORSCALE: [number, string][] = [
   [1, '#08306b'],
 ];
 
-const DatasetCoverageChart = ({ datasets, selected, onSelect }: Props) => {
+const DatasetCoverageChart = ({ datasets, selected = null, onSelect }: Props) => {
   const plotRef = useRef<HTMLDivElement & Plotly.PlotlyHTMLElement>(null);
 
   useEffect(() => {
@@ -100,7 +100,7 @@ const DatasetCoverageChart = ({ datasets, selected, onSelect }: Props) => {
         el.removeAllListeners?.('plotly_click');
         el.on('plotly_click', (event) => {
           const name = event.points[0]?.y;
-          if (typeof name === 'string') onSelect(name);
+          if (typeof name === 'string') onSelect?.(name);
         });
       },
       (error) => console.error('Failed to render DatasetCoverageChart', error)

@@ -317,6 +317,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/projects/{name}/datasets/{dataset}/inventory': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Ensure Inventory
+     * @description Make sure a timeseries has its series inventory (ADR-0023), creating it if it
+     *     hasn't: for timeseries registered before inventories were. Returns the inventory,
+     *     empty until the platform's refresh fills it. System projects only.
+     */
+    put: operations['ensure_inventory'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/projects/{name}/datasets/{dataset}/writes': {
     parameters: {
       query?: never;
@@ -1310,11 +1332,13 @@ export interface components {
       derived?: components['schemas']['DerivedOut'] | null;
       /** Description */
       description: string | null;
+      /** @description For a series inventory: its metadata */
+      inventory?: components['schemas']['InventoryOut'] | null;
       /** Key Columns */
       key_columns: string[] | null;
       /**
        * Kind
-       * @description table | timeseries | series | layer | crosswalk | climatology | percentiles | naive_scale
+       * @description table | timeseries | series | layer | crosswalk | climatology | percentiles | naive_scale | inventory
        */
       kind: string;
       /** @description For a layer: its metadata */
@@ -1913,6 +1937,17 @@ export interface components {
         | (components['schemas']['InputRef'] | components['schemas']['GeneratedInput'])[]
         | components['schemas']['InputRef']
         | components['schemas']['GeneratedInput'];
+    };
+    /**
+     * InventoryOut
+     * @description A series inventory's dataset-level metadata (ADR-0023).
+     */
+    InventoryOut: {
+      /**
+       * Timeseries
+       * @description The timeseries it describes
+       */
+      timeseries: string;
     };
     /**
      * LayerCreate
@@ -2940,6 +2975,11 @@ export interface components {
      * @description A timeseries dataset's dataset-level metadata.
      */
     TimeseriesOut: {
+      /**
+       * Inventory
+       * @description Its series inventory (system projects; ADR-0023): what it holds, per series and month
+       */
+      inventory?: string | null;
       /** Location Layer */
       location_layer?: string | null;
       /** Optional Columns */
@@ -5001,6 +5041,94 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Conflicts with the project's current state */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description A Keycloak or Polaris call failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  ensure_inventory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Dataset name */
+        dataset: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DatasetOut'];
         };
       };
       /** @description Missing or invalid access token */
