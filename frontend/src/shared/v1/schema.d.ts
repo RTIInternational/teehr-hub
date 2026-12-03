@@ -1346,6 +1346,11 @@ export interface components {
       created_at: string;
       /** Created By */
       created_by: string | null;
+      /**
+       * Created By Name
+       * @description Who registered it, by name (username, else email)
+       */
+      created_by_name?: string | null;
       /** @description For a crosswalk: its metadata */
       crosswalk?: components['schemas']['CrosswalkOut'] | null;
       /** @description For a climatology, percentiles or naive_scale: its metadata */
@@ -1509,6 +1514,11 @@ export interface components {
       created_at: string;
       /** Created By */
       created_by: string;
+      /**
+       * Created By Name
+       * @description Who saved it, by name (username, else email)
+       */
+      created_by_name?: string | null;
       /** Slug */
       slug: string;
       /**
@@ -1580,6 +1590,11 @@ export interface components {
     EvaluationSummaryOut: {
       /** Created By */
       created_by: string;
+      /**
+       * Created By Name
+       * @description Who saved it, by name (username, else email)
+       */
+      created_by_name?: string | null;
       /** Slug */
       slug: string;
       /**
@@ -2108,6 +2123,11 @@ export interface components {
       added_at: string;
       /** Added By */
       added_by: string;
+      /**
+       * Added By Name
+       * @description Who added them, by name (username, else email)
+       */
+      added_by_name?: string | null;
       role: components['schemas']['Role'];
       /**
        * Subject
@@ -2629,6 +2649,11 @@ export interface components {
       created_at: string;
       /** Created By */
       created_by: string;
+      /**
+       * Created By Name
+       * @description Who created it, by name (username, else email)
+       */
+      created_by_name?: string | null;
       /** Description */
       description: string | null;
       /** Display Name */
@@ -2708,6 +2733,11 @@ export interface components {
       created_at: string;
       /** Created By */
       created_by: string;
+      /**
+       * Created By Name
+       * @description Who started it, by name (username, else email)
+       */
+      created_by_name?: string | null;
       /** Error */
       error: string | null;
       /**
@@ -2775,6 +2805,11 @@ export interface components {
       created_at: string;
       /** Created By */
       created_by: string;
+      /**
+       * Created By Name
+       * @description Who saved it, by name (username, else email)
+       */
+      created_by_name?: string | null;
       plan: components['schemas']['PlanOut'];
       /** Slug */
       slug: string;
@@ -3275,6 +3310,11 @@ export interface components {
       created_at: string;
       /** Created By */
       created_by: string;
+      /**
+       * Created By Name
+       * @description Who uploaded it, by name (username, else email)
+       */
+      created_by_name?: string | null;
       /** Dataset */
       dataset: {
         [key: string]: unknown;
@@ -3423,6 +3463,11 @@ export interface components {
       created_at: string;
       /** Created By */
       created_by: string;
+      /**
+       * Created By Name
+       * @description Who saved it, by name (username, else email)
+       */
+      created_by_name?: string | null;
       /** Version */
       version: number;
     };
@@ -3503,6 +3548,11 @@ export interface components {
       written_at: string;
       /** Written By */
       written_by: string;
+      /**
+       * Written By Name
+       * @description Who wrote it, by name (username, else email)
+       */
+      written_by_name?: string | null;
     };
   };
   responses: never;

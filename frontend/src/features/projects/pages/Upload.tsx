@@ -170,7 +170,7 @@ export default function Upload() {
             <span className="d-inline-flex gap-2 flex-wrap">
               <span>{u.kind}</span>·<StatusBadge status={uploadStatus(u.status)} />·
               <span>
-                {u.created_by}, {formatDateTime(u.created_at)}
+                {u.created_by_name ?? u.created_by}, {formatDateTime(u.created_at)}
               </span>
             </span>
           }

@@ -107,7 +107,7 @@ function Overview({ dataset }: { dataset: DatasetOut }) {
           ['Of timeseries', link(dataset.inventory?.timeseries)],
           [
             'Created',
-            `${formatDateTime(dataset.created_at)}${dataset.created_by ? ` · ${dataset.created_by}` : ''}`,
+            `${formatDateTime(dataset.created_at)}${dataset.created_by ? ` · ${dataset.created_by_name ?? dataset.created_by}` : ''}`,
           ],
         ]}
       />
@@ -289,7 +289,7 @@ function Writes({ dataset }: { dataset: DatasetOut }) {
             <tr key={w.id}>
               <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(w.written_at)}</td>
               <td className="text-truncate" style={{ maxWidth: 160 }} title={w.written_by}>
-                {w.written_by}
+                {w.written_by_name ?? w.written_by}
               </td>
               <td>{w.mode}</td>
               <td>{w.rows.toLocaleString()}</td>

@@ -81,8 +81,7 @@ export default function Members() {
               <tbody>
                 {members.data.map((m) => {
                   const self = m.subject === me.data?.subject;
-                  // added_by is a subject: named only while that person is a member.
-                  const addedBy = members.data.find((x) => x.subject === m.added_by)?.username;
+                  const addedBy = m.added_by_name ?? m.added_by;
                   return (
                     <tr key={m.subject}>
                       <td>

@@ -140,7 +140,7 @@ export default function Uploads() {
                     <td>{dataset ? <Link to={`../data/${dataset}`}>{dataset}</Link> : '—'}</td>
                     <td>{u.rows_done ? u.rows_done.toLocaleString() : '—'}</td>
                     <td className="text-truncate" style={{ maxWidth: 140 }}>
-                      {u.created_by}
+                      {u.created_by_name ?? u.created_by}
                     </td>
                     <td>{formatDateTime(u.created_at)}</td>
                   </tr>

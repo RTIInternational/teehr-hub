@@ -117,7 +117,7 @@ export default function Overview() {
                       </td>
                       <td>{took(r.started_at, r.finished_at)}</td>
                       <td className="text-truncate" style={{ maxWidth: 140 }}>
-                        {r.created_by}
+                        {r.created_by_name ?? r.created_by}
                       </td>
                       <td>{formatDateTime(r.created_at)}</td>
                     </tr>
