@@ -1,4 +1,4 @@
-import type { FeatureCollection, Point } from 'geojson';
+import type { FeatureCollection } from 'geojson';
 
 import { apiCallJson } from '@/shared/api/client';
 import type { OgcResponse } from '@/shared/api/ogc';
@@ -61,18 +61,4 @@ export const getLocationById = (id: string, includeAttributes = false) => {
   params.append('limit', '1');
   params.append('include_attributes', includeAttributes.toString());
   return apiCallJson<LocationMetadataResponse>(`/collections/locations/items?${params.toString()}`);
-};
-
-// Get GeoJSON for all locations matching a configuration + variable
-export const getConfigurationLocationsGeojson = (
-  filters: { configuration_name?: string; variable_name?: string; limit?: number } = {}
-) => {
-  const params = new URLSearchParams();
-  if (filters.configuration_name) params.append('configuration_name', filters.configuration_name);
-  if (filters.variable_name) params.append('variable_name', filters.variable_name);
-  params.append('f', 'geojson');
-  params.append('limit', filters.limit?.toString() ?? '50000');
-  return apiCallJson<FeatureCollection<Point>>(
-    `/collections/configurations_by_location/items?${params.toString()}`
-  );
 };

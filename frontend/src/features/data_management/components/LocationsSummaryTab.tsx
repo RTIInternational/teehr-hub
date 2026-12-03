@@ -1,41 +1,41 @@
-import { useQuery } from '@tanstack/react-query';
 /**
- * LocationsSummaryTab
+ * LocationsSummaryTab: the USGS gages and what the public datasets hold at each.
  *
- * Layout: map panel + table panel
- *
- * Behaviour
- * ---------
- * - Loads tabular rows from locations and location_attributes on mount.
- * - Clicking a table row plots that single location as a point on the map.
- * - Table rows show: location id, name, and various location attributes.
+ * - The gage table: the public `usgs_gages` layer, with columns to add from its
+ *   attributes, sorted and filtered here.
+ * - Clicking a gage shows it on the map, and its datasets: those with series at the gage
+ *   or crosswalked to it (e.g. NWM at its reach), from their series inventories (rows,
+ *   first and last times, members), and when each has data, month by month.
  */
+import type { FeatureCollection, Point } from 'geojson';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { Spinner, Alert } from 'react-bootstrap';
 
-import { attributesOptions } from '@/features/data_management/queries/attributes';
-import { useConfigurationsByLocationId } from '@/features/data_management/queries/configurations';
-import { useLocationRows } from '@/features/data_management/queries/locationRows';
-import { useBasinLocation, usePointLocation } from '@/features/data_management/queries/locations';
-import type { LocationRow } from '@/features/data_management/types/locationRows';
-import { fmt } from '@/features/data_management/utils/utils';
+import {
+  useGageColumns,
+  useGageDatasets,
+  useGages,
+} from '@/features/data_management/queries/gages';
+import type { GageDataset } from '@/features/data_management/utils/gageInventory';
 import DashboardPanel from '@/shared/components/DashboardPanel';
 import SharedDataTable from '@/shared/components/SharedDataTable';
 import { useSortableTable, type SortValueGetter } from '@/shared/hooks/useSortableTable';
 import { formatUnknownValueForDisplay } from '@/shared/utils/formatters';
+import type { Row } from '@/shared/v1';
 
+import DatasetCoverageChart from './DatasetCoverageChart';
 import SimpleMapPanel, { type PopupFeatureProps } from './SimpleMapPanel';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 // Returns a raw sortable value for a column key
 const sortValue: SortValueGetter = (row, key) => {
-  const value = row[key];
+  const value: unknown = row[key];
 
   if (value == null) return '';
   if (typeof value === 'number') return value;
 
-  const stringValue = String(value).trim();
+  const stringValue = formatUnknownValueForDisplay(value).trim();
   if (stringValue === '') return '';
 
   const numericValue = Number(stringValue);
@@ -44,9 +44,14 @@ const sortValue: SortValueGetter = (row, key) => {
   return stringValue.toLowerCase();
 };
 
+const text = (value: unknown) => formatUnknownValueForDisplay(value, { nullishText: '—' });
+
+/** An ISO time to the minute, UTC (`2025-03-01 06:00`). */
+const time = (value: string | null) => (value ? value.slice(0, 16).replace('T', ' ') : '—');
+
 // Default columns always shown
 const DEFAULT_COLUMNS = [
-  { key: 'location_id', label: 'Location ID' },
+  { key: 'location_key', label: 'Location ID' },
   { key: 'name', label: 'Name' },
   { key: 'state_name', label: 'State' },
   { key: 'drainage_area_km2', label: 'Drainage Area (km²)' },
@@ -54,19 +59,29 @@ const DEFAULT_COLUMNS = [
   { key: 'rfc', label: 'RFC' },
 ];
 
-const SIDE_PANEL_COLUMNS = [
-  { key: 'configuration_name', label: 'Configuration' },
-  { key: 'variable_name', label: 'Variable' },
-  { key: 'unit_name', label: 'Unit' },
-  { key: 'min_reference_time', label: 'Ref Min' },
-  { key: 'max_reference_time', label: 'Ref Max' },
-  { key: 'min_value_time', label: 'Val Min' },
-  { key: 'max_value_time', label: 'Val Max' },
-  { key: 'num_members', label: '# Members' },
+type DatasetColumn = { key: string; label: string; value: (d: GageDataset) => string | number };
+
+const DATASET_COLUMNS: DatasetColumn[] = [
+  { key: 'name', label: 'Dataset', value: (d) => d.name },
+  { key: 'role', label: 'Role', value: (d) => d.role },
+  { key: 'series', label: 'Series', value: (d) => d.seriesKeys.join(', ') },
+  { key: 'rows', label: 'Rows', value: (d) => d.rows },
+  { key: 'firstValueTime', label: 'First value', value: (d) => time(d.firstValueTime) },
+  { key: 'lastValueTime', label: 'Last value', value: (d) => time(d.lastValueTime) },
+  { key: 'lastReferenceTime', label: 'Last issued', value: (d) => time(d.lastReferenceTime) },
+  { key: 'members', label: 'Members', value: (d) => d.members ?? '—' },
 ];
 
-// Default attribute names fetched from location_attributes on initial load
-const DEFAULT_ATTRIBUTE_NAMES = ['state_name', 'drainage_area_km2', 'slope_mean_percent', 'rfc'];
+const datasetSortValue = (d: GageDataset, key: string) => {
+  const column = DATASET_COLUMNS.find((c) => c.key === key);
+  const value = column ? column.value(d) : '';
+  return typeof value === 'number' ? value : value.toLowerCase();
+};
+
+const VIEWS = [
+  { id: 'chart', label: 'Coverage' },
+  { id: 'table', label: 'Table' },
+] as const;
 
 // Popup content for map hover
 const makePopupHTML = (props: PopupFeatureProps) => {
@@ -74,16 +89,21 @@ const makePopupHTML = (props: PopupFeatureProps) => {
     <div style="padding:6px 10px;font-size:0.83rem;line-height:1.5;max-height:260px;overflow-y:auto;">
       <div style="font-weight:600;margin-bottom:2px;">${props.name || '—'}</div>
       <div><strong>ID:</strong> ${props.location_id || '—'}</div>
-      ${props.state_name ? `<div><strong>State:</strong> ${props.state_name}</div>` : ''}
-      ${props.rfc ? `<div><strong>RFC:</strong> ${props.rfc}</div>` : ''}
     </div>
   `;
 };
 
+const centered = (children: React.ReactNode) => (
+  <div className="d-flex align-items-center justify-content-center flex-grow-1 text-muted">
+    <div className="text-center">{children}</div>
+  </div>
+);
+
 // ── Component ──────────────────────────────────────────────────────────────
 const LocationsSummaryTab = ({ isActive = true }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [selectedDataset, setSelectedDataset] = useState<string | null>(null);
+  const [view, setView] = useState<'chart' | 'table'>('chart');
 
   const [activeColumns, setActiveColumns] = useState(DEFAULT_COLUMNS);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -93,30 +113,38 @@ const LocationsSummaryTab = ({ isActive = true }) => {
   const [pickerMenuStyle, setPickerMenuStyle] = useState({});
   const pickerRef = useRef<HTMLDivElement>(null);
 
-  const attributes = useQuery({
-    ...attributesOptions,
-    select: (data) => {
-      const defaultKeys = new Set(DEFAULT_COLUMNS.map((c) => c.key));
-      const attrs = (data?.items || [])
-        .filter((item) => !defaultKeys.has(item.name))
-        .map((item) => ({ key: item.name, label: item.description || item.name }))
-        .sort((a, b) => a.label.localeCompare(b.label));
-      return attrs;
-    },
-  });
+  const layerColumns = useGageColumns();
+  const columnOptions = useMemo(() => {
+    const defaultKeys = new Set(DEFAULT_COLUMNS.map((c) => c.key));
+    return {
+      data: (layerColumns.data ?? [])
+        .filter((c) => !defaultKeys.has(c.key))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    };
+  }, [layerColumns.data]);
 
-  const extraAttributeNames = activeColumns
-    .filter((c) => !DEFAULT_COLUMNS.find((d) => d.key === c.key))
-    .map((c) => c.key);
-  const attributeNames = [...DEFAULT_ATTRIBUTE_NAMES, ...extraAttributeNames];
-  const rows = useLocationRows(attributeNames);
+  const gages = useGages(activeColumns.map((c) => c.key));
+  const gageDatasets = useGageDatasets(selectedId);
 
-  const locationConfigs = useConfigurationsByLocationId(selectedId);
+  const selectedGage = useMemo(
+    () => gages.data?.find((row) => row.location_key === selectedId) ?? null,
+    [gages.data, selectedId]
+  );
 
-  const pointGeojson = usePointLocation(selectedId, selectedName);
-  const basinId = selectedId?.replace(/^usgs-/, 'usgsbasin-') ?? null;
-  const basinGeojson = useBasinLocation(basinId);
-  const noGeometry = !pointGeojson.data?.features.length && !basinGeojson.data?.features.length;
+  const point = useMemo<FeatureCollection<Point> | null>(() => {
+    if (!selectedGage) return null;
+    const [x, y] = [Number(selectedGage.bbox_xmin), Number(selectedGage.bbox_ymin)];
+    return {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [x, y] },
+          properties: { location_id: selectedGage.location_key, name: selectedGage.name },
+        },
+      ],
+    };
+  }, [selectedGage]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -174,8 +202,8 @@ const LocationsSummaryTab = ({ isActive = true }) => {
     });
 
   const handleAddToTable = () => {
-    if (checkedKeys.size === 0 || !attributes.data) return;
-    const toAdd = attributes.data.filter(
+    if (checkedKeys.size === 0 || !columnOptions.data) return;
+    const toAdd = columnOptions.data.filter(
       (c) => checkedKeys.has(c.key) && !activeColumns.find((a) => a.key === c.key)
     );
     if (toAdd.length === 0) {
@@ -194,54 +222,47 @@ const LocationsSummaryTab = ({ isActive = true }) => {
 
   const addedOptionalKeys = new Set(activeColumns.map((c) => c.key));
   const { sortedRows, handleSort, SortIcon } = useSortableTable(
-    rows.data ?? [],
-    'location_id',
+    gages.data ?? [],
+    'location_key',
     sortValue
   );
   const {
-    sortedRows: sortedSidePanelConfigs,
-    handleSort: handleSidePanelSort,
-    SortIcon: SidePanelSortIcon,
-  } = useSortableTable(locationConfigs.data ?? [], 'configuration_name', sortValue);
-
-  const selectedLocationRow = useMemo(
-    () => rows.data?.find((row) => row.location_id === selectedId) ?? null,
-    [rows.data, selectedId]
+    sortedRows: sortedDatasets,
+    handleSort: handleDatasetSort,
+    SortIcon: DatasetSortIcon,
+  } = useSortableTable(
+    (gageDatasets.data ?? []) as unknown as Record<string, unknown>[],
+    'name',
+    datasetSortValue as unknown as SortValueGetter
   );
+  const datasets = sortedDatasets as unknown as GageDataset[];
 
   const filteredRows = useMemo(() => {
     if (!filterText.trim()) return sortedRows;
     const q = filterText.trim().toLowerCase();
     if (filterColumn) {
       return sortedRows.filter((row) =>
-        String(row[filterColumn] ?? '')
-          .toLowerCase()
-          .includes(q)
+        formatUnknownValueForDisplay(row[filterColumn]).toLowerCase().includes(q)
       );
     }
     return sortedRows.filter((row) =>
       activeColumns.some((col) =>
-        String(row[col.key] ?? '')
-          .toLowerCase()
-          .includes(q)
+        formatUnknownValueForDisplay(row[col.key]).toLowerCase().includes(q)
       )
     );
   }, [sortedRows, filterText, filterColumn, activeColumns]);
 
   const hasActiveFilter = !!filterText;
 
-  const handleRowClick = useCallback(
-    (row: LocationRow) => {
-      if (selectedId === row.location_id) {
-        setSelectedId(null);
-        setSelectedName(null);
-        return;
-      }
+  const handleRowClick = useCallback((row: Row) => {
+    const id = String(row.location_key);
+    setSelectedDataset(null);
+    setSelectedId((current) => (current === id ? null : id));
+  }, []);
 
-      setSelectedId(row.location_id);
-      setSelectedName(row.name);
-    },
-    [selectedId]
+  const toggleDataset = useCallback(
+    (name: string) => setSelectedDataset((current) => (current === name ? null : name)),
+    []
   );
 
   return (
@@ -255,14 +276,9 @@ const LocationsSummaryTab = ({ isActive = true }) => {
       }}
     >
       <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', gap: '12px' }}>
-        <div style={{ flex: '1 1 0', minWidth: 0, minHeight: 0, position: 'relative' }}>
+        <div style={{ flex: '0 0 30%', minWidth: 0, minHeight: 0, position: 'relative' }}>
           <DashboardPanel bodyStyle={{ padding: 0, position: 'relative' }}>
-            <SimpleMapPanel
-              locations={pointGeojson.data}
-              basinLocations={basinGeojson.data}
-              getPopupHTML={makePopupHTML}
-              isActive={isActive}
-            />
+            <SimpleMapPanel locations={point} getPopupHTML={makePopupHTML} isActive={isActive} />
             {!selectedId && (
               <div
                 className="position-absolute top-50 start-50 translate-middle text-center text-muted"
@@ -274,74 +290,81 @@ const LocationsSummaryTab = ({ isActive = true }) => {
                   padding: '6px 12px',
                 }}
               >
-                <small>Click a location row below to view it on the map</small>
-              </div>
-            )}
-            {selectedId && noGeometry && !pointGeojson.isLoading && !basinGeojson.isLoading && (
-              <div
-                className="position-absolute top-50 start-50 translate-middle text-center text-muted"
-                style={{
-                  zIndex: 5,
-                  pointerEvents: 'none',
-                  background: 'rgba(255,255,255,0.82)',
-                  borderRadius: 6,
-                  padding: '6px 12px',
-                }}
-              >
-                <small>
-                  <i className="bi bi-exclamation-circle me-1" />
-                  No geometry found for this location
-                </small>
+                <small>Click a gage below to view it on the map</small>
               </div>
             )}
           </DashboardPanel>
         </div>
 
-        <div style={{ flex: '0 0 50%', minWidth: 0, minHeight: 0 }}>
+        <div style={{ flex: '1 1 0', minWidth: 0, minHeight: 0 }}>
           <DashboardPanel
             header={
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <strong style={{ fontSize: '0.9rem' }}>Configurations</strong>
-                {selectedLocationRow ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                  <strong style={{ fontSize: '0.9rem' }}>Datasets at this gage</strong>
                   <div style={{ fontSize: '0.78rem', color: '#6c757d', lineHeight: 1.3 }}>
-                    <span>{selectedLocationRow.name || 'Unnamed location'}</span>
-                    <span className="mx-1">•</span>
-                    <span>{selectedLocationRow.location_id}</span>
+                    {selectedGage ? (
+                      <>
+                        <span>{text(selectedGage.name)}</span>
+                        <span className="mx-1">•</span>
+                        <span>{text(selectedGage.location_key)}</span>
+                      </>
+                    ) : (
+                      'Select a gage from the table below.'
+                    )}
                   </div>
-                ) : (
-                  <div style={{ fontSize: '0.78rem', color: '#6c757d', lineHeight: 1.3 }}>
-                    Select a location from the table below.
-                  </div>
-                )}
+                </div>
+                <ul className="nav nav-pills ms-auto" style={{ flexWrap: 'nowrap' }}>
+                  {VIEWS.map((v) => (
+                    <li key={v.id} className="nav-item">
+                      <button
+                        type="button"
+                        className={`nav-link${view === v.id ? ' active' : ''}`}
+                        onClick={() => setView(v.id)}
+                        style={{ fontSize: '0.8rem', padding: '3px 10px' }}
+                      >
+                        {v.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             }
             bodyStyle={{ padding: 0 }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
               {!selectedId ? (
-                <div className="d-flex align-items-center justify-content-center flex-grow-1 text-muted">
-                  <div className="text-center">
+                centered(
+                  <>
                     <div style={{ fontSize: '3rem' }}>📍</div>
-                    <h5>Select a Location</h5>
-                    <p>Click a location row below to view its configurations.</p>
-                  </div>
-                </div>
-              ) : locationConfigs.isLoading ? (
-                <div className="d-flex align-items-center justify-content-center flex-grow-1">
-                  <div className="text-center">
+                    <h5>Select a Gage</h5>
+                    <p>Click a gage below to see which datasets have data there, and when.</p>
+                  </>
+                )
+              ) : gageDatasets.isLoading ? (
+                centered(
+                  <>
                     <Spinner animation="border" variant="primary" />
-                    <div className="mt-2 small text-muted">Loading configurations...</div>
-                  </div>
-                </div>
-              ) : locationConfigs.error ? (
+                    <div className="mt-2 small">Loading datasets...</div>
+                  </>
+                )
+              ) : gageDatasets.error ? (
                 <Alert variant="danger" className="m-3">
                   <i className="bi bi-exclamation-triangle-fill me-2" />
-                  {locationConfigs.error.message}
+                  {gageDatasets.error.message}
                 </Alert>
-              ) : locationConfigs.data && locationConfigs.data.length > 0 ? (
+              ) : datasets.length === 0 ? (
+                centered(
+                  <>
+                    <div style={{ fontSize: '2rem' }}>🗂️</div>
+                    <h6 className="mb-1">No Data</h6>
+                    <p className="small mb-0">No public dataset has data at this gage.</p>
+                  </>
+                )
+              ) : view === 'table' ? (
                 <SharedDataTable
-                  headers={SIDE_PANEL_COLUMNS}
-                  rows={sortedSidePanelConfigs}
+                  headers={DATASET_COLUMNS}
+                  rows={datasets}
                   wrapperStyle={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto' }}
                   tableClassName="table table-sm table-bordered table-hover mb-0"
                   tableStyle={{ fontSize: '0.82rem' }}
@@ -349,11 +372,11 @@ const LocationsSummaryTab = ({ isActive = true }) => {
                   renderHeaderCell={(column) => (
                     <>
                       {column.label}
-                      <SidePanelSortIcon colKey={column.key} />
+                      <DatasetSortIcon colKey={column.key} />
                     </>
                   )}
                   getHeaderProps={(column) => ({
-                    onClick: () => handleSidePanelSort(column.key),
+                    onClick: () => handleDatasetSort(column.key),
                     style: {
                       whiteSpace: 'nowrap',
                       verticalAlign: 'middle',
@@ -362,37 +385,28 @@ const LocationsSummaryTab = ({ isActive = true }) => {
                     },
                     title: `Sort by ${column.label}`,
                   })}
-                  renderCell={(row, column) => {
-                    const raw = row[column.key];
-                    const isDateField =
-                      column.key === 'min_reference_time' ||
-                      column.key === 'max_reference_time' ||
-                      column.key === 'min_value_time' ||
-                      column.key === 'max_value_time';
-                    if (isDateField && (typeof raw === 'string' || typeof raw === 'number')) {
-                      return fmt(raw);
-                    }
-                    return formatUnknownValueForDisplay(raw, { nullishText: '—' });
+                  getRowKey={(d) => d.name}
+                  getRowProps={(d) => ({
+                    onClick: () => toggleDataset(d.name),
+                    style: { cursor: 'pointer' },
+                    className: selectedDataset === d.name ? 'table-primary' : '',
+                  })}
+                  renderCell={(d, column) => {
+                    const value = column.value(d);
+                    return typeof value === 'number' ? value.toLocaleString() : value;
                   }}
-                  getCellProps={(row, column) => {
-                    const value = row[column.key] ?? '—';
-                    if (
-                      column.key === 'configuration_name' ||
-                      column.key === 'variable_name' ||
-                      column.key === 'unit_name'
-                    ) {
-                      return { title: formatUnknownValueForDisplay(value) };
-                    }
-                    return {};
-                  }}
+                  getCellProps={(d, column) => ({
+                    style: { whiteSpace: 'nowrap' },
+                    title: String(column.value(d)),
+                  })}
                 />
               ) : (
-                <div className="d-flex align-items-center justify-content-center flex-grow-1 text-muted">
-                  <div className="text-center">
-                    <div style={{ fontSize: '2rem' }}>🗂️</div>
-                    <h6 className="mb-1">No Configurations</h6>
-                    <p className="small mb-0">This location does not have any configurations.</p>
-                  </div>
+                <div style={{ flex: '1 1 0', minHeight: 0, padding: '4px 8px' }}>
+                  <DatasetCoverageChart
+                    datasets={datasets}
+                    selected={selectedDataset}
+                    onSelect={toggleDataset}
+                  />
                 </div>
               )}
             </div>
@@ -472,8 +486,8 @@ const LocationsSummaryTab = ({ isActive = true }) => {
                   <div
                     style={{ overflowY: 'auto', flex: '1 1 auto', minHeight: 0, padding: '4px 0' }}
                   >
-                    {attributes.data &&
-                      attributes.data.map((c) => {
+                    {columnOptions.data &&
+                      columnOptions.data.map((c) => {
                         const alreadyAdded = addedOptionalKeys.has(c.key);
                         return (
                           <label
@@ -573,9 +587,9 @@ const LocationsSummaryTab = ({ isActive = true }) => {
                   Clear
                 </button>
               )}
-              {rows.data && rows.data.length > 0 && (
+              {gages.data && gages.data.length > 0 && (
                 <span className="text-muted ms-auto" style={{ fontSize: '0.78rem' }}>
-                  {filteredRows.length} / {rows.data.length} rows
+                  {filteredRows.length} / {gages.data.length} rows
                 </span>
               )}
             </div>
@@ -583,7 +597,7 @@ const LocationsSummaryTab = ({ isActive = true }) => {
           bodyStyle={{ padding: 0 }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-            {rows.isLoading && (
+            {gages.isLoading && (
               <div className="d-flex align-items-center justify-content-center h-100">
                 <Spinner animation="border" variant="primary">
                   <span className="visually-hidden">Loading locations…</span>
@@ -591,20 +605,20 @@ const LocationsSummaryTab = ({ isActive = true }) => {
               </div>
             )}
 
-            {rows.error && (
+            {gages.error && (
               <Alert variant="danger" className="m-3 mb-0">
                 <i className="bi bi-exclamation-triangle-fill me-2" />
-                {rows.error.message}
+                {gages.error.message}
               </Alert>
             )}
 
-            {!rows.isLoading && !rows.error && (!rows.data || rows.data.length === 0) && (
+            {!gages.isLoading && !gages.error && (!gages.data || gages.data.length === 0) && (
               <div className="d-flex align-items-center justify-content-center h-100 text-muted">
-                <span>No locations available.</span>
+                <span>No gages available.</span>
               </div>
             )}
 
-            {!rows.isLoading && !rows.error && rows.data && rows.data.length > 0 && (
+            {!gages.isLoading && !gages.error && gages.data && gages.data.length > 0 && (
               <SharedDataTable
                 headers={activeColumns}
                 rows={filteredRows}
@@ -629,19 +643,11 @@ const LocationsSummaryTab = ({ isActive = true }) => {
                 getRowProps={(row) => ({
                   onClick: () => handleRowClick(row),
                   style: { cursor: 'pointer' },
-                  className: selectedId === row.location_id ? 'table-primary' : '',
+                  className: selectedId === row.location_key ? 'table-primary' : '',
                 })}
-                renderCell={(row, column) => {
-                  if (column.key === 'min_reference_time' || column.key === 'max_reference_time') {
-                    return String(fmt(row[column.key]));
-                  }
-                  return String(row[column.key] ?? '—');
-                }}
+                renderCell={(row, column) => text(row[column.key])}
                 getCellProps={(row, column) => {
-                  const value =
-                    column.key === 'min_reference_time' || column.key === 'max_reference_time'
-                      ? fmt(row[column.key])
-                      : (row[column.key] ?? '—');
+                  const value = text(row[column.key]);
                   return {
                     style: {
                       verticalAlign: 'middle',
@@ -650,7 +656,7 @@ const LocationsSummaryTab = ({ isActive = true }) => {
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
                     },
-                    title: String(value),
+                    title: value,
                   };
                 }}
               />

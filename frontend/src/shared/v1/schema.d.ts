@@ -240,6 +240,29 @@ export interface paths {
     patch: operations['update_dataset'];
     trace?: never;
   };
+  '/v1/projects/{name}/datasets/{dataset}/coverage': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Dataset Coverage
+     * @description What the dataset holds, from its table's metadata (no data is read): rows,
+     *     files and size, each timestamp column's first and last value, rows per month (or
+     *     year) partition, and when it last changed. For a catalog of datasets; to list a
+     *     column's values, use `distinct`.
+     */
+    get: operations['read_dataset_coverage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/projects/{name}/datasets/{dataset}/data': {
     parameters: {
       query?: never;
@@ -287,6 +310,28 @@ export interface paths {
      */
     get: operations['read_dataset_distinct'];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/projects/{name}/datasets/{dataset}/inventory': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Ensure Inventory
+     * @description Make sure a timeseries has its series inventory (ADR-0023), creating it if it
+     *     hasn't: for timeseries registered before inventories were. Returns the inventory,
+     *     empty until the platform's refresh fills it. System projects only.
+     */
+    put: operations['ensure_inventory'];
     post?: never;
     delete?: never;
     options?: never;
@@ -1089,6 +1134,47 @@ export interface components {
       scale: number;
     };
     /**
+     * CoverageOut
+     * @description What a dataset's table holds, from its metadata alone (no data is read): quick
+     *     for any size of table.
+     */
+    CoverageOut: {
+      /**
+       * Bytes
+       * @description The data files' total size
+       */
+      bytes: number;
+      /**
+       * Files
+       * @description Data files
+       */
+      files: number;
+      /**
+       * Partitions
+       * @description Rows per time partition, in order (none when the table isn't partitioned by time)
+       */
+      partitions: components['schemas']['PartitionRowsOut'][];
+      /** Rows */
+      rows: number;
+      /**
+       * Snapshot Id
+       * @description The snapshot described (null: no data)
+       */
+      snapshot_id: number | null;
+      /**
+       * Time Ranges
+       * @description Each timestamp column's first and last value (e.g. value_time)
+       */
+      time_ranges: {
+        [key: string]: components['schemas']['TimeRangeOut'];
+      };
+      /**
+       * Updated At
+       * @description When that snapshot was committed
+       */
+      updated_at: string | null;
+    };
+    /**
      * CrosswalkCreate
      * @description A `crosswalk` dataset: links the series of two timeseries datasets' series
      *     tables (`left_key` -> `right_key`), plus optional extra columns.
@@ -1246,11 +1332,13 @@ export interface components {
       derived?: components['schemas']['DerivedOut'] | null;
       /** Description */
       description: string | null;
+      /** @description For a series inventory: its metadata */
+      inventory?: components['schemas']['InventoryOut'] | null;
       /** Key Columns */
       key_columns: string[] | null;
       /**
        * Kind
-       * @description table | timeseries | series | layer | crosswalk | climatology | percentiles | naive_scale
+       * @description table | timeseries | series | layer | crosswalk | climatology | percentiles | naive_scale | inventory
        */
       kind: string;
       /** @description For a layer: its metadata */
@@ -1851,6 +1939,17 @@ export interface components {
         | components['schemas']['GeneratedInput'];
     };
     /**
+     * InventoryOut
+     * @description A series inventory's dataset-level metadata (ADR-0023).
+     */
+    InventoryOut: {
+      /**
+       * Timeseries
+       * @description The timeseries it describes
+       */
+      timeseries: string;
+    };
+    /**
      * LayerCreate
      * @description A `layer` dataset: locations keyed by `location_key`, with WKB geometry in
      *     EPSG:4326 and attribute columns.
@@ -2292,6 +2391,16 @@ export interface components {
        *     }
        */
       time?: components['schemas']['TimeMatch'];
+    };
+    /** PartitionRowsOut */
+    PartitionRowsOut: {
+      /**
+       * Partition
+       * @description `2025-03` (by month) or `2025` (by year)
+       */
+      partition: string;
+      /** Rows */
+      rows: number;
     };
     /**
      * PercentileField
@@ -2765,6 +2874,19 @@ export interface components {
        */
       method?: 'exact';
     };
+    /** TimeRangeOut */
+    TimeRangeOut: {
+      /**
+       * First
+       * @description The earliest value (null: none)
+       */
+      first: string | null;
+      /**
+       * Last
+       * @description The latest value (null: none)
+       */
+      last: string | null;
+    };
     /**
      * TimeseriesCreate
      * @description A `timeseries` dataset (warehouse data model v1): its columns, key and
@@ -2853,6 +2975,11 @@ export interface components {
      * @description A timeseries dataset's dataset-level metadata.
      */
     TimeseriesOut: {
+      /**
+       * Inventory
+       * @description Its series inventory (system projects; ADR-0023): what it holds, per series and month
+       */
+      inventory?: string | null;
       /** Location Layer */
       location_layer?: string | null;
       /** Optional Columns */
@@ -4553,6 +4680,85 @@ export interface operations {
       };
     };
   };
+  read_dataset_coverage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Dataset name */
+        dataset: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CoverageOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description A Keycloak or Polaris call failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
   read_dataset: {
     parameters: {
       query?: {
@@ -4835,6 +5041,94 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Conflicts with the project's current state */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description A Keycloak or Polaris call failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  ensure_inventory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Dataset name */
+        dataset: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DatasetOut'];
         };
       };
       /** @description Missing or invalid access token */
