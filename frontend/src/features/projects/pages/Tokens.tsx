@@ -7,7 +7,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Form, Table } from 'react-bootstrap';
+import { Alert, Button, Form, Spinner, Table } from 'react-bootstrap';
 
 import { keys } from '@/shared/v1';
 
@@ -105,11 +105,26 @@ function NewToken() {
       return next;
     });
 
+  // Wait up to `ms`, ending early when the approval window has just closed: the user
+  // has most likely approved, so check now instead of at the next interval.
+  const closedSeen = useRef(false);
+  const pause = async (ms: number) => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      if (popup.current?.closed && !closedSeen.current) {
+        closedSeen.current = true;
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  };
+
   const wait = async (flow: SignIn) => {
+    closedSeen.current = false;
     const deadline = Date.now() + flow.expires_in * 1000;
     const current = () => live.current && waiting.current === flow.poll;
     while (current() && Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, flow.interval * 1000));
+      await pause(flow.interval * 1000);
       if (!current()) return;
       const token = await pollTokenSignIn(flow.poll);
       if (token) {
@@ -169,9 +184,12 @@ function NewToken() {
   if (signIn)
     return (
       <Alert variant="info" className="mb-0 d-flex gap-2 align-items-center flex-wrap">
+        <Spinner animation="border" size="sm" role="status">
+          <span className="visually-hidden">Waiting for approval</span>
+        </Spinner>
         <span className="flex-grow-1">
-          Approve the token in the sign-in window (code <strong>{signIn.user_code}</strong>). No
-          window?{' '}
+          Waiting for approval… Approve the token in the sign-in window (code{' '}
+          <strong>{signIn.user_code}</strong>). No window?{' '}
           <a href={signIn.verification_uri_complete} target="_blank" rel="noreferrer">
             Open it here
           </a>
