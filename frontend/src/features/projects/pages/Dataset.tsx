@@ -333,7 +333,7 @@ export default function Dataset() {
         </Link>
       </div>
       <PageHeader title={d.name} subtitle={describe(d)}>
-        {atLeast(role, 'admin') && project.kind !== 'system' && (
+        {atLeast(role, 'admin') && (
           <Button size="sm" variant="outline-danger" onClick={del} disabled={remove.isPending}>
             Delete
           </Button>

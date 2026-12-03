@@ -122,7 +122,12 @@ function Logs({ project, upload }: { project: string; upload: UploadOut }) {
   if (!started) return null;
   return (
     <details className="bg-white border rounded" open={running || upload.status === 'failed'}>
-      <summary className="px-3 py-2 bg-light fw-semibold small">Log</summary>
+      <summary className="px-3 py-2 bg-light fw-semibold small">
+        Log
+        {logs.data
+          ? ` · ${logs.data.lines.length} line${logs.data.lines.length === 1 ? '' : 's'}`
+          : ''}
+      </summary>
       <ErrorAlert error={logs.error} className="m-2" />
       <pre
         className="m-0 p-3 bg-dark text-light"

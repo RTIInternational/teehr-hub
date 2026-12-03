@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react';
-import { Alert, Button, Form, Nav, Table } from 'react-bootstrap';
+import { Alert, Button, Form, Table } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 
 import { formatUnknownValueForDisplay } from '@/shared/utils/formatters';
@@ -131,22 +131,30 @@ function Results({ run }: { run: RunOut }) {
 
 function Logs({ run }: { run: RunOut }) {
   const { project } = useProjectContext();
-  const logs = useRunLogs(project.name, run.id, ACTIVE.includes(run.status));
+  const going = ACTIVE.includes(run.status);
+  const logs = useRunLogs(project.name, run.id, going);
+  const lines = logs.data?.lines ?? [];
   return (
-    <>
+    <details
+      className="bg-white border rounded overflow-hidden"
+      open={going || run.status === 'failed'}
+    >
+      <summary className="px-3 py-2 bg-light fw-semibold small">
+        Log{logs.data ? ` · ${lines.length} line${lines.length === 1 ? '' : 's'}` : ''}
+      </summary>
       <ErrorAlert error={logs.error} className="m-2" />
       <pre
         className="m-0 p-3 bg-dark text-light"
         style={{ fontSize: '0.8rem', maxHeight: 480, overflow: 'auto' }}
       >
-        {(logs.data?.lines ?? [])
+        {lines
           .map(
             (l) =>
               `${new Date(l.at).toLocaleTimeString()} ${l.level.padEnd(7)} ${l.pod ? `[${l.pod}] ` : ''}${l.message}`
           )
           .join('\n') || (logs.isLoading ? 'Loading…' : 'No log lines yet.')}
       </pre>
-    </>
+    </details>
   );
 }
 
@@ -155,13 +163,11 @@ export default function Run() {
   const { run: id = '' } = useParams();
   const run = useRun(project.name, id);
   const cancel = useCancelRun(project.name, id);
-  const [tab, setTab] = useState<'results' | 'logs'>('results');
 
   if (run.isLoading) return <Loading />;
   if (run.error || !run.data) return <ErrorAlert error={run.error} />;
   const r = run.data;
   const going = ACTIVE.includes(r.status);
-  const shownTab = r.status === 'succeeded' ? tab : 'logs';
 
   return (
     <div className="d-flex flex-column gap-3">
@@ -246,25 +252,13 @@ export default function Run() {
           </pre>
         </Alert>
       )}
-      <section className="bg-white border rounded overflow-hidden">
-        <Nav variant="tabs" className="px-2 pt-2 bg-light" activeKey={shownTab}>
-          <Nav.Item>
-            <Nav.Link
-              eventKey="results"
-              disabled={r.status !== 'succeeded'}
-              onClick={() => setTab('results')}
-            >
-              Results
-            </Nav.Link>
-          </Nav.Item>
-          <Nav.Item>
-            <Nav.Link eventKey="logs" onClick={() => setTab('logs')}>
-              Log
-            </Nav.Link>
-          </Nav.Item>
-        </Nav>
-        {shownTab === 'results' ? <Results run={r} /> : <Logs run={r} />}
-      </section>
+      {r.status === 'succeeded' && (
+        <section className="bg-white border rounded overflow-hidden">
+          <h2 className="h6 m-0 px-3 py-2 bg-light border-bottom">Results</h2>
+          <Results run={r} />
+        </section>
+      )}
+      <Logs run={r} />
     </div>
   );
 }
