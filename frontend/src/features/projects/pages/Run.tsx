@@ -19,7 +19,7 @@ import {
   useRunLogs,
   type RunOut,
 } from '../evaluationQueries';
-import { formatDateTime, shortId, took } from '../format';
+import { formatDateTime, runMode, shortId, took } from '../format';
 import { useProjectContext } from '../ProjectLayout';
 
 function Results({ run }: { run: RunOut }) {
@@ -156,6 +156,7 @@ export default function Run() {
   if (run.error || !run.data) return <ErrorAlert error={run.error} />;
   const r = run.data;
   const going = ACTIVE.includes(r.status);
+  const mode = runMode(r.result);
 
   return (
     <div className="d-flex flex-column gap-3">
@@ -218,6 +219,15 @@ export default function Run() {
             <dt className="small text-muted fw-normal">{going ? 'Running for' : 'Took'}</dt>
             <dd className="mb-0">{took(r.started_at, r.finished_at)}</dd>
           </div>
+          {mode && (
+            <div>
+              <dt className="small text-muted fw-normal">Recomputed</dt>
+              <dd className="mb-0">
+                {mode.mode === 'full' ? 'Everything' : 'Changed months only'}
+                <div className="small text-muted">{mode.detail}</div>
+              </dd>
+            </div>
+          )}
           {typeof r.result?.rows === 'number' && (
             <div>
               <dt className="small text-muted fw-normal">Result rows</dt>
