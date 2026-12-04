@@ -6,7 +6,7 @@
 import { tableFromIPC, type Table, type Vector } from 'apache-arrow';
 
 import { api, call } from './client';
-import { apiError } from './errors';
+import { errorFromBody } from './errors';
 import type { Filter } from './filters';
 import type { components } from './schema';
 
@@ -119,7 +119,7 @@ export async function runResultsArrow(
   const out: Row[] = [];
   let cursor: string | null = null;
   do {
-    const { response }: { response: Response } = await api.GET(
+    const { response, error }: { response: Response; error?: unknown } = await api.GET(
       '/v1/projects/{name}/runs/{run_id}/results',
       {
         params: {
@@ -131,7 +131,8 @@ export async function runResultsArrow(
         signal: options.signal,
       }
     );
-    if (!response.ok) throw await apiError(response);
+    // openapi-fetch has read a failed response's body into `error`.
+    if (!response.ok) throw errorFromBody(response.status, error, response.statusText);
     out.push(...arrowRows(tableFromIPC(new Uint8Array(await response.arrayBuffer()))));
     cursor = response.headers.get('X-Next-Cursor');
   } while (cursor && (options.maxRows === undefined || out.length < options.maxRows));
@@ -150,7 +151,7 @@ export async function runResultsGeoJSON(
   const features: GeoJSON.Feature[] = [];
   let cursor: string | null = null;
   do {
-    const { response }: { response: Response } = await api.GET(
+    const { response, error }: { response: Response; error?: unknown } = await api.GET(
       '/v1/projects/{name}/runs/{run_id}/results',
       {
         params: {
@@ -162,7 +163,8 @@ export async function runResultsGeoJSON(
         signal: options.signal,
       }
     );
-    if (!response.ok) throw await apiError(response);
+    // openapi-fetch has read a failed response's body into `error`.
+    if (!response.ok) throw errorFromBody(response.status, error, response.statusText);
     const page = (await response.json()) as GeoJSON.FeatureCollection;
     features.push(...page.features);
     cursor = response.headers.get('X-Next-Cursor');

@@ -7,8 +7,9 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Form, Spinner, Table } from 'react-bootstrap';
+import { Alert, Button, Form, Spinner } from 'react-bootstrap';
 
+import DataTable from '@/shared/components/DataTable';
 import { keys } from '@/shared/v1';
 
 import { ErrorAlert, Loading, PageHeader } from '../components/common';
@@ -314,54 +315,62 @@ export default function Tokens() {
       <ErrorAlert error={tokens.error ?? revoke.error} />
       {tokens.data && live.length === 0 && <p className="text-muted">You have no tokens.</p>}
       {live.length > 0 && (
-        <div className="bg-white border rounded overflow-auto">
-          <Table className="mb-0 align-middle" style={{ fontSize: '0.9rem' }}>
-            <thead className="table-light">
-              <tr>
-                <th>Name</th>
-                <th>Token</th>
-                <th>Scopes</th>
-                <th>Projects</th>
-                <th>Created</th>
-                <th>Expires</th>
-                <th>Last used</th>
-                <th>
-                  <span className="visually-hidden">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {live.map((t) => (
-                <tr key={t.id}>
-                  <td>
+        <div className="border rounded overflow-hidden">
+          <DataTable
+            rows={live}
+            rowKey={(t) => t.id}
+            columns={[
+              {
+                key: 'name',
+                label: 'Name',
+                render: (t) => (
+                  <>
                     {t.name}
                     {t.current && <span className="text-muted"> (this session)</span>}
-                  </td>
-                  <td>
-                    <code>{t.hint}…</code>
-                  </td>
-                  <td>{t.scopes.join(', ')}</td>
-                  <td>{t.projects?.join(', ') ?? 'all yours'}</td>
-                  <td>{formatDate(t.created_at)}</td>
-                  <td>{t.expires_at ? formatDate(t.expires_at) : 'never'}</td>
-                  <td>{t.last_used_at ? formatDateTime(t.last_used_at) : 'never'}</td>
-                  <td className="text-end">
-                    <Button
-                      size="sm"
-                      variant="outline-danger"
-                      disabled={revoke.isPending}
-                      onClick={() =>
-                        window.confirm(`Revoke ${t.name}? Anything using it stops working.`) &&
-                        revoke.mutate(t.id)
-                      }
-                    >
-                      Revoke
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+                  </>
+                ),
+              },
+              { key: 'hint', label: 'Token', render: (t) => <code>{t.hint}…</code> },
+              {
+                key: 'scopes',
+                label: 'Access',
+                sortValue: (t) => t.scopes.join(','),
+                render: (t) => t.scopes.join(', '),
+              },
+              {
+                key: 'projects',
+                label: 'Projects',
+                sortValue: (t) => t.projects?.join(',') ?? '',
+                render: (t) => t.projects?.join(', ') ?? 'all yours',
+              },
+              { key: 'created_at', label: 'Created', render: (t) => formatDate(t.created_at) },
+              { key: 'expires_at', label: 'Expires', render: (t) => formatDate(t.expires_at) },
+              {
+                key: 'last_used_at',
+                label: 'Last used',
+                render: (t) => (t.last_used_at ? formatDateTime(t.last_used_at) : 'never'),
+              },
+              {
+                key: 'actions',
+                label: <span className="visually-hidden">Actions</span>,
+                align: 'end',
+                sortValue: false,
+                render: (t) => (
+                  <Button
+                    size="sm"
+                    variant="outline-danger"
+                    disabled={revoke.isPending}
+                    onClick={() =>
+                      window.confirm(`Revoke ${t.name}? Anything using it stops working.`) &&
+                      revoke.mutate(t.id)
+                    }
+                  >
+                    Revoke
+                  </Button>
+                ),
+              },
+            ]}
+          />
         </div>
       )}
     </div>

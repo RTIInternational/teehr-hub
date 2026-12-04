@@ -1,0 +1,23 @@
+# Penn State's differentiable models vs USGS daily mean streamflow: which model scores
+# best at each gage over the whole record. Both sides are daily means keyed by gage.
+version: 1
+name: compare_models
+inputs:
+  primary:
+    dataset: public.usgs_daily_streamflow
+  secondary:
+    - dataset: public.psu_dhbv_hf
+    - dataset: public.psu_dprms_hf
+    - dataset: public.psu_dsacsma_hf
+    - dataset: public.psu_densemble_hf
+pair:
+  on_attribute: location_key  # both are keyed by gage
+aggregate:
+  - group_by: [primary_series_key, secondary_dataset]
+    metrics:
+      - count
+      - relative_bias
+      - nash_sutcliffe_efficiency
+      - kling_gupta_efficiency
+output:
+  geometry: primary_series_key

@@ -1,32 +1,55 @@
 /**
  * A project's pages: a sidebar (the project switcher, then the project's sections)
  * beside the section's page. The sidebar collapses to icons (remembered per browser).
- * Sections the user's role can't use aren't shown; the API refuses them anyway.
+ * Sections the user's role can't use aren't shown; the API refuses them anyway. A
+ * platform viewer outside the project sees only its metadata sections.
  */
 
 import { useState } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import { NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 
-import { atLeast, roleIn, type Project, type Role } from './access';
+import { atLeast, metadataOnly, roleIn, type Project, type Role } from './access';
 import { ErrorAlert, Loading } from './components/common';
 import { useMe, useProject, useProjects } from './queries';
 
-export type ProjectContext = { project: Project; role: Role | null };
+export type ProjectContext = {
+  project: Project;
+  role: Role | null;
+  /** A platform viewer outside the project: its description, members and dataset list. */
+  metadataOnly: boolean;
+};
 
 /** The project the page is in and the user's role there (inside `ProjectLayout`). */
 export const useProjectContext = () => useOutletContext<ProjectContext>();
 
-type Section = { to: string; label: string; icon: string; min: Role; tenantOnly?: boolean };
+type Section = {
+  to: string;
+  label: string;
+  icon: string;
+  min: Role;
+  tenantOnly?: boolean;
+  /** Shown to a platform viewer outside the project. */
+  metadata?: boolean;
+};
 
 const SECTIONS: Section[] = [
-  { to: '', label: 'Overview', icon: 'bi-grid', min: 'read' },
-  { to: 'data', label: 'Data', icon: 'bi-database', min: 'read' },
+  { to: '', label: 'Overview', icon: 'bi-grid', min: 'read', metadata: true },
+  { to: 'data', label: 'Data', icon: 'bi-database', min: 'read', metadata: true },
   { to: 'uploads', label: 'Uploads', icon: 'bi-upload', min: 'write' },
+  { to: 'evaluations', label: 'Evaluations', icon: 'bi-clipboard-check', min: 'read' },
+  { to: 'runs', label: 'Runs', icon: 'bi-play-circle', min: 'read' },
 ];
 
 const SETTINGS: Section[] = [
-  { to: 'members', label: 'Members', icon: 'bi-people', min: 'read', tenantOnly: true },
+  {
+    to: 'members',
+    label: 'Members',
+    icon: 'bi-people',
+    min: 'read',
+    tenantOnly: true,
+    metadata: true,
+  },
   { to: 'settings', label: 'Settings', icon: 'bi-gear', min: 'admin', tenantOnly: true },
 ];
 
@@ -111,9 +134,12 @@ export default function ProjectLayout() {
   };
 
   const role = project.data ? roleIn(project.data, me.data) : null;
+  const viewing = project.data ? metadataOnly(project.data, me.data) : false;
   const shown = (sections: Section[]) =>
     sections.filter(
-      (s) => atLeast(role, s.min) && !(s.tenantOnly && project.data?.kind === 'system')
+      (s) =>
+        (viewing ? s.metadata : atLeast(role, s.min)) &&
+        !(s.tenantOnly && project.data?.kind === 'system')
     );
 
   return (
@@ -147,7 +173,11 @@ export default function ProjectLayout() {
         {project.isLoading && <Loading />}
         <ErrorAlert error={project.error} />
         {project.data && (
-          <Outlet context={{ project: project.data, role } satisfies ProjectContext} />
+          <Outlet
+            context={
+              { project: project.data, role, metadataOnly: viewing } satisfies ProjectContext
+            }
+          />
         )}
       </main>
     </div>

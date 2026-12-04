@@ -15,22 +15,33 @@ export type Me = components['schemas']['MeOut'];
 const RANK: Record<Role, number> = { read: 1, write: 2, admin: 3 };
 
 /**
- * The user's effective role in `project`: admin everywhere for a platform admin; at
- * most read in a system project (`public`, `platform`), which only platform admins
- * manage; else their membership role (null: none).
+ * The user's effective role in `project`, as the API decides it: admin everywhere for a
+ * platform admin; read in a system project (`public`, `platform`), which every signed-in
+ * user may read and only platform admins manage; else their membership role (null:
+ * none, though a platform viewer still sees the project's metadata: `metadataOnly`).
  *
  * @example
  * roleIn({ kind: 'tenant', my_role: 'write' }, me)  // 'write'
+ * roleIn({ kind: 'system', my_role: null }, me)     // 'read'
  */
 export function roleIn(
   project: Pick<Project, 'kind' | 'my_role'>,
   me: Pick<Me, 'platform'> | undefined
 ): Role | null {
   if (me?.platform.admin) return 'admin';
-  const role = project.my_role ?? null;
-  if (project.kind === 'system' && role) return 'read';
-  return role;
+  if (project.kind === 'system') return 'read';
+  return project.my_role ?? null;
 }
+
+/**
+ * Whether the user sees only `project`'s metadata (description, members, dataset list):
+ * a platform viewer with no role there. Its data, evaluations, runs and uploads are for
+ * members.
+ */
+export const metadataOnly = (
+  project: Pick<Project, 'kind' | 'my_role'>,
+  me: Pick<Me, 'platform'> | undefined
+): boolean => roleIn(project, me) === null && !!me?.platform.viewer;
 
 /** Whether `role` is at least `min`. */
 export const atLeast = (role: Role | null | undefined, min: Role): boolean =>

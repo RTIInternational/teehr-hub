@@ -4,11 +4,11 @@
  */
 
 import { useState } from 'react';
-import { Button, Form, Nav, Table } from 'react-bootstrap';
+import { Button, Form, Nav } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import DatasetCoverageChart from '@/features/data_management/components/DatasetCoverageChart';
-import { formatUnknownValueForDisplay } from '@/shared/utils/formatters';
+import DataTable from '@/shared/components/DataTable';
 
 import { atLeast } from '../access';
 import { ErrorAlert, Loading, PageHeader } from '../components/common';
@@ -186,30 +186,18 @@ function Rows({ dataset }: { dataset: DatasetOut }) {
       {pages.isLoading && <Loading />}
       {pages.data && rows.length === 0 && <p className="text-muted m-3">No rows.</p>}
       {rows.length > 0 && (
-        <div className="overflow-auto">
-          <Table size="sm" className="mb-0" style={{ fontSize: '0.84rem' }}>
-            <thead className="table-light">
-              <tr>
-                {columns.map((c) => (
-                  <th key={c} style={{ whiteSpace: 'nowrap' }}>
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i}>
-                  {columns.map((c) => (
-                    <td key={c} style={{ whiteSpace: 'nowrap' }}>
-                      {formatUnknownValueForDisplay(r[c])}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </div>
+        <DataTable
+          rows={rows}
+          rowKey={(_, i) => i}
+          sortable={false}
+          maxHeight="60vh"
+          columns={columns.map((c) => ({
+            key: c,
+            label: c,
+            maxWidth: 320,
+            align: typeof rows[0]?.[c] === 'number' ? ('end' as const) : undefined,
+          }))}
+        />
       )}
       {pages.data && (
         <div className="d-flex align-items-center justify-content-between p-2 border-top flex-wrap gap-2">
@@ -236,30 +224,21 @@ function Rows({ dataset }: { dataset: DatasetOut }) {
 
 function Columns({ dataset }: { dataset: DatasetOut }) {
   return (
-    <div className="overflow-auto">
-      <Table size="sm" className="mb-0" style={{ fontSize: '0.88rem' }}>
-        <thead className="table-light">
-          <tr>
-            <th>Column</th>
-            <th>Type</th>
-            <th>Required</th>
-            <th>Description</th>
-          </tr>
-        </thead>
-        <tbody>
-          {dataset.columns.map((c) => (
-            <tr key={c.name}>
-              <td>
-                <code>{c.name}</code>
-              </td>
-              <td>{c.type}</td>
-              <td>{c.required ? 'yes' : ''}</td>
-              <td>{c.doc ?? ''}</td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </div>
+    <DataTable
+      rows={dataset.columns}
+      rowKey={(c) => c.name}
+      columns={[
+        { key: 'name', label: 'Column', render: (c) => <code>{c.name}</code> },
+        { key: 'type', label: 'Type' },
+        {
+          key: 'required',
+          label: 'Required',
+          sortValue: (c) => (c.required ? 1 : 0),
+          render: (c) => (c.required ? 'yes' : ''),
+        },
+        { key: 'doc', label: 'Description', wrap: true, render: (c) => c.doc ?? '' },
+      ]}
+    />
   );
 }
 
@@ -271,40 +250,46 @@ function Writes({ dataset }: { dataset: DatasetOut }) {
   if (!writes.data?.length)
     return <p className="text-muted m-3">No writes recorded through the API.</p>;
   return (
-    <div className="overflow-auto">
-      <Table size="sm" className="mb-0 align-middle" style={{ fontSize: '0.86rem' }}>
-        <thead className="table-light">
-          <tr>
-            <th>When</th>
-            <th>By</th>
-            <th>Mode</th>
-            <th>Rows</th>
-            <th>New series</th>
-            <th>Months</th>
-            <th>Notes</th>
-          </tr>
-        </thead>
-        <tbody>
-          {writes.data.map((w) => (
-            <tr key={w.id}>
-              <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(w.written_at)}</td>
-              <td className="text-truncate" style={{ maxWidth: 160 }} title={w.written_by}>
-                {w.written_by_name ?? w.written_by}
-              </td>
-              <td>{w.mode}</td>
-              <td>{w.rows.toLocaleString()}</td>
-              <td>{w.series_added ?? ''}</td>
-              <td className="text-truncate" style={{ maxWidth: 200 }} title={w.months?.join(', ')}>
-                {w.months?.length
-                  ? `${w.months[0]}${w.months.length > 1 ? ` … ${w.months[w.months.length - 1]} (${w.months.length})` : ''}`
-                  : ''}
-              </td>
-              <td className="small">{w.notes?.join('; ')}</td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </div>
+    <DataTable
+      rows={writes.data}
+      rowKey={(w) => w.id}
+      initialSort={{ key: 'written_at', dir: 'desc' }}
+      columns={[
+        { key: 'written_at', label: 'When', render: (w) => formatDateTime(w.written_at) },
+        {
+          key: 'by',
+          label: 'By',
+          maxWidth: 180,
+          sortValue: (w) => w.written_by_name ?? w.written_by,
+          render: (w) => w.written_by_name ?? w.written_by,
+        },
+        { key: 'mode', label: 'Mode' },
+        { key: 'rows', label: 'Rows', align: 'end', render: (w) => w.rows.toLocaleString() },
+        {
+          key: 'series_added',
+          label: 'New series',
+          align: 'end',
+          render: (w) => w.series_added ?? '',
+        },
+        {
+          key: 'months',
+          label: 'Months',
+          maxWidth: 220,
+          sortValue: (w) => w.months?.[0],
+          render: (w) =>
+            w.months?.length
+              ? `${w.months[0]}${w.months.length > 1 ? ` … ${w.months[w.months.length - 1]} (${w.months.length})` : ''}`
+              : '',
+        },
+        {
+          key: 'notes',
+          label: 'Notes',
+          wrap: true,
+          sortValue: false,
+          render: (w) => w.notes?.join('; ') ?? '',
+        },
+      ]}
+    />
   );
 }
 
@@ -333,7 +318,7 @@ export default function Dataset() {
         </Link>
       </div>
       <PageHeader title={d.name} subtitle={describe(d)}>
-        {atLeast(role, 'admin') && project.kind !== 'system' && (
+        {atLeast(role, 'admin') && (
           <Button size="sm" variant="outline-danger" onClick={del} disabled={remove.isPending}>
             Delete
           </Button>

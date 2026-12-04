@@ -53,7 +53,18 @@ export class ApiError extends Error {
   }
 }
 
-/** Build an `ApiError` from a failed response (its body may not be JSON). */
+/**
+ * Build an `ApiError` from a failed response's body as already read: openapi-fetch reads
+ * an error's body itself (JSON parsed, else text) and hands it over as `error`, so the
+ * response's own body is spent by then.
+ */
+export function errorFromBody(status: number, body: unknown, statusText = ''): ApiError {
+  if (body && typeof body === 'object') return new ApiError(status, body as ProblemBody);
+  const text = typeof body === 'string' ? body : '';
+  return new ApiError(status, null, text.slice(0, 200) || statusText);
+}
+
+/** Build an `ApiError` from a failed response whose body is unread (it may not be JSON). */
 export async function apiError(response: Response): Promise<ApiError> {
   let body: ProblemBody | null = null;
   let text = '';

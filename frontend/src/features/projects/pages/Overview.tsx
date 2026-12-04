@@ -1,9 +1,12 @@
 /**
  * A project at a glance: its status (and retrying a failed provisioning), counts, its
- * recent runs and its evaluations.
+ * recent runs and its evaluations; for a platform viewer outside it, its metadata.
  */
 
-import { Alert, Button, Table } from 'react-bootstrap';
+import { Alert, Button } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
+
+import DataTable from '@/shared/components/DataTable';
 
 import { atLeast } from '../access';
 import { ErrorAlert, PageHeader, RoleBadge, StatusBadge } from '../components/common';
@@ -48,7 +51,39 @@ function Provisioning() {
   );
 }
 
+/** What a platform viewer outside the project sees: no evaluations or runs. */
+function MetadataOverview() {
+  const { project } = useProjectContext();
+  const datasets = useDatasets(project.name);
+  return (
+    <>
+      <PageHeader
+        title={project.display_name || project.name}
+        subtitle={
+          <span className="d-inline-flex gap-2 align-items-center flex-wrap">
+            <span>{project.name}</span>·<span>{project.kind}</span>·
+            <StatusBadge status={project.status} />
+          </span>
+        }
+      />
+      {project.description && <p className="text-muted">{project.description}</p>}
+      <Alert variant="secondary" className="small">
+        As a platform viewer you see this project’s description, members and dataset list. Its data,
+        evaluations and runs are for its members.
+      </Alert>
+      <div className="d-flex gap-3 flex-wrap mb-3">
+        <Tile value={datasets.data?.length ?? '…'} label="datasets" />
+        <Tile value={formatDate(project.created_at)} label="created" />
+      </div>
+    </>
+  );
+}
+
 export default function Overview() {
+  return useProjectContext().metadataOnly ? <MetadataOverview /> : <ProjectOverview />;
+}
+
+function ProjectOverview() {
   const { project, role } = useProjectContext();
   const datasets = useDatasets(project.name);
   const evaluations = useEvaluations(project.name);
@@ -69,7 +104,25 @@ export default function Overview() {
             <RoleBadge role={role} />·<StatusBadge status={project.status} />
           </span>
         }
-      />
+      >
+        {atLeast(role, 'write') && (
+          <>
+            <Link className="btn btn-primary btn-sm" to="evaluations/new">
+              <i className="bi bi-plus-lg me-1" />
+              New evaluation
+            </Link>
+            <Link className="btn btn-outline-secondary btn-sm" to="uploads">
+              <i className="bi bi-upload me-1" />
+              Upload data
+            </Link>
+          </>
+        )}
+        {project.name !== 'public' && (
+          <Link className="btn btn-outline-secondary btn-sm" to="/projects/public/data">
+            Browse public data
+          </Link>
+        )}
+      </PageHeader>
       {project.description && <p className="text-muted">{project.description}</p>}
       <Provisioning />
 
@@ -91,40 +144,63 @@ export default function Overview() {
           <ErrorAlert error={runs.error} className="m-2" />
           {runs.data && runs.data.length === 0 && <p className="text-muted m-3">No runs yet.</p>}
           {runs.data && runs.data.length > 0 && (
-            <div className="overflow-auto">
-              <Table size="sm" className="mb-0 align-middle" style={{ fontSize: '0.88rem' }}>
-                <thead className="table-light">
-                  <tr>
-                    <th>Run</th>
-                    <th>Evaluation</th>
-                    <th>Status</th>
-                    <th>Took</th>
-                    <th>By</th>
-                    <th>Started</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {runs.data.slice(0, RECENT).map((r) => (
-                    <tr key={r.id}>
-                      <td>
-                        <code title={r.id}>{shortId(r.id)}</code>
-                      </td>
-                      <td>
-                        {r.evaluation} <span className="text-muted">v{r.version}</span>
-                      </td>
-                      <td>
-                        <StatusBadge status={r.status} />
-                      </td>
-                      <td>{took(r.started_at, r.finished_at)}</td>
-                      <td className="text-truncate" style={{ maxWidth: 140 }}>
-                        {r.created_by_name ?? r.created_by}
-                      </td>
-                      <td>{formatDateTime(r.created_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
+            <DataTable
+              rows={runs.data.slice(0, RECENT)}
+              rowKey={(r) => r.id}
+              columns={[
+                {
+                  key: 'id',
+                  label: 'Run',
+                  render: (r) => (
+                    <Link to={`runs/${r.id}`} aria-label={`Run ${shortId(r.id)}`}>
+                      <code title={r.id}>{shortId(r.id)}</code>
+                    </Link>
+                  ),
+                },
+                {
+                  key: 'evaluation',
+                  label: 'Evaluation',
+                  render: (r) => (
+                    <>
+                      {r.evaluation ? (
+                        <Link to={`evaluations/${r.evaluation}`}>{r.evaluation}</Link>
+                      ) : (
+                        '—'
+                      )}{' '}
+                      <span className="text-muted">v{r.version}</span>
+                    </>
+                  ),
+                },
+                {
+                  key: 'status',
+                  label: 'Status',
+                  render: (r) => <StatusBadge status={r.status} />,
+                },
+                {
+                  key: 'took',
+                  label: 'Took',
+                  align: 'end',
+                  sortValue: (r) =>
+                    r.started_at
+                      ? (r.finished_at ? Date.parse(r.finished_at) : Date.now()) -
+                        Date.parse(r.started_at)
+                      : null,
+                  render: (r) => took(r.started_at, r.finished_at),
+                },
+                {
+                  key: 'by',
+                  label: 'By',
+                  maxWidth: 160,
+                  sortValue: (r) => r.created_by_name ?? r.created_by,
+                  render: (r) => r.created_by_name ?? r.created_by,
+                },
+                {
+                  key: 'created_at',
+                  label: 'Started',
+                  render: (r) => formatDateTime(r.created_at),
+                },
+              ]}
+            />
           )}
         </section>
 
@@ -138,34 +214,39 @@ export default function Overview() {
             <p className="text-muted m-3">No evaluations yet.</p>
           )}
           {evaluations.data && evaluations.data.length > 0 && (
-            <div className="overflow-auto">
-              <Table size="sm" className="mb-0 align-middle" style={{ fontSize: '0.88rem' }}>
-                <thead className="table-light">
-                  <tr>
-                    <th>Name</th>
-                    <th>Version</th>
-                    <th>Updated</th>
-                    <th>Last run</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {evaluations.data.map((e) => (
-                    <tr key={e.slug}>
-                      <td>{e.slug}</td>
-                      <td>v{e.version}</td>
-                      <td>{formatDate(e.updated_at)}</td>
-                      <td>
-                        {lastRun.has(e.slug) ? (
-                          <StatusBadge status={lastRun.get(e.slug)!} />
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
+            <DataTable
+              rows={evaluations.data}
+              rowKey={(e) => e.slug}
+              columns={[
+                {
+                  key: 'slug',
+                  label: 'Name',
+                  render: (e) => <Link to={`evaluations/${e.slug}`}>{e.slug}</Link>,
+                },
+                {
+                  key: 'version',
+                  label: 'Version',
+                  align: 'end',
+                  render: (e) => `v${e.version}`,
+                },
+                {
+                  key: 'updated_at',
+                  label: 'Updated',
+                  render: (e) => formatDate(e.updated_at),
+                },
+                {
+                  key: 'last',
+                  label: 'Last run',
+                  sortValue: (e) => lastRun.get(e.slug) ?? null,
+                  render: (e) =>
+                    lastRun.has(e.slug) ? (
+                      <StatusBadge status={lastRun.get(e.slug)!} />
+                    ) : (
+                      <span className="text-muted">—</span>
+                    ),
+                },
+              ]}
+            />
           )}
         </section>
       </div>

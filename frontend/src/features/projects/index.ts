@@ -8,3 +8,8 @@ export { default as Data } from './pages/Data';
 export { default as Dataset } from './pages/Dataset';
 export { default as Upload } from './pages/Upload';
 export { default as Uploads } from './pages/Uploads';
+export { default as Evaluation } from './pages/Evaluation';
+export { default as Evaluations } from './pages/Evaluations';
+export { default as NewEvaluation } from './pages/NewEvaluation';
+export { default as Run } from './pages/Run';
+export { default as Runs } from './pages/Runs';

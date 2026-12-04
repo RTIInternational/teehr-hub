@@ -11,7 +11,7 @@ import createClient, { type Middleware } from 'openapi-fetch';
 
 import { ensureFreshToken, getKeycloak } from '@/shared/auth';
 
-import { ApiError, apiError } from './errors';
+import { ApiError, errorFromBody } from './errors';
 import type { paths } from './schema';
 
 export const CONTROL_PLANE_URL: string =
@@ -47,16 +47,19 @@ interface Outcome<T> {
  * );
  */
 export async function call<T>(request: () => Promise<Outcome<T>>): Promise<T> {
+  // openapi-fetch has read a failed response's body into `error`: build from that.
+  const failure = (o: Outcome<T>) =>
+    errorFromBody(o.response.status, o.error, o.response.statusText);
   let outcome = await request();
   if (!outcome.response.ok) {
-    let error = await apiError(outcome.response);
+    let error = failure(outcome);
     if (error.code === 'token_refresh_required') {
       await getKeycloak()
         .updateToken(-1)
         .catch(() => undefined);
       outcome = await request();
       if (outcome.response.ok) return outcome.data as T;
-      error = await apiError(outcome.response);
+      error = failure(outcome);
     }
     throw error;
   }

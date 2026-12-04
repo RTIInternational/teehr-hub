@@ -3,10 +3,10 @@
  * the mapping form while it can still be ingested, the file's preview, and its log.
  */
 
-import { Alert, Button, Table } from 'react-bootstrap';
+import { Alert, Button } from 'react-bootstrap';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 
-import { formatUnknownValueForDisplay } from '@/shared/utils/formatters';
+import DataTable from '@/shared/components/DataTable';
 
 import { atLeast } from '../access';
 import { ErrorAlert, Loading, PageHeader, StatusBadge } from '../components/common';
@@ -79,38 +79,24 @@ function Preview({ upload }: { upload: UploadOut }) {
         The file: {columns.length} columns
         {preview.rows !== null ? `, ${preview.rows.toLocaleString()} rows` : ''}
       </summary>
-      <div className="overflow-auto">
-        <Table size="sm" className="mb-0" style={{ fontSize: '0.82rem' }}>
-          <thead className="table-light">
-            <tr>
-              {preview.columns.map((c) => (
-                <th key={c.name} style={{ whiteSpace: 'nowrap' }}>
-                  {c.name}
-                  <div className="fw-normal text-muted">
-                    {c.type}
-                    {c.looks_like ? ` · ${c.looks_like}` : ''}
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {preview.sample.map((row, i) => (
-              <tr key={i}>
-                {columns.map((c) => (
-                  <td
-                    key={c}
-                    style={{ whiteSpace: 'nowrap', maxWidth: 260 }}
-                    className="text-truncate"
-                  >
-                    {formatUnknownValueForDisplay(row[c])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      </div>
+      <DataTable
+        rows={preview.sample}
+        rowKey={(_, i) => i}
+        sortable={false}
+        columns={preview.columns.map((c) => ({
+          key: c.name,
+          maxWidth: 260,
+          label: (
+            <>
+              {c.name}
+              <div className="fw-normal text-muted">
+                {c.type}
+                {c.looks_like ? ` · ${c.looks_like}` : ''}
+              </div>
+            </>
+          ),
+        }))}
+      />
     </details>
   );
 }
@@ -118,11 +104,16 @@ function Preview({ upload }: { upload: UploadOut }) {
 function Logs({ project, upload }: { project: string; upload: UploadOut }) {
   const running = ACTIVE.includes(upload.status);
   const started = upload.started_at !== null || running;
-  const logs = useUploadLogs(project, upload.id, running, started);
+  const logs = useUploadLogs(project, upload.id, started);
   if (!started) return null;
   return (
     <details className="bg-white border rounded" open={running || upload.status === 'failed'}>
-      <summary className="px-3 py-2 bg-light fw-semibold small">Log</summary>
+      <summary className="px-3 py-2 bg-light fw-semibold small">
+        Log
+        {logs.data
+          ? ` · ${logs.data.lines.length} line${logs.data.lines.length === 1 ? '' : 's'}`
+          : ''}
+      </summary>
       <ErrorAlert error={logs.error} className="m-2" />
       <pre
         className="m-0 p-3 bg-dark text-light"

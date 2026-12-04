@@ -4,8 +4,10 @@
  */
 
 import { useState } from 'react';
-import { Button, Form, Modal, Table } from 'react-bootstrap';
+import { Button, Form, Modal } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
+
+import DataTable from '@/shared/components/DataTable';
 
 import { roleIn } from '../access';
 import { ErrorAlert, Loading, PageHeader, RoleBadge, StatusBadge } from '../components/common';
@@ -109,40 +111,50 @@ export default function ProjectsList() {
       {projects.isLoading && <Loading />}
       <ErrorAlert error={projects.error} />
       {projects.data && (
-        <div className="bg-white border rounded overflow-auto">
-          <Table hover className="mb-0 align-middle" style={{ fontSize: '0.9rem' }}>
-            <thead className="table-light">
-              <tr>
-                <th>Name</th>
-                <th>Description</th>
-                <th>Your role</th>
-                <th>Kind</th>
-                <th>Status</th>
-                <th>Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((p) => (
-                <tr key={p.name}>
-                  <td>
+        <div className="border rounded overflow-hidden">
+          <DataTable
+            rows={rows}
+            rowKey={(p) => p.name}
+            columns={[
+              {
+                key: 'name',
+                label: 'Name',
+                sortValue: (p) => p.display_name || p.name,
+                render: (p) => (
+                  <>
                     <Link to={`/projects/${p.name}`} className="fw-semibold">
                       {p.display_name || p.name}
                     </Link>
                     {p.display_name && <div className="text-muted small">{p.name}</div>}
-                  </td>
-                  <td>{p.description || <span className="text-muted">—</span>}</td>
-                  <td>
-                    <RoleBadge role={roleIn(p, me.data)} />
-                  </td>
-                  <td>{p.kind}</td>
-                  <td>
-                    <StatusBadge status={p.status} />
-                  </td>
-                  <td>{p.kind === 'system' ? '—' : formatDate(p.created_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+                  </>
+                ),
+              },
+              {
+                key: 'description',
+                label: 'Description',
+                wrap: true,
+                render: (p) => p.description || <span className="text-muted">—</span>,
+              },
+              {
+                key: 'role',
+                label: 'Your role',
+                sortValue: (p) => roleIn(p, me.data),
+                render: (p) => <RoleBadge role={roleIn(p, me.data)} />,
+              },
+              { key: 'kind', label: 'Kind' },
+              {
+                key: 'status',
+                label: 'Status',
+                render: (p) => <StatusBadge status={p.status} />,
+              },
+              {
+                key: 'created_at',
+                label: 'Created',
+                sortValue: (p) => (p.kind === 'system' ? null : p.created_at),
+                render: (p) => (p.kind === 'system' ? '—' : formatDate(p.created_at)),
+              },
+            ]}
+          />
         </div>
       )}
       {creating && <NewProject onClose={() => setCreating(false)} />}

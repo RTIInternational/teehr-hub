@@ -134,6 +134,9 @@ const Navbar = () => {
               </g>
             </svg>
           </Link>
+          <Link className="btn btn-outline-light btn-sm d-inline-flex align-items-center" to="/">
+            Home
+          </Link>
           <Link
             className="btn btn-outline-light btn-sm d-inline-flex align-items-center"
             to={'/hub'}

@@ -1,0 +1,21 @@
+# NWM 3.0 retrospective simulation vs USGS streamflow, hourly, per gage over the
+# whole record.
+version: 1
+name: retrospective
+inputs:
+  primary:
+    dataset: public.usgs_inst_streamflow
+  secondary:
+    - dataset: public.nwm30_retrospective
+pair:
+  relation: public.usgs_nwm30
+aggregate:
+  - group_by: [primary_series_key, secondary_dataset]
+    metrics:
+      - count
+      - relative_bias
+      - nash_sutcliffe_efficiency
+      - kling_gupta_efficiency
+      - root_mean_standard_deviation_ratio
+output:
+  geometry: primary_series_key
