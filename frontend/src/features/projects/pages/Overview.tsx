@@ -1,6 +1,6 @@
 /**
  * A project at a glance: its status (and retrying a failed provisioning), counts, its
- * recent runs and its evaluations.
+ * recent runs and its evaluations; for a platform viewer outside it, its metadata.
  */
 
 import { Alert, Button } from 'react-bootstrap';
@@ -51,7 +51,39 @@ function Provisioning() {
   );
 }
 
+/** What a platform viewer outside the project sees: no evaluations or runs. */
+function MetadataOverview() {
+  const { project } = useProjectContext();
+  const datasets = useDatasets(project.name);
+  return (
+    <>
+      <PageHeader
+        title={project.display_name || project.name}
+        subtitle={
+          <span className="d-inline-flex gap-2 align-items-center flex-wrap">
+            <span>{project.name}</span>·<span>{project.kind}</span>·
+            <StatusBadge status={project.status} />
+          </span>
+        }
+      />
+      {project.description && <p className="text-muted">{project.description}</p>}
+      <Alert variant="secondary" className="small">
+        As a platform viewer you see this project’s description, members and dataset list. Its data,
+        evaluations and runs are for its members.
+      </Alert>
+      <div className="d-flex gap-3 flex-wrap mb-3">
+        <Tile value={datasets.data?.length ?? '…'} label="datasets" />
+        <Tile value={formatDate(project.created_at)} label="created" />
+      </div>
+    </>
+  );
+}
+
 export default function Overview() {
+  return useProjectContext().metadataOnly ? <MetadataOverview /> : <ProjectOverview />;
+}
+
+function ProjectOverview() {
   const { project, role } = useProjectContext();
   const datasets = useDatasets(project.name);
   const evaluations = useEvaluations(project.name);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { atLeast, roleIn } from '../access';
+import { atLeast, metadataOnly, roleIn } from '../access';
 
 const me = (admin = false, viewer = false) => ({
   platform: { admin, viewer, can_create_projects: false },
@@ -17,14 +17,23 @@ describe('roleIn', () => {
     expect(roleIn({ kind: 'system', my_role: null }, me())).toBe('read');
   });
 
-  it("is read in any project for a platform viewer who isn't a member", () => {
-    expect(roleIn({ kind: 'tenant', my_role: null }, me(false, true))).toBe('read');
+  it("is none for a platform viewer who isn't a member", () => {
+    expect(roleIn({ kind: 'tenant', my_role: null }, me(false, true))).toBeNull();
     expect(roleIn({ kind: 'tenant', my_role: 'write' }, me(false, true))).toBe('write');
   });
 
   it('is admin everywhere for a platform admin', () => {
     expect(roleIn({ kind: 'system', my_role: null }, me(true))).toBe('admin');
     expect(roleIn({ kind: 'tenant', my_role: 'read' }, me(true))).toBe('admin');
+  });
+});
+
+describe('metadataOnly', () => {
+  it('is a platform viewer outside their projects', () => {
+    expect(metadataOnly({ kind: 'tenant', my_role: null }, me(false, true))).toBe(true);
+    expect(metadataOnly({ kind: 'tenant', my_role: 'read' }, me(false, true))).toBe(false);
+    expect(metadataOnly({ kind: 'system', my_role: null }, me(false, true))).toBe(false);
+    expect(metadataOnly({ kind: 'tenant', my_role: null }, me())).toBe(false);
   });
 });
 

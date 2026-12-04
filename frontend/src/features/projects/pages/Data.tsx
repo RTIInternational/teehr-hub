@@ -19,7 +19,7 @@ import { useDatasets } from '../queries';
 const SUPPORTING = new Set(['series', 'inventory']);
 
 export default function Data() {
-  const { project, role } = useProjectContext();
+  const { project, role, metadataOnly } = useProjectContext();
   const datasets = useDatasets(project.name);
   const [text, setText] = useState('');
   const [all, setAll] = useState(false);
@@ -76,11 +76,14 @@ export default function Data() {
               {
                 key: 'name',
                 label: 'Dataset',
-                render: (d) => (
-                  <Link to={d.name} className="fw-semibold">
-                    {d.name}
-                  </Link>
-                ),
+                render: (d) =>
+                  metadataOnly ? (
+                    <span className="fw-semibold">{d.name}</span>
+                  ) : (
+                    <Link to={d.name} className="fw-semibold">
+                      {d.name}
+                    </Link>
+                  ),
               },
               {
                 key: 'kind',
