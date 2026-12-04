@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { atLeast, roleIn } from '../access';
 
-const me = (admin = false) => ({
-  platform: { admin, viewer: false, can_create_projects: false },
+const me = (admin = false, viewer = false) => ({
+  platform: { admin, viewer, can_create_projects: false },
 });
 
 describe('roleIn', () => {
@@ -12,8 +12,14 @@ describe('roleIn', () => {
     expect(roleIn({ kind: 'tenant', my_role: null }, me())).toBeNull();
   });
 
-  it('is at most read in a system project', () => {
+  it('is read in a system project, member or not', () => {
     expect(roleIn({ kind: 'system', my_role: 'write' }, me())).toBe('read');
+    expect(roleIn({ kind: 'system', my_role: null }, me())).toBe('read');
+  });
+
+  it("is read in any project for a platform viewer who isn't a member", () => {
+    expect(roleIn({ kind: 'tenant', my_role: null }, me(false, true))).toBe('read');
+    expect(roleIn({ kind: 'tenant', my_role: 'write' }, me(false, true))).toBe('write');
   });
 
   it('is admin everywhere for a platform admin', () => {
