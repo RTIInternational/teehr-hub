@@ -539,6 +539,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/projects/{name}/runs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Project Runs
+     * @description The project's runs of every evaluation, newest first. Needs the read role.
+     */
+    get: operations['list_project_runs'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/projects/{name}/runs/plan': {
     parameters: {
       query?: never;
@@ -1949,6 +1969,11 @@ export interface components {
        */
       timeseries: string;
     };
+    /**
+     * JobStatus
+     * @enum {string}
+     */
+    JobStatus: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
     /**
      * LayerCreate
      * @description A `layer` dataset: locations keyed by `location_key`, with WKB geometry in
@@ -6148,6 +6173,63 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  list_project_runs: {
+    parameters: {
+      query?: {
+        /** @description Only runs in these states (repeatable) */
+        status?: components['schemas']['JobStatus'][] | null;
+        /** @description Only runs started before this (the last one's created_at: the next page) */
+        before?: string | null;
+        /** @description Runs per page */
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RunOut'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
         };
       };
     };

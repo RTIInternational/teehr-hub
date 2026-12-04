@@ -10,7 +10,13 @@ import type { Filter } from './filters';
 
 export const keys = {
   all: ['v1'] as const,
+  me: () => [...keys.all, 'me'] as const,
+  tokens: () => [...keys.all, 'tokens'] as const,
+  projects: () => [...keys.all, 'projects'] as const,
   project: (project: string) => [...keys.all, 'project', project] as const,
+  members: (project: string) => [...keys.project(project), 'members'] as const,
+  projectRuns: (project: string, statuses?: string[]) =>
+    [...keys.project(project), 'runs', statuses?.join(',') ?? '*'] as const,
   evaluations: (project: string) => [...keys.project(project), 'evaluations'] as const,
   evaluation: (project: string, slug: string) => [...keys.evaluations(project), slug] as const,
   runs: (project: string, slug: string) => [...keys.evaluation(project, slug), 'runs'] as const,
