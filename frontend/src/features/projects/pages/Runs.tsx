@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import DataTable from '@/shared/components/DataTable';
 
 import { ErrorAlert, Loading, PageHeader, StatusBadge } from '../components/common';
-import { formatDateTime, shortId, took } from '../format';
+import { formatDateTime, runMode, shortId, took } from '../format';
 import { useProjectContext } from '../ProjectLayout';
 import { useProjectRuns, type RunStatus } from '../queries';
 
@@ -75,6 +75,20 @@ export default function Runs() {
                 ),
               },
               { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+              {
+                key: 'mode',
+                label: 'Recomputed',
+                sortValue: (r) => runMode(r.result)?.mode,
+                render: (r) => {
+                  const mode = runMode(r.result);
+                  if (!mode) return '—';
+                  return (
+                    <span title={mode.detail}>
+                      {mode.mode === 'full' ? 'Everything' : 'Changed months'}
+                    </span>
+                  );
+                },
+              },
               {
                 key: 'took',
                 label: 'Took',

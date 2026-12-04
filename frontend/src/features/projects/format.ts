@@ -42,3 +42,29 @@ export function took(start: string | null | undefined, end?: string | null): str
 
 /** A run's or upload's id, short enough to read: its first 8 characters. */
 export const shortId = (id: string): string => id.slice(0, 8);
+
+export type RunMode = { mode: 'full' | 'incremental'; detail: string };
+
+/**
+ * Whether a finished run recomputed everything or only some months, and why or which
+ * (from its `result`); null before it has finished.
+ *
+ * @example
+ * runMode({ mode: 'full', why: 'the datasets it reads changed' })
+ * // { mode: 'full', detail: 'the datasets it reads changed' }
+ * runMode({ mode: 'incremental', months: ['2026-12'] })
+ * // { mode: 'incremental', detail: '2026-12' }
+ */
+export function runMode(result: Record<string, unknown> | null | undefined): RunMode | null {
+  if (result?.mode === 'full') {
+    return { mode: 'full', detail: typeof result.why === 'string' ? result.why : '' };
+  }
+  if (result?.mode === 'incremental') {
+    const months = Array.isArray(result.months) ? result.months.map(String) : [];
+    return {
+      mode: 'incremental',
+      detail: months.length ? months.join(', ') : 'nothing changed',
+    };
+  }
+  return null;
+}
