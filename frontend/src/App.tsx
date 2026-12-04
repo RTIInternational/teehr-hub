@@ -6,12 +6,16 @@ import { ForecastDashboard, ForecastDashboardProvider } from '@/features/forecas
 import { GriddedDashboard, GriddedDashboardProvider } from '@/features/gridded';
 import { NwmdDashboard, NwmdDashboardProvider } from '@/features/nwmd';
 import {
+  Data,
+  Dataset,
   Members,
   Overview,
   ProjectLayout,
   ProjectsList,
   Settings,
   Tokens,
+  Upload,
+  Uploads,
 } from '@/features/projects';
 import { RetrospectiveDashboardProvider, RetrospectiveDashboard } from '@/features/retrospective';
 import AdminHome from '@/pages/admin/AdminHome';
@@ -170,6 +174,10 @@ const AppRoutes = () => {
             }
           >
             <Route index element={<Overview />} />
+            <Route path="data" element={<Data />} />
+            <Route path="data/:dataset" element={<Dataset />} />
+            <Route path="uploads" element={<Uploads />} />
+            <Route path="uploads/:upload" element={<Upload />} />
             <Route path="members" element={<Members />} />
             <Route path="settings" element={<Settings />} />
           </Route>

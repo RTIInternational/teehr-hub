@@ -4,3 +4,7 @@ export { default as Overview } from './pages/Overview';
 export { default as ProjectsList } from './pages/ProjectsList';
 export { default as Settings } from './pages/Settings';
 export { default as Tokens } from './pages/Tokens';
+export { default as Data } from './pages/Data';
+export { default as Dataset } from './pages/Dataset';
+export { default as Upload } from './pages/Upload';
+export { default as Uploads } from './pages/Uploads';
