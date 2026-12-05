@@ -300,3 +300,75 @@
     height: var(--panel-h);
   }
 }
+
+/* The editor: the grid (drag by a panel's title, resize from its corner) beside the form
+   of the panel being edited; the form goes below the grid on narrow screens. */
+.dashboards .dash-edit-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.dashboards .dash-edit-body.with-drawer {
+  grid-template-columns: minmax(0, 1fr) 22rem;
+}
+.dashboards .dash-edit-grid {
+  min-height: 4rem;
+  border: 1px dashed var(--dash-line-strong);
+  border-radius: 6px;
+  padding: 4px;
+}
+.dashboards .dash-cell > .dash-panel {
+  height: 100%;
+}
+.dashboards .dash-cell.selected > .dash-panel {
+  outline: 2px solid var(--dash-accent);
+  outline-offset: -1px;
+}
+.dashboards .react-grid-item.react-grid-placeholder {
+  background: var(--dash-accent-soft);
+  opacity: 1;
+  border-radius: 6px;
+}
+.dashboards .panel-bar .panel-grip {
+  cursor: move;
+  min-width: 6rem;
+}
+.dashboards .panel-tools {
+  display: inline-flex;
+  white-space: nowrap;
+}
+.dashboards .panel-tools .btn {
+  padding: 0 0.25rem;
+  font-size: 0.8rem;
+}
+.dashboards .dash-drawer {
+  position: sticky;
+  top: 0.5rem;
+  max-height: calc(100vh - 1rem);
+  overflow: auto;
+}
+.dashboards .dash-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+}
+.dashboards .dash-several {
+  display: flex;
+  flex-direction: column;
+  max-height: 11rem;
+  overflow: auto;
+}
+.dashboards .dash-left {
+  background: var(--dash-accent-soft);
+}
+@media (max-width: 900px) {
+  .dashboards .dash-edit-body.with-drawer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboards .dash-drawer {
+    position: static;
+    max-height: none;
+  }
+}
