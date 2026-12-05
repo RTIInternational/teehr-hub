@@ -11,7 +11,7 @@ inputs:
     - dataset: public.psu_dsacsma_hf
     - dataset: public.psu_densemble_hf
 pair:
-  on_attribute: location_key  # both are keyed by gage
+  on_attribute: location_key # both are keyed by gage
 aggregate:
   - group_by: [primary_series_key, secondary_dataset]
     metrics:

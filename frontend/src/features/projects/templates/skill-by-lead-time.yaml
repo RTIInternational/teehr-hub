@@ -11,11 +11,11 @@ inputs:
     - generate: persistence
       like: public.nwm31_medium_range
       name: persistence
-      max_age: PT2H  # use observations at most 2 hours old at each forecast's issue time
+      max_age: PT2H # use observations at most 2 hours old at each forecast's issue time
 pair:
   relation: public.usgs_nwm31
 fields:
-  - {name: lead_time_bin, fn: lead_time_bins, width: P1D, closed: right}
+  - { name: lead_time_bin, fn: lead_time_bins, width: P1D, closed: right }
 aggregate:
   - group_by: [lead_time_bin, secondary_dataset]
     metrics: [count, root_mean_square_error, mean_absolute_error, kling_gupta_efficiency]

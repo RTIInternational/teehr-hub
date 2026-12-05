@@ -8,9 +8,9 @@ inputs:
   secondary:
     - dataset: public.nwm31_short_range
 pair:
-  relation: public.usgs_nwm31  # links each gage to its NWM reach
+  relation: public.usgs_nwm31 # links each gage to its NWM reach
 fields:
-  - {name: lead_time_bin, fn: lead_time_bins, width: PT6H, closed: right}
+  - { name: lead_time_bin, fn: lead_time_bins, width: PT6H, closed: right }
 # Evaluate a few gages only (a quicker first run):
 # filter: "primary_series_key IN ('usgs-01347000', 'usgs-01010000')"
 aggregate:
@@ -22,4 +22,4 @@ aggregate:
       - nash_sutcliffe_efficiency
       - kling_gupta_efficiency
 output:
-  geometry: primary_series_key  # results carry each gage's point, for maps
+  geometry: primary_series_key # results carry each gage's point, for maps
