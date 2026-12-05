@@ -185,6 +185,103 @@ export interface paths {
     patch: operations['update_project'];
     trace?: never;
   };
+  '/v1/projects/{name}/dashboards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Dashboards
+     * @description The project's saved dashboards (without their specs). Needs the read role.
+     */
+    get: operations['list_dashboards'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/projects/{name}/dashboards/validate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Validate Dashboard
+     * @description Check a spec against the schema and the project's evaluations and runs, as
+     *     saving would (200 either way), and say which run each evaluation would show, so
+     *     an editor can preview a spec before it's saved. Needs the read role.
+     */
+    post: operations['validate_dashboard'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/projects/{name}/dashboards/values': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Dashboard Values
+     * @description A hydrograph panel's rows: the series, its matching series in the other
+     *     datasets, over the period, in one unit, read as you. Each dataset gives at most
+     *     20,000 values (its lowest and highest per time bucket beyond: ``thinned``).
+     *     Needs the read role.
+     */
+    post: operations['dashboard_values'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/projects/{name}/dashboards/{dashboard}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Dashboard
+     * @description A saved dashboard: its spec, and the run each evaluation it reads shows.
+     *     Needs the read role.
+     */
+    get: operations['get_dashboard'];
+    /**
+     * Save Dashboard
+     * @description Create or update a dashboard (422 with every problem: the spec's, or
+     *     evaluations and runs it names that aren't in the project). A spec that means
+     *     the same as the saved one keeps its version. Needs the write role.
+     */
+    put: operations['save_dashboard'];
+    post?: never;
+    /**
+     * Delete Dashboard
+     * @description Delete a dashboard (the evaluations and runs it reads stay). Needs the write
+     *     role.
+     */
+    delete: operations['delete_dashboard'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/projects/{name}/datasets': {
     parameters: {
       query?: never;
@@ -406,8 +503,9 @@ export interface paths {
      * Delete Evaluation
      * @description Delete an evaluation with its versions, runs and their tables
      *     (``results_``, ``pairs_``, ``state_<slug>_v<n>``, dropped as you), unless
-     *     ``keep_results``. Refused
-     *     while one of its runs is going. Needs the admin role.
+     *     ``keep_results``. Refused while one of its runs is going, and while dashboards
+     *     read it (409 naming them in ``dashboards``) unless ``force``. Needs the admin
+     *     role.
      */
     delete: operations['delete_evaluation'];
     options?: never;
@@ -1259,6 +1357,420 @@ export interface components {
       source?: string | null;
     };
     /**
+     * Bounds
+     * @description A range a column's numbers must fall in, inclusive (e.g. ``{min: -10}``).
+     *
+     *     Rows whose value is outside it, or isn't a number, are left out.
+     */
+    DashboardBounds: {
+      /**
+       * Max
+       * @default null
+       */
+      max?: number | string | null;
+      /**
+       * Min
+       * @default null
+       */
+      min?: number | string | null;
+    };
+    /**
+     * DashboardCheckOut
+     * @description Whether a spec would save, and what it would show.
+     */
+    DashboardCheckOut: {
+      /** Errors */
+      errors: components['schemas']['ValidationProblem'][];
+      /** Sources */
+      sources: components['schemas']['SourceRunOut'][];
+      /** Valid */
+      valid: boolean;
+      /**
+       * Warnings
+       * @description E.g. an evaluation with no succeeded run (its panels are empty)
+       */
+      warnings: string[];
+    };
+    /**
+     * EvaluationSource
+     * @description Rows from a saved evaluation's results (its last aggregation stage).
+     */
+    DashboardEvaluationSource: {
+      /**
+       * Evaluation
+       * @description A saved evaluation in the dashboard's project.
+       */
+      evaluation: string;
+      /**
+       * Run
+       * @description Show this run's results; without it, the evaluation's latest succeeded run, so new runs refresh the panel.
+       * @default null
+       */
+      run?: string | null;
+    };
+    /**
+     * Layout
+     * @description A panel's place on the grid: column ``x`` and row ``y``, ``w`` wide, ``h``
+     *     tall.
+     */
+    DashboardLayout: {
+      /** H */
+      h: number;
+      /** W */
+      w: number;
+      /** X */
+      x: number;
+      /** Y */
+      y: number;
+    };
+    /** DashboardOut */
+    DashboardOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By */
+      created_by: string;
+      /** Created By Name */
+      created_by_name?: string | null;
+      /**
+       * Evaluations
+       * @description The evaluations it reads
+       */
+      evaluations: string[];
+      /** Name */
+      name: string;
+      /**
+       * Sources
+       * @description Each evaluation it reads, with the run it shows (not in lists; empty when the stored spec no longer validates)
+       */
+      sources?: components['schemas']['SourceRunOut'][] | null;
+      /**
+       * Spec
+       * @description The spec, as saved (not in lists)
+       */
+      spec?: components['schemas']['DashboardSpec'] | null;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Updated By */
+      updated_by: string;
+      /**
+       * Updated By Name
+       * @description Who last changed it, by name
+       */
+      updated_by_name?: string | null;
+      /**
+       * Version
+       * @description Goes up each time the spec changes
+       */
+      version: number;
+    };
+    /**
+     * Panel
+     * @description One view on the dashboard.
+     */
+    DashboardPanel: {
+      /**
+       * Color
+       * @description map: the column that colors places.
+       * @default null
+       */
+      color?: string | null;
+      /**
+       * Columns
+       * @description table: the columns, in order.
+       * @default null
+       */
+      columns?: string[] | null;
+      /** Id */
+      id: string;
+      /**
+       * Interval
+       * @description Draw a metric's bootstrap quantiles (<metric>_q*) as a band.
+       * @default true
+       */
+      interval?: boolean;
+      layout: components['schemas']['DashboardLayout'];
+      /**
+       * Limit
+       * @default null
+       */
+      limit?: number | null;
+      /**
+       * Over
+       * @description cdf: the grouping columns each curve pools (default: primary_series_key, when the results have it). Any other grouping that varies is chosen on the panel.
+       * @default null
+       */
+      over?: string[] | null;
+      /**
+       * Range Boxes
+       * @description cdf or map: 'from' and 'to' boxes that leave out the metric's values past them while viewing.
+       * @default false
+       */
+      range_boxes?: boolean;
+      /**
+       * Range Slider
+       * @description cdf or map: a slider for the same range, its positions the values' percentiles (so a long tail takes little of it).
+       * @default false
+       */
+      range_slider?: boolean;
+      /**
+       * Select
+       * @description map: a variable ($gage) that clicking a place sets to its key, so the map chooses the place other panels show.
+       * @default null
+       */
+      select?: string | null;
+      /**
+       * Series
+       * @description A column whose values are lines.
+       * @default null
+       */
+      series?: string | null;
+      /**
+       * Sort
+       * @default null
+       */
+      sort?: {
+        [key: string]: 'asc' | 'desc';
+      } | null;
+      /**
+       * Source
+       * @default null
+       */
+      source?:
+        | components['schemas']['DashboardEvaluationSource']
+        | components['schemas']['DashboardValuesSource']
+        | null;
+      /**
+       * Text
+       * @description text: Markdown.
+       * @default null
+       */
+      text?: string | null;
+      /**
+       * Title
+       * @default null
+       */
+      title?: string | null;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: 'line' | 'bar' | 'scatter' | 'cdf' | 'map' | 'table' | 'stat' | 'text';
+      /**
+       * Unit
+       * @description Show values in this unit (default: the dashboard's).
+       * @default null
+       */
+      unit?: string | null;
+      /** @default null */
+      value?: components['schemas']['DashboardStatValue'] | null;
+      /**
+       * Where
+       * @description Only rows matching these filters: column: value (or a list of values), or column: {min, max} for a range, e.g. {kge: {min: -10}} to leave out outliers.
+       */
+      where?: {
+        [key: string]: string | string[] | components['schemas']['DashboardBounds'];
+      };
+      /**
+       * X
+       * @description The column across.
+       * @default null
+       */
+      x?: string | null;
+      /**
+       * Y
+       * @description The column(s) up.
+       * @default null
+       */
+      y?: string | string[] | null;
+    };
+    /**
+     * DashboardSpec
+     * @description A dashboard: variables, and panels laid out on a 12-column grid.
+     */
+    DashboardSpec: {
+      /**
+       * Description
+       * @default null
+       */
+      description?: string | null;
+      /** Panels */
+      panels?: components['schemas']['DashboardPanel'][];
+      /** Title */
+      title: string;
+      /**
+       * Unit
+       * @description Panels' unit unless they give one.
+       * @default null
+       */
+      unit?: string | null;
+      /** Variables */
+      variables?: {
+        [key: string]: components['schemas']['DashboardVariable'];
+      };
+      /**
+       * Version
+       * @default 1
+       * @constant
+       */
+      version?: 1;
+    };
+    /**
+     * StatValue
+     * @description A ``stat`` panel's number: one column reduced over the rows.
+     */
+    DashboardStatValue: {
+      /** Column */
+      column: string;
+      /**
+       * Over
+       * @description The grouping columns the number pools (default: primary_series_key, when the results have it). Any other grouping that varies is chosen on the panel, never pooled.
+       * @default null
+       */
+      over?: string[] | null;
+      /**
+       * Reduce
+       * @default median
+       * @enum {string}
+       */
+      reduce?: 'median' | 'mean' | 'min' | 'max' | 'sum' | 'count' | 'first';
+    };
+    /**
+     * DashboardUseOut
+     * @description A dashboard that reads the evaluation.
+     */
+    DashboardUseOut: {
+      /** Name */
+      name: string;
+      /** Title */
+      title: string;
+    };
+    /**
+     * Values
+     * @description Time series values of one series, with its matching series in other
+     *     datasets.
+     */
+    DashboardValues: {
+      /**
+       * End
+       * @default null
+       */
+      end?: string | null;
+      /**
+       * Issues
+       * @description Forecasts: how many of the latest issues to draw.
+       * @default 1
+       */
+      issues?: number;
+      /**
+       * On Attribute
+       * @description A series attribute shared by the primary and secondary series.
+       * @default null
+       */
+      on_attribute?: string | null;
+      /**
+       * Period
+       * @description The span before the latest value, e.g. P30D. Or give start and end.
+       * @default null
+       */
+      period?: string | null;
+      /**
+       * Primary
+       * @description The primary dataset, usually observations (the project's, or public.<name>).
+       * @default null
+       */
+      primary?: string | null;
+      /**
+       * Relation
+       * @description A crosswalk dataset mapping the primary series (left_key) to secondary series (right_key).
+       * @default null
+       */
+      relation?: string | null;
+      /**
+       * Secondary
+       * @description Datasets drawn with the primary series.
+       */
+      secondary?: string[];
+      /**
+       * Series
+       * @description A series key (of the primary dataset when there is one), or a variable such as $gage.
+       */
+      series: string;
+      /**
+       * Start
+       * @default null
+       */
+      start?: string | null;
+    };
+    /**
+     * ValuesSource
+     * @description Rows of time series values (a hydrograph).
+     */
+    DashboardValuesSource: {
+      values: components['schemas']['DashboardValues'];
+    };
+    /**
+     * Variable
+     * @description A dashboard-wide choice that panels refer to as ``$name``.
+     */
+    DashboardVariable: {
+      /**
+       * Default
+       * @description The first choice; the first option when omitted.
+       * @default null
+       */
+      default?: string | string[] | null;
+      /** @default null */
+      from?: components['schemas']['DashboardVariableFrom'] | null;
+      /**
+       * Label
+       * @default null
+       */
+      label?: string | null;
+      /**
+       * Multi
+       * @description Allow choosing several values.
+       * @default false
+       */
+      multi?: boolean;
+      /**
+       * Options
+       * @default null
+       */
+      options?: string[] | null;
+    };
+    /**
+     * VariableFrom
+     * @description A variable's options: the distinct values of a column in an evaluation's
+     *     results.
+     */
+    DashboardVariableFrom: {
+      /**
+       * Column
+       * @description A column of its results, e.g. primary_series_key.
+       */
+      column: string;
+      /**
+       * Evaluation
+       * @description A saved evaluation in the dashboard's project.
+       */
+      evaluation: string;
+      /**
+       * Where
+       * @description Only rows matching these filters; may refer to earlier variables (e.g. {rfc: $rfc}), so options cascade.
+       */
+      where?: {
+        [key: string]: string | string[] | components['schemas']['DashboardBounds'];
+      };
+    };
+    /**
      * DataPageOut
      * @description A page of rows (JSON). Arrow and Parquet pages carry ``next_cursor`` and
      *     ``total`` in the ``X-Next-Cursor`` and ``X-Total-Rows`` headers instead.
@@ -1519,6 +2031,11 @@ export interface components {
        * @description Who saved it, by name (username, else email)
        */
       created_by_name?: string | null;
+      /**
+       * Dashboards
+       * @description The project's dashboards that read it
+       */
+      dashboards?: components['schemas']['DashboardUseOut'][];
       /** Slug */
       slug: string;
       /**
@@ -2810,6 +3327,11 @@ export interface components {
        * @description Who saved it, by name (username, else email)
        */
       created_by_name?: string | null;
+      /**
+       * Dashboards
+       * @description The project's dashboards that read it
+       */
+      dashboards?: components['schemas']['DashboardUseOut'][];
       plan: components['schemas']['PlanOut'];
       /** Slug */
       slug: string;
@@ -2884,6 +3406,31 @@ export interface components {
        * @default null
        */
       test?: 'dm' | null;
+    };
+    /**
+     * SourceRunOut
+     * @description The run a dashboard shows for one evaluation.
+     */
+    SourceRunOut: {
+      /** Evaluation */
+      evaluation: string;
+      /**
+       * Evaluation Version
+       * @description The evaluation's latest version
+       */
+      evaluation_version: number;
+      /** Finished At */
+      finished_at: string | null;
+      /**
+       * Run Id
+       * @description Its latest succeeded run (null: none yet)
+       */
+      run_id: string | null;
+      /**
+       * Run Version
+       * @description The version that run ran (below evaluation_version: the latest hasn't run yet)
+       */
+      run_version: number | null;
     };
     /**
      * Stage
@@ -3412,6 +3959,57 @@ export interface components {
       msg: string;
       /** Type */
       type: string;
+    };
+    /** ValueRow */
+    ValueRow: {
+      /** Dataset */
+      dataset: string;
+      /** Member */
+      member: string | null;
+      /** Reference Time */
+      reference_time: string | null;
+      /** Series Key */
+      series_key: string | null;
+      /** Value */
+      value: number | null;
+      /** Value Time */
+      value_time: string | null;
+    };
+    /**
+     * ValuesIn
+     * @description A hydrograph to draw: a panel's values source and the series chosen.
+     */
+    ValuesIn: {
+      /**
+       * Key
+       * @description The series, e.g. the chosen gage
+       */
+      key: string;
+      /**
+       * Unit
+       * @description Values in this unit (default: the first dataset's)
+       */
+      unit?: string | null;
+      /**
+       * Values
+       * @description The panel's source.values
+       */
+      values: components['schemas']['DashboardValues'];
+    };
+    /** ValuesOut */
+    ValuesOut: {
+      /** Rows */
+      rows: components['schemas']['ValueRow'][];
+      /**
+       * Thinned
+       * @description Some dataset had more values than drawn: its lowest and highest per time bucket
+       */
+      thinned: boolean;
+      /**
+       * Unit
+       * @description The values' unit
+       */
+      unit: string | null;
     };
     /**
      * ValuesRef
@@ -4376,6 +4974,376 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  list_dashboards: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DashboardOut'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
+  validate_dashboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DashboardSpec'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DashboardCheckOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
+  dashboard_values: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ValuesIn'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ValuesOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description A Keycloak or Polaris call failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  get_dashboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description The dashboard's name */
+        dashboard: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DashboardOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
+  save_dashboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description The dashboard's name */
+        dashboard: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DashboardSpec'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DashboardOut'];
+        };
+      };
+      /** @description Saved as a new dashboard */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DashboardOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
+  delete_dashboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description The dashboard's name */
+        dashboard: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
         };
       };
     };
@@ -5515,6 +6483,8 @@ export interface operations {
       query?: {
         /** @description Keep the runs' tables (as datasets of their own) */
         keep_results?: boolean;
+        /** @description Delete it even though dashboards read it (they go empty) */
+        force?: boolean;
       };
       header?: never;
       path: {
