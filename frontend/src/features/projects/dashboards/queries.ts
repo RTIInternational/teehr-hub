@@ -19,7 +19,8 @@ import {
   type Row,
 } from '@/shared/v1';
 
-import type { DashboardSpec, TemplateInput, ValuesSpec } from './model/dashboard';
+import type { DashboardSpec, ValuesSpec } from './model/dashboard';
+import type { TemplateInput } from './model/templates';
 
 export type Dashboard = components['schemas']['DashboardOut'];
 export type SourceRun = components['schemas']['SourceRunOut'];
@@ -140,8 +141,7 @@ export const fetchValues = (project: string, values: ValuesSpec, key: string, un
     })
   );
 
-/** What a template builds from: an evaluation's spec and a sample of its latest run's
- * results. */
+/** What a template builds from: an evaluation's spec and its latest run's results. */
 export async function templateInput(
   client: QueryClient,
   project: string,
@@ -150,7 +150,8 @@ export async function templateInput(
   const spec = await evaluationSpec(project, evaluation);
   const run = await latestRun(project, evaluation);
   if (!run) throw new Error(`${evaluation} has no successful run yet: run it first.`);
-  const rows = await runResults(project, run.id, { maxRows: 2000 });
+  // Every row: results stack rollup levels, and a template builds a panel on each.
+  const rows = await runResults(project, run.id, { maxRows: 20_000 });
   const places = await fetchPlaces(client, project, evaluation);
   return {
     evaluation,

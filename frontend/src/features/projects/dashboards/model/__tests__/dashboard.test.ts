@@ -4,7 +4,6 @@ import {
   cdfCurves,
   describeRange,
   choose,
-  DASHBOARD_TEMPLATES,
   datasetPath,
   duplicate,
   durationMs,
@@ -19,11 +18,8 @@ import {
   resolveWhere,
   sortRows,
   splitWhere,
-  starterFrom,
   unpinned,
-  valuesFor,
   withLayout,
-  type DashboardSpec,
   type PanelSpec,
 } from '../dashboard';
 
@@ -244,96 +240,6 @@ describe('editing', () => {
     const out = duplicate(panels, 'map');
     expect(out.map((p) => p.id)).toEqual(['table', 'map', 'map_2']);
     expect(out[2].layout).toEqual({ x: 0, y: 8, w: 6, h: 8 });
-  });
-});
-
-describe('a dashboard from a run', () => {
-  it('chooses a metric and forecast, and shows lead time, places and the table', () => {
-    const spec = starterFrom('nwm-vs-usgs', rows, true);
-    expect(spec.title).toBe('nwm-vs-usgs');
-    expect(spec.variables?.metric).toEqual({ label: 'Metric', options: ['kge'], default: 'kge' });
-    expect(spec.variables?.forecast?.from).toEqual({
-      evaluation: 'nwm-vs-usgs',
-      column: 'secondary_dataset',
-    });
-    const ids = (spec.panels ?? []).map((p) => `${p.id}:${p.type}`);
-    expect(ids).toEqual(['headline:stat', 'about:text', 'map:map', 'across:line', 'results:table']);
-    const across = spec.panels?.find((p) => p.id === 'across');
-    expect(across).toMatchObject({ x: 'lead_time_bin', y: '$metric', series: 'secondary_dataset' });
-    expect(across && 'where' in across).toBe(false);
-  });
-
-  it('uses a bar by category when results have no places or order', () => {
-    const flat = rows
-      .map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'lead_time_bin')))
-      .filter((r) => r.secondary_dataset === 'nwm');
-    const spec = starterFrom('e', flat, false);
-    expect(spec.variables?.forecast).toBeUndefined();
-    const bar = spec.panels?.find((p) => p.type === 'bar');
-    expect(bar).toMatchObject({ x: 'rfc', layout: { x: 0, y: 3, w: 12, h: 8 } });
-  });
-});
-
-describe('dashboard templates', () => {
-  const spec = {
-    inputs: {
-      primary: { dataset: 'public.usgs_streamflow' },
-      secondary: [
-        { dataset: 'public.nwm31_short_range' },
-        { generate: 'persistence', name: 'persistence' },
-      ],
-    },
-    pair: { relation: 'public.usgs_nwm31_crosswalk' },
-  };
-  const input = { evaluation: 'nwm-vs-usgs', rows, placed: true, spec };
-  const template = (id: string) => DASHBOARD_TEMPLATES.find((t) => t.id === id)!;
-  const shape = (s: DashboardSpec) => (s.panels ?? []).map((p) => `${p.id}:${p.type}`);
-
-  it("reads a hydrograph's datasets from the spec, leaving generated references out", () => {
-    expect(valuesFor(spec)).toEqual({
-      primary: 'public.usgs_streamflow',
-      secondary: 'public.nwm31_short_range',
-      relation: 'public.usgs_nwm31_crosswalk',
-    });
-    expect(
-      valuesFor({ inputs: { primary: { dataset: 'o' }, secondary: { generate: 'persistence' } } })
-    ).toBeNull();
-  });
-
-  it('explores sites: a map that picks one, its hydrograph and its results', () => {
-    const built = template('sites').build(input);
-    expect(shape(built)).toEqual(['about:text', 'map:map', 'hydrograph:line', 'site:table']);
-    expect(built.variables?.gage).toEqual({
-      label: 'Site',
-      from: { evaluation: 'nwm-vs-usgs', column: 'primary_series_key' },
-    });
-    expect(built.panels?.find((p) => p.id === 'map')).toMatchObject({
-      select: '$gage',
-      color: '$metric',
-    });
-    const hydrograph = built.panels?.find((p) => p.id === 'hydrograph');
-    expect(hydrograph?.source).toEqual({
-      values: { ...valuesFor(spec), series: '$gage', period: 'P30D' },
-    });
-    expect(built.panels?.find((p) => p.id === 'site')?.where).toEqual({
-      primary_series_key: '$gage',
-    });
-  });
-
-  it('compares forecasts across lead time and over sites', () => {
-    const built = template('compare').build(input);
-    expect(shape(built)).toEqual(['about:text', 'across:line', 'spread:cdf', 'results:table']);
-    expect(built.panels?.find((p) => p.id === 'across')).toMatchObject({
-      x: 'lead_time_bin',
-      series: 'secondary_dataset',
-    });
-  });
-
-  it("says why a template doesn't suit the results", () => {
-    expect(DASHBOARD_TEMPLATES.map((t) => t.unfit(input))).toEqual([null, null, null]);
-    expect(template('sites').unfit({ ...input, placed: false })).toMatch(/aren't placed/);
-    const one = { ...input, rows: rows.filter((r) => r.secondary_dataset === 'nwm') };
-    expect(template('compare').unfit(one)).toMatch(/one forecast/);
   });
 });
 
