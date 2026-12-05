@@ -144,20 +144,15 @@ const Navbar = () => {
             Dashboards
           </Link>
           {authenticated && (
-            <>
-              <Link
-                className="btn btn-outline-light btn-sm d-inline-flex align-items-center"
-                to="/projects"
-              >
-                Projects
-              </Link>
-              <Link
-                className="btn btn-outline-light btn-sm d-inline-flex align-items-center"
-                to="/tokens"
-              >
-                Tokens
-              </Link>
-            </>
+            <Link
+              className="btn btn-outline-light btn-sm d-inline-flex align-items-center gap-1"
+              to="/projects"
+            >
+              Projects
+              <span className="badge rounded-pill text-bg-warning" style={{ fontSize: '0.65em' }}>
+                Beta
+              </span>
+            </Link>
           )}
           {canViewHubDeployment && (
             <a
@@ -197,6 +192,9 @@ const Navbar = () => {
                 <Dropdown.ItemText className="text-wrap" style={{ overflowWrap: 'anywhere' }}>
                   Signed in as {username || 'user'}
                 </Dropdown.ItemText>
+                <Dropdown.Item as={Link} to="/tokens">
+                  Personal tokens
+                </Dropdown.Item>
                 {isAdmin && (
                   <Dropdown.Item as={Link} to="/admin">
                     Admin Page
