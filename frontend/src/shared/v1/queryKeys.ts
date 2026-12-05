@@ -32,5 +32,7 @@ export const keys = {
     [...keys.dataset(project, dataset), 'rows', columns?.join(',') ?? '*', filter ?? ''] as const,
   datasetDistinct: (project: string, dataset: string, columns: string[], filter?: Filter) =>
     [...keys.dataset(project, dataset), 'distinct', columns.join(','), filter ?? ''] as const,
+  dashboards: (project: string) => [...keys.project(project), 'dashboards'] as const,
+  dashboard: (project: string, name: string) => [...keys.dashboards(project), name] as const,
   metrics: () => [...keys.all, 'domains', 'metrics'] as const,
 };

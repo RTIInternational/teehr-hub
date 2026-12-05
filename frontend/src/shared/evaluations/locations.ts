@@ -20,40 +20,42 @@ export type Gage = { locationKey: string; name: string; geometry: Geometry | nul
  * layer, the location's name and its geometry. Read whole (a few columns of each) once a
  * session: maps place each selection's results with it.
  */
+export const primaryLocationsQuery = (primary: string | undefined) => ({
+  queryKey: [...keys.all, 'primary-locations', primary],
+  queryFn: async () => {
+    const [project, dataset] = splitDataset(primary!);
+    const shown = await call(() =>
+      api.GET('/v1/projects/{name}/datasets/{dataset}', {
+        params: { path: { name: project, dataset } },
+      })
+    );
+    const ts = shown.timeseries;
+    if (!ts?.location_layer) throw new Error(`${primary} has no location layer`);
+    const [series, places] = await Promise.all([
+      datasetRows(project, ts.series_table, { columns: ['series_key', 'location_key'] }),
+      datasetRows(project, ts.location_layer, {
+        columns: ['location_key', 'name', 'geometry'],
+      }),
+    ]);
+    const placeOf = new Map(places.map((r) => [String(r.location_key), r]));
+    const gages = new Map<string, Gage>();
+    for (const r of series) {
+      const locationKey = String(r.location_key);
+      const place = placeOf.get(locationKey);
+      gages.set(String(r.series_key), {
+        locationKey,
+        name: String((place?.name as string | null) ?? ''),
+        geometry: (place?.geometry as Geometry | null) ?? null,
+      });
+    }
+    return { project, layer: ts.location_layer, gages };
+  },
+  enabled: !!primary,
+  staleTime: FOREVER,
+});
+
 export const usePrimaryLocations = (primary: string | undefined) =>
-  useQuery({
-    queryKey: [...keys.all, 'primary-locations', primary],
-    queryFn: async () => {
-      const [project, dataset] = splitDataset(primary!);
-      const shown = await call(() =>
-        api.GET('/v1/projects/{name}/datasets/{dataset}', {
-          params: { path: { name: project, dataset } },
-        })
-      );
-      const ts = shown.timeseries;
-      if (!ts?.location_layer) throw new Error(`${primary} has no location layer`);
-      const [series, places] = await Promise.all([
-        datasetRows(project, ts.series_table, { columns: ['series_key', 'location_key'] }),
-        datasetRows(project, ts.location_layer, {
-          columns: ['location_key', 'name', 'geometry'],
-        }),
-      ]);
-      const placeOf = new Map(places.map((r) => [String(r.location_key), r]));
-      const gages = new Map<string, Gage>();
-      for (const r of series) {
-        const locationKey = String(r.location_key);
-        const place = placeOf.get(locationKey);
-        gages.set(String(r.series_key), {
-          locationKey,
-          name: String((place?.name as string | null) ?? ''),
-          geometry: (place?.geometry as Geometry | null) ?? null,
-        });
-      }
-      return { project, layer: ts.location_layer, gages };
-    },
-    enabled: !!primary,
-    staleTime: FOREVER,
-  });
+  useQuery(primaryLocationsQuery(primary));
 
 const crosswalkQuery = (relation: string | undefined) => ({
   queryKey: [...keys.all, 'crosswalk', relation],

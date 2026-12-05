@@ -1,9 +1,11 @@
 /**
- * An evaluation spec editor (YAML): syntax highlighting, completion of keys and values
- * from the spec's JSON Schema (plus metric and dataset names), descriptions on hover,
- * and checking as you type: YAML syntax at once, then the spec planned against the
- * project's data (`POST .../runs/plan`), which also says what a run would read.
- * Ported from VeriRace's `SpecEditor`.
+ * A spec editor (YAML), for evaluation specs and dashboard specs (`kind`): syntax
+ * highlighting, completion of keys and values from the spec's JSON Schema (plus metric,
+ * dataset and evaluation names), descriptions on hover, and checking as you type: YAML
+ * syntax at once, then the spec checked by the API. An evaluation spec is planned against
+ * the project's data (`POST .../runs/plan`), which also says what a run would read; a
+ * dashboard is validated (`POST .../dashboards/validate`), which also says which run each
+ * evaluation it reads would show. Ported from VeriRace's `SpecEditor`.
  */
 
 import {
@@ -23,9 +25,10 @@ import { useEffect, useRef, useState } from 'react';
 import { parseDocument } from 'yaml';
 
 import { ApiError, api, call, keys, type components } from '@/shared/v1';
+import dashboardSchema from '@/shared/v1/dashboard.schema.json';
 import specSchema from '@/shared/v1/spec.schema.json';
 
-import { useDatasets } from '../queries';
+import { useDatasets, useEvaluations } from '../queries';
 import {
   cleanErrors,
   describeAt,
@@ -38,18 +41,39 @@ import {
 } from '../specEditing';
 
 export type Plan = components['schemas']['PlanOut'];
+export type SourceRun = components['schemas']['SourceRunOut'];
 type Metric = components['schemas']['MetricOut'];
 
-const SCHEMA = specSchema as Schema;
-const GUIDE = 'https://github.com/RTIInternational/teehr-core/blob/main/docs/spec/README.md';
-/** Keys whose values name datasets. */
-const DATASET_KEYS = new Set(['dataset', 'relation', 'like', 'from']);
+export type SpecKind = 'evaluation' | 'dashboard';
+
+/** What differs between the two kinds of spec. */
+const KINDS: Record<
+  SpecKind,
+  { schema: Schema; guide: string | null; label: string; datasetKeys: Set<string>; shape: string }
+> = {
+  evaluation: {
+    schema: specSchema as Schema,
+    guide: 'https://github.com/RTIInternational/teehr-core/blob/main/docs/spec/README.md',
+    label: 'Evaluation spec (YAML)',
+    datasetKeys: new Set(['dataset', 'relation', 'like', 'from']),
+    shape: 'A spec is a mapping (version, name, inputs, pair, aggregate, …).',
+  },
+  dashboard: {
+    schema: dashboardSchema as Schema,
+    guide: null,
+    label: 'Dashboard spec (YAML)',
+    datasetKeys: new Set(['primary', 'secondary', 'relation']),
+    shape: 'A dashboard is a mapping (title, variables, panels).',
+  },
+};
 
 /** What the editor knows for completions: kept in a ref so the editor (made once) sees the latest. */
 interface Context {
+  kind: SpecKind;
   project: string;
   metrics: Metric[];
   datasets: string[];
+  evaluations: string[];
 }
 
 interface Problem {
@@ -61,7 +85,7 @@ interface Problem {
 
 export type Check =
   | { state: 'checking' }
-  | { state: 'valid'; plan: Plan | null; warnings: string[] }
+  | { state: 'valid'; plan: Plan | null; warnings: string[]; sources?: SourceRun[] }
   | { state: 'invalid'; problems: Problem[] };
 
 function useLatest<T>(value: T) {
@@ -73,12 +97,15 @@ function useLatest<T>(value: T) {
 }
 
 export default function SpecEditor({
+  kind = 'evaluation',
   project,
   text,
   setText,
   onCheck,
   readOnly = false,
 }: {
+  /** Which spec it edits (default: an evaluation's). */
+  kind?: SpecKind;
   project: string;
   text: string;
   setText: (t: string) => void;
@@ -96,14 +123,18 @@ export default function SpecEditor({
   });
   const own = useDatasets(project);
   const pub = useDatasets('public');
+  const evaluations = useEvaluations(project);
   const ctx = useLatest<Context>({
+    kind,
     project,
     metrics: metrics.data ?? [],
     datasets: [
       ...(project === 'public' ? [] : (own.data ?? []).map((d) => d.name)),
       ...(pub.data ?? []).map((d) => `public.${d.name}`),
     ],
+    evaluations: (evaluations.data ?? []).map((e) => e.slug),
   });
+  const { guide, label } = KINDS[kind];
   const textRef = useLatest(setText);
   const onCheckRef = useLatest(onCheck);
   useEffect(() => onCheckRef.current?.(check), [check, onCheckRef]);
@@ -120,9 +151,9 @@ export default function SpecEditor({
         syntaxHighlighting(highlight),
         theme,
         EditorView.editable.of(!readOnly),
-        EditorView.contentAttributes.of({ 'aria-label': 'Evaluation spec (YAML)' }),
+        EditorView.contentAttributes.of({ 'aria-label': label }),
         autocompletion({ override: [(c) => complete(c, ctx.current)] }),
-        hoverTooltip((v, pos) => hover(v, pos)),
+        hoverTooltip((v, pos) => hover(v, pos, ctx.current)),
         lintGutter(),
         linter((v) => validate(v, ctx.current, setCheck), { delay: 600 }),
         EditorView.updateListener.of((u) => {
@@ -168,10 +199,15 @@ export default function SpecEditor({
           </span>
         )}
         <span className="text-muted">
-          YAML · Ctrl-Space completes · hover a key for help ·{' '}
-          <a href={GUIDE} target="_blank" rel="noreferrer">
-            spec guide
-          </a>
+          YAML · Ctrl-Space completes · hover a key for help
+          {guide && (
+            <>
+              {' · '}
+              <a href={guide} target="_blank" rel="noreferrer">
+                spec guide
+              </a>
+            </>
+          )}
         </span>
       </div>
       {check.state === 'valid' && check.warnings.length > 0 && (
@@ -186,7 +222,7 @@ export default function SpecEditor({
       )}
       {check.state === 'invalid' && (
         <div className="alert alert-danger small mb-0 py-2">
-          <strong>Invalid spec</strong>
+          <strong>{kind === 'dashboard' ? 'Invalid dashboard' : 'Invalid spec'}</strong>
           <ul className="mb-0">
             {check.problems.map((p, i) => (
               <li key={i}>
@@ -209,7 +245,18 @@ export default function SpecEditor({
   );
 }
 
-/** YAML syntax first (no request); then the spec planned against the project's data. */
+/** A dashboard spec as the API checks it: its errors (located in the body) or, when valid,
+ * its warnings and the run each evaluation would show. */
+async function checkDashboard(ctx: Context, data: object) {
+  return call(() =>
+    api.POST('/v1/projects/{name}/dashboards/validate', {
+      params: { path: { name: ctx.project } },
+      body: data as components['schemas']['DashboardSpec'],
+    })
+  );
+}
+
+/** YAML syntax first (no request); then the spec checked by the API. */
 async function validate(
   view: EditorView,
   ctx: Context,
@@ -248,9 +295,51 @@ async function validate(
         from: 0,
         to: clamp(1),
         severity: 'error',
-        message: 'A spec is a mapping (version, name, inputs, pair, aggregate, …).',
+        message: KINDS[ctx.kind].shape,
       },
     ]);
+  }
+  const schema = KINDS[ctx.kind].schema;
+  if (ctx.kind === 'dashboard') {
+    let checked: Awaited<ReturnType<typeof checkDashboard>>;
+    try {
+      checked = await checkDashboard(ctx, data);
+    } catch (e) {
+      report({ state: 'valid', plan: null, warnings: [] });
+      return [
+        {
+          from: 0,
+          to: clamp(1),
+          severity: 'warning',
+          message: `Couldn't check the dashboard: ${e instanceof Error ? e.message : 'unknown error'}`,
+        },
+      ];
+    }
+    if (!checked.valid) {
+      const located = checked.errors
+        .filter((x) => x.loc[0] === 'body')
+        .map((x) => ({ ...x, loc: x.loc.slice(1) }));
+      const errors = cleanErrors(located, schema, data);
+      return invalid(
+        errors.map((err): Diagnostic => {
+          const [from, to] = rangeOf(doc, err.path);
+          return {
+            from: clamp(from),
+            to: clamp(Math.max(to, from + 1)),
+            severity: 'error',
+            message: err.msg,
+          };
+        }),
+        errors.map((x) => x.path.join('.'))
+      );
+    }
+    report({ state: 'valid', plan: null, warnings: checked.warnings, sources: checked.sources });
+    return checked.warnings.map((message) => ({
+      from: 0,
+      to: clamp(1),
+      severity: 'warning',
+      message,
+    }));
   }
   const names = ctx.metrics.flatMap((m) => [m.name, ...m.aliases]);
   const typos = unknownMetrics(data, names, []);
@@ -279,7 +368,7 @@ async function validate(
       .filter((x) => x.loc[0] === 'body')
       .map((x) => ({ ...x, loc: x.loc.slice(1) }));
     errors = [
-      ...cleanErrors(located, SCHEMA, data),
+      ...cleanErrors(located, schema, data),
       ...(located.length ? [] : [{ path: [], msg: e.detail }]),
       ...typos,
     ];
@@ -315,16 +404,20 @@ function complete(c: CompletionContext, ctx: Context): CompletionResult | null {
   if (!word && !c.explicit) return null;
   const options = [];
   if (place.mode === 'key') {
-    for (const k of keysAt(SCHEMA, place.path)) {
+    const { schema } = KINDS[ctx.kind];
+    for (const k of keysAt(schema, place.path)) {
       options.push({ label: k.key, type: 'property', info: k.description, apply: `${k.key}: ` });
     }
   }
   if (place.mode === 'value' || place.item) {
     const names = place.path.filter((s): s is string => typeof s === 'string');
     const last = names[names.length - 1];
-    for (const v of valuesAt(SCHEMA, place.path)) options.push({ label: v, type: 'enum' });
-    if (DATASET_KEYS.has(last))
+    const { schema, datasetKeys } = KINDS[ctx.kind];
+    for (const v of valuesAt(schema, place.path)) options.push({ label: v, type: 'enum' });
+    if (datasetKeys.has(last))
       for (const d of ctx.datasets) options.push({ label: d, type: 'variable' });
+    if (ctx.kind === 'dashboard' && last === 'evaluation')
+      for (const e of ctx.evaluations) options.push({ label: e, type: 'variable' });
     if (names.includes('metrics') && (last === 'metrics' || last === 'name')) {
       for (const m of ctx.metrics) {
         options.push({ label: m.name, type: 'function', detail: m.family, info: m.description });
@@ -342,7 +435,7 @@ function complete(c: CompletionContext, ctx: Context): CompletionResult | null {
   return options.length ? { from: place.from, options, validFor: /^[\w.-]*$/ } : null;
 }
 
-function hover(view: EditorView, pos: number) {
+function hover(view: EditorView, pos: number, ctx: Context) {
   const line = view.state.doc.lineAt(pos);
   const m = /^(\s*(?:-\s+)*)([^\s:#'"[{][^:#]*?):/.exec(line.text);
   if (!m) return null;
@@ -350,7 +443,7 @@ function hover(view: EditorView, pos: number) {
   const end = start + m[2].length;
   if (pos < start || pos > end) return null;
   const place = placeAt(view.state.doc.toString(), end + 1);
-  const text = describeAt(SCHEMA, place.path);
+  const text = describeAt(KINDS[ctx.kind].schema, place.path);
   if (!text) return null;
   return {
     pos: start,
