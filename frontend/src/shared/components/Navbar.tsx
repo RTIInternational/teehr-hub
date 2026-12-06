@@ -29,7 +29,7 @@ const Navbar = () => {
 
     // Projects pages: Projects › <project> › <section>.
     const parts = location.pathname.split('/').filter(Boolean);
-    if (parts[0] === 'projects' || location.pathname === '/tokens') {
+    if (parts[0] === 'projects' || parts[0] === 'docs' || location.pathname === '/tokens') {
       const title = (part: string) => part[0].toUpperCase() + part.slice(1);
       const crumbs: { label: string; to?: string }[] =
         parts[0] === 'projects'
@@ -38,7 +38,9 @@ const Navbar = () => {
               label: i === 0 ? 'Projects' : i === 2 ? title(part) : part,
               to: i < parts.length - 1 ? `/${parts.slice(0, i + 1).join('/')}` : undefined,
             }))
-          : [{ label: 'Personal tokens' }];
+          : parts[0] === 'docs'
+            ? [{ label: 'Docs' }]
+            : [{ label: 'Personal tokens' }];
       return (
         <nav aria-label="breadcrumb">
           <ol className="breadcrumb mb-0 bg-transparent">

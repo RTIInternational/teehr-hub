@@ -68,6 +68,12 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run check:api
 
+      - name: Copied docs current
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        # The teehr guide at sync-docs.mjs's pin; the metrics reference at the
+        # teehr-core commit the control plane pins. Fix: npm run sync:docs, commit.
+        run: npm run check:docs
+
       - name: Build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build

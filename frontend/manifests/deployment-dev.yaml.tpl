@@ -79,7 +79,8 @@ spec:
             memory: "256Mi"
             cpu: "100m"
           limits:
-            memory: "1Gi"
+            # Vite pre-bundles every dependency on start (Plotly and Mermaid are large).
+            memory: "2Gi"
             cpu: "500m"
         readinessProbe:
           httpGet:
