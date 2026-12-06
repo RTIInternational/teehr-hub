@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query';
-import Plotly from 'plotly.js-dist-min';
+import Plotly from 'plotly.js-strict-dist-min';
 import { useEffect, useRef, useState } from 'react';
 import { Button, ButtonGroup, Spinner } from 'react-bootstrap';
 

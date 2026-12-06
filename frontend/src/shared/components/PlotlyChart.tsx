@@ -1,4 +1,4 @@
-import Plotly from 'plotly.js-dist-min';
+import Plotly from 'plotly.js-strict-dist-min';
 import { useEffect, useRef } from 'react';
 
 import type { MapLocation } from '@/shared/types/locations';

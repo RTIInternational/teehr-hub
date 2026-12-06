@@ -1,5 +1,5 @@
 import { Duration } from 'luxon';
-import Plotly from 'plotly.js-dist-min';
+import Plotly from 'plotly.js-strict-dist-min';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Button, ButtonGroup } from 'react-bootstrap';
 

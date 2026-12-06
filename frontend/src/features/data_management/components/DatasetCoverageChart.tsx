@@ -3,7 +3,7 @@
  * colored by rows per day on a log scale (a year partition fills its months). From
  * table metadata (`coverage`), so it costs nothing to draw however large the datasets.
  */
-import Plotly from 'plotly.js-dist-min';
+import Plotly from 'plotly.js-strict-dist-min';
 import { useEffect, useRef } from 'react';
 
 import { coverageGrid } from '../utils/coverage';
