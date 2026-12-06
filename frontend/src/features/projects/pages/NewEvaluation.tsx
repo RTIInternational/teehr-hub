@@ -11,7 +11,9 @@ import { atLeast } from '../access';
 import { ErrorAlert, PageHeader } from '../components/common';
 import SpecEditor, { type Check } from '../components/SpecEditor';
 import { useEvaluationChanges, type Spec } from '../evaluationQueries';
+import { freeName } from '../naming';
 import { useProjectContext } from '../ProjectLayout';
+import { useEvaluations } from '../queries';
 import { parseSpec, withName } from '../specEditing';
 import { TEMPLATES } from '../templates';
 
@@ -25,11 +27,15 @@ export default function NewEvaluation() {
   const [text, setText] = useState(TEMPLATES[0].text);
   const [check, setCheck] = useState<Check>({ state: 'checking' });
   const { save } = useEvaluationChanges(project.name, name);
+  const existing = useEvaluations(project.name);
+  const taken = new Set((existing.data ?? []).map((e) => e.slug));
+  // Saving is a PUT: a taken name would quietly add a version to that evaluation.
+  const clash = taken.has(name);
   if (!atLeast(role, 'write')) return <Navigate to=".." relative="path" replace />;
 
   const pick = (id: string) => {
     const chosen = TEMPLATES.find((t) => t.id === id)!;
-    const as = id === 'blank' ? 'my_evaluation' : id.replaceAll('-', '_');
+    const as = freeName(id === 'blank' ? 'my_evaluation' : id.replaceAll('-', '_'), taken);
     setTemplate(id);
     setName(as);
     setText(withName(chosen.text, as));
@@ -93,9 +99,18 @@ export default function NewEvaluation() {
         <Form.Control
           value={name}
           onChange={(e) => rename(e.target.value)}
-          isInvalid={!SLUG.test(name)}
+          isInvalid={!SLUG.test(name) || clash}
           required
         />
+        {clash && (
+          <Form.Control.Feedback type="invalid">
+            There’s already an evaluation called {name}:{' '}
+            <Link to={`../${name}`} relative="path">
+              open it
+            </Link>{' '}
+            to change it, or choose another name.
+          </Form.Control.Feedback>
+        )}
         <Form.Text>
           Lower case letters, digits and _, starting with a letter. Results go in{' '}
           <code>results_{name || '…'}_v1</code>.
@@ -108,7 +123,7 @@ export default function NewEvaluation() {
       <div className="d-flex gap-2 align-items-center">
         <Button
           type="submit"
-          disabled={!SLUG.test(name) || check.state !== 'valid' || save.isPending}
+          disabled={!SLUG.test(name) || clash || check.state !== 'valid' || save.isPending}
         >
           {save.isPending ? 'Saving…' : 'Save as version 1'}
         </Button>

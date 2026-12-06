@@ -2112,6 +2112,8 @@ export interface components {
        * @description Who saved it, by name (username, else email)
        */
       created_by_name?: string | null;
+      /** @description Its most recent run (null: never run) */
+      last_run?: components['schemas']['LastRunOut'] | null;
       /** Slug */
       slug: string;
       /**
@@ -2506,6 +2508,31 @@ export interface components {
      * @enum {string}
      */
     JobStatus: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+    /**
+     * LastRunOut
+     * @description An evaluation's most recent run, of any version.
+     */
+    LastRunOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Id */
+      id: string;
+      /**
+       * Status
+       * @description A JobStatus: queued, running, succeeded, ...
+       */
+      status: string;
+      /**
+       * Version
+       * @description The version it ran
+       */
+      version: number;
+    };
     /**
      * LayerCreate
      * @description A `layer` dataset: locations keyed by `location_key`, with WKB geometry in
