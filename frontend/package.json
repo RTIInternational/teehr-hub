@@ -49,6 +49,7 @@
     "gen:api": "npx --yes -p typescript@5.9.3 -p openapi-typescript@7.13.0 openapi-typescript ../teehr-cloud-core/control-plane/openapi.json -o src/shared/v1/schema.d.ts --default-non-nullable false && oxfmt src/shared/v1/schema.d.ts && node scripts/spec-schema.mjs ../teehr-cloud-core/control-plane/openapi.json src/shared/v1/spec.schema.json && node scripts/spec-schema.mjs ../teehr-cloud-core/control-plane/openapi.json src/shared/v1/dashboard.schema.json DashboardSpec",
     "check:api": "npm run gen:api && git diff --exit-code -- src/shared/v1/schema.d.ts src/shared/v1/spec.schema.json src/shared/v1/dashboard.schema.json",
     "sync:docs": "node scripts/sync-docs.mjs",
+    "check:docs": "npm run sync:docs && git diff --exit-code -- src/features/docs/content && test -z \"$(git status --porcelain -- src/features/docs/content)\"",
     "test": "vitest run"
   },
   "devDependencies": {
