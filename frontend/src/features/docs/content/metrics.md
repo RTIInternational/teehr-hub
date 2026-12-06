@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr-core/blob/adf5970ae45962fc6a2e04267a9717e1a23680d6/docs/metrics.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr-core/blob/def78b13534386b7f9085da28332411992214609/docs/metrics.md by npm run sync:docs: edit it there. -->
 
 # Metrics
 
@@ -18,7 +18,7 @@ aggregate:
       - {name: nse, transform: log}                    # on log values
 ```
 
-The [spec guide](https://github.com/RTIInternational/teehr-core/blob/adf5970ae45962fc6a2e04267a9717e1a23680d6/docs/spec/README.md#metric-options) has every metric option (`transform`, `as`,
+The [spec guide](https://github.com/RTIInternational/teehr-core/blob/def78b13534386b7f9085da28332411992214609/docs/spec/README.md#metric-options) has every metric option (`transform`, `as`,
 thresholds, normalizers, `of` for later stages); the parameters below are the ones particular
 metrics take.
 
@@ -32,6 +32,26 @@ In the tables:
   only the months whose data changed, and in shards; one that doesn't merge makes every run
   recompute all pairs at once.
 - **Parameters**: **bold** ones are required.
+
+
+## Notation
+
+The formulas use:
+
+| Symbol | Meaning |
+| --- | --- |
+| $o_i$, $p_i$ | The observed (primary) and predicted (secondary) value of pair $i$, of $n$ pairs in the group |
+| $\bar{o}$, $\bar{p}$ | Their means |
+| $\sigma_o$, $\sigma_p$ | Their population standard deviations |
+| $r$ | The Pearson correlation of $o$ and $p$ |
+| $x_i$ | A signature's side: $o_i$ or $p_i$ (`side`) |
+| $\theta$ | An event threshold (`threshold`): a value $\geq \theta$ is an event |
+| $t(i)$ | Pair $i$'s `value_time` |
+| $k$, $d$ | A year (of $Y$, from `year_start_month`) and a day in it (from 1); $q_{k,d}$ that day's mean value, $n_k$ the days with flow |
+| $c$ | A forecast case (one observation, $y_c$, and its $m$ members $x_{c1}, \dots, x_{cm}$), of $N$ |
+| $l_c$, $u_c$ | The lower and upper ends of a case's central interval (`interval`) |
+| $R_c$ | The rank of $y_c$ among the case's members ($0$: below all, $m$: above all) |
+| $\mathbf{1}[\cdot]$ | 1 if true, else 0 |
 
 62 metrics; 57 merge.
 
@@ -77,112 +97,732 @@ known unit.
 Between units with different zero points (`[degF]`, `Cel`, `K`), `ratio` results can't be
 converted: they divide by levels of the variable, so the offset changes them. Neither can
 transformed metrics, nor a `sum` summary of levels. Evaluate in the target unit instead, by
-setting `output.unit` in the spec. [Metric units](https://github.com/RTIInternational/teehr-core/blob/adf5970ae45962fc6a2e04267a9717e1a23680d6/docs/design/metric-units.md) has the details,
+setting `output.unit` in the spec. [Metric units](https://github.com/RTIInternational/teehr-core/blob/def78b13534386b7f9085da28332411992214609/docs/design/metric-units.md) has the details,
 including transforms, options that change a metric's kind, and derived columns.
 
 ## Count
 
-| Metric | Aliases | Definition | Parameters | Unit | Merges |
-| --- | --- | --- | --- | --- | --- |
-| `count` |  | Number of pairs. |  | `invariant` | yes |
+| Metric | Aliases | Unit | Merges |
+| --- | --- | --- | --- |
+| [`count`](#count) |  | `invariant` | yes |
+
+### `count`
+
+$$
+n
+$$
+
+Number of pairs.
+
+Unit: `invariant` · Merges: yes
 
 ## Error
 
-| Metric | Aliases | Definition | Parameters | Unit | Merges |
-| --- | --- | --- | --- | --- | --- |
-| `max_value_delta` |  | max(pred) - max(obs). |  | `difference` | yes |
-| `mean_absolute_error` | `mae` | mean(\|pred - obs\|). |  | `difference` | yes |
-| `mean_error` | `me` | mean(pred - obs). |  | `difference` | yes |
-| `mean_square_error` | `mean_squared_error`, `mse` | mean((pred - obs)^2). |  | `difference2` | yes |
-| `root_mean_square_error` | `rmse` | Root mean square error: sqrt(mean((pred - obs)^2)). |  | `difference` | yes |
+| Metric | Aliases | Unit | Merges |
+| --- | --- | --- | --- |
+| [`max_value_delta`](#max_value_delta) |  | `difference` | yes |
+| [`mean_absolute_error`](#mean_absolute_error) | `mae` | `difference` | yes |
+| [`mean_error`](#mean_error) | `me` | `difference` | yes |
+| [`mean_square_error`](#mean_square_error) | `mean_squared_error`, `mse` | `difference2` | yes |
+| [`root_mean_square_error`](#root_mean_square_error) | `rmse` | `difference` | yes |
+
+### `max_value_delta`
+
+$$
+\max_i p_i - \max_i o_i
+$$
+
+max(pred) - max(obs).
+
+Unit: `difference` · Merges: yes
+
+### `mean_absolute_error`
+
+$$
+\frac{1}{n}\sum_{i=1}^{n} \lvert p_i - o_i \rvert
+$$
+
+mean(|pred - obs|).
+
+Aliases: `mae` · Unit: `difference` · Merges: yes
+
+### `mean_error`
+
+$$
+\frac{1}{n}\sum_{i=1}^{n} (p_i - o_i)
+$$
+
+mean(pred - obs).
+
+Aliases: `me` · Unit: `difference` · Merges: yes
+
+### `mean_square_error`
+
+$$
+\frac{1}{n}\sum_{i=1}^{n} (p_i - o_i)^2
+$$
+
+mean((pred - obs)^2).
+
+Aliases: `mean_squared_error`, `mse` · Unit: `difference2` · Merges: yes
+
+### `root_mean_square_error`
+
+$$
+\sqrt{\frac{1}{n}\sum_{i=1}^{n} (p_i - o_i)^2}
+$$
+
+Root mean square error: sqrt(mean((pred - obs)^2)).
+
+Aliases: `rmse` · Unit: `difference` · Merges: yes
 
 ## Relative error and bias
 
-| Metric | Aliases | Definition | Parameters | Unit | Merges |
-| --- | --- | --- | --- | --- | --- |
-| `mean_absolute_percentage_error` | `mape` | Mean absolute percentage error: 100 * mean(\|pred - obs\| / \|obs\|) over pairs with obs != 0; null if there are none. |  | `ratio` | yes |
-| `mean_absolute_relative_error` |  | sum(\|pred - obs\|) / sum(obs); null if sum(obs) == 0. |  | `ratio` | yes |
-| `mean_absolute_scaled_error` | `mase` | Mean absolute scaled error: mean of \|pred - obs\| / scale, scale being each pair's in-sample naive error (a naive_scale field: its series' mean \|y(t) - y(t - lag)\| over a training period); < 1 beats that naive forecast's typical error. Pairs without a positive scale are left out. | **`scale`** | `invariant` | yes |
-| `multiplicative_bias` | `multbias`, `relative_mean`, `relmean` | mean(pred) / mean(obs); null if mean(obs) == 0. |  | `ratio` | yes |
-| `normalized_mean_absolute_error` | `nmae` | MAE / normalizer: mean(obs) by default; normalize_by range_primary (max - min), a number (e.g. installed capacity) or a column. Null if the normalizer is 0. | `normalize_by` | `ratio` | yes |
-| `normalized_root_mean_square_error` | `nrmse` | RMSE / normalizer (as nmae). | `normalize_by` | `ratio` | yes |
-| `relative_bias` | `relbias` | sum(pred - obs) / sum(obs); null if sum(obs) == 0. |  | `ratio` | yes |
-| `relative_maximum` | `relative_max` | max(pred) / max(obs); null if max(obs) == 0. |  | `ratio` | yes |
-| `relative_median` |  | median(pred) / median(obs); null if median(obs) == 0. Medians come from quantile sketches (within 0.1%), so the metric merges from state. |  | `ratio` | yes |
-| `relative_minimum` | `relative_min` | min(pred) / min(obs); null if min(obs) == 0. |  | `ratio` | yes |
-| `relative_standard_deviation` | `relative_std`, `relstd`, `variability_ratio`, `vr` | std(pred) / std(obs) (population std); null if obs is constant. |  | `invariant` | yes |
-| `symmetric_mean_absolute_percentage_error` | `smape` | Symmetric MAPE: 100 * mean(2\|pred - obs\| / (\|obs\| + \|pred\|)); a pair where both are 0 counts as 0 error. Ranges 0 to 200. |  | `ratio` | yes |
+| Metric | Aliases | Unit | Merges |
+| --- | --- | --- | --- |
+| [`mean_absolute_percentage_error`](#mean_absolute_percentage_error) | `mape` | `ratio` | yes |
+| [`mean_absolute_relative_error`](#mean_absolute_relative_error) |  | `ratio` | yes |
+| [`mean_absolute_scaled_error`](#mean_absolute_scaled_error) | `mase` | `invariant` | yes |
+| [`multiplicative_bias`](#multiplicative_bias) | `multbias`, `relative_mean`, `relmean` | `ratio` | yes |
+| [`normalized_mean_absolute_error`](#normalized_mean_absolute_error) | `nmae` | `ratio` | yes |
+| [`normalized_root_mean_square_error`](#normalized_root_mean_square_error) | `nrmse` | `ratio` | yes |
+| [`relative_bias`](#relative_bias) | `relbias` | `ratio` | yes |
+| [`relative_maximum`](#relative_maximum) | `relative_max` | `ratio` | yes |
+| [`relative_median`](#relative_median) |  | `ratio` | yes |
+| [`relative_minimum`](#relative_minimum) | `relative_min` | `ratio` | yes |
+| [`relative_standard_deviation`](#relative_standard_deviation) | `relative_std`, `relstd`, `variability_ratio`, `vr` | `invariant` | yes |
+| [`symmetric_mean_absolute_percentage_error`](#symmetric_mean_absolute_percentage_error) | `smape` | `ratio` | yes |
+
+### `mean_absolute_percentage_error`
+
+$$
+\frac{100}{n_{o \neq 0}} \sum_{i:\ o_i \neq 0} \frac{\lvert p_i - o_i \rvert}{\lvert o_i \rvert}
+$$
+
+Mean absolute percentage error: 100 * mean(|pred - obs| / |obs|) over pairs with obs != 0; null if there are none.
+
+Aliases: `mape` · Unit: `ratio` · Merges: yes
+
+### `mean_absolute_relative_error`
+
+$$
+\frac{\sum_{i=1}^{n} \lvert p_i - o_i \rvert}{\sum_{i=1}^{n} o_i}
+$$
+
+sum(|pred - obs|) / sum(obs); null if sum(obs) == 0.
+
+Unit: `ratio` · Merges: yes
+
+### `mean_absolute_scaled_error`
+
+$$
+\frac{1}{n_s} \sum_{i:\ s_i > 0} \frac{\lvert p_i - o_i \rvert}{s_i}, \quad s_i = \text{the pair's naive scale}
+$$
+
+Mean absolute scaled error: mean of |pred - obs| / scale, scale being each pair's in-sample naive error (a naive_scale field: its series' mean |y(t) - y(t - lag)| over a training period); < 1 beats that naive forecast's typical error. Pairs without a positive scale are left out.
+
+Aliases: `mase` · Parameters: **`scale`** (required) · Unit: `invariant` · Merges: yes
+
+### `multiplicative_bias`
+
+$$
+\frac{\bar{p}}{\bar{o}}
+$$
+
+mean(pred) / mean(obs); null if mean(obs) == 0.
+
+Aliases: `multbias`, `relative_mean`, `relmean` · Unit: `ratio` · Merges: yes
+
+### `normalized_mean_absolute_error`
+
+$$
+\frac{\mathrm{MAE}}{N_o}, \quad N_o = \bar{o} \text{ (default)}, \max_i o_i - \min_i o_i, \text{ a value, or a column's mean}
+$$
+
+MAE / normalizer: mean(obs) by default; normalize_by range_primary (max - min), a number (e.g. installed capacity) or a column. Null if the normalizer is 0.
+
+Aliases: `nmae` · Parameters: `normalize_by` · Unit: `ratio` · Merges: yes
+
+### `normalized_root_mean_square_error`
+
+$$
+\frac{\mathrm{RMSE}}{N_o}, \quad N_o \text{ as for nmae}
+$$
+
+RMSE / normalizer (as nmae).
+
+Aliases: `nrmse` · Parameters: `normalize_by` · Unit: `ratio` · Merges: yes
+
+### `relative_bias`
+
+$$
+\frac{\sum_{i=1}^{n} (p_i - o_i)}{\sum_{i=1}^{n} o_i}
+$$
+
+sum(pred - obs) / sum(obs); null if sum(obs) == 0.
+
+Aliases: `relbias` · Unit: `ratio` · Merges: yes
+
+### `relative_maximum`
+
+$$
+\frac{\max_i p_i}{\max_i o_i}
+$$
+
+max(pred) / max(obs); null if max(obs) == 0.
+
+Aliases: `relative_max` · Unit: `ratio` · Merges: yes
+
+### `relative_median`
+
+$$
+\frac{\operatorname{median}(p)}{\operatorname{median}(o)}
+$$
+
+median(pred) / median(obs); null if median(obs) == 0. Medians come from quantile sketches (within 0.1%), so the metric merges from state.
+
+Unit: `ratio` · Merges: yes
+
+### `relative_minimum`
+
+$$
+\frac{\min_i p_i}{\min_i o_i}
+$$
+
+min(pred) / min(obs); null if min(obs) == 0.
+
+Aliases: `relative_min` · Unit: `ratio` · Merges: yes
+
+### `relative_standard_deviation`
+
+$$
+\frac{\sigma_p}{\sigma_o}
+$$
+
+std(pred) / std(obs) (population std); null if obs is constant.
+
+Aliases: `relative_std`, `relstd`, `variability_ratio`, `vr` · Unit: `invariant` · Merges: yes
+
+### `symmetric_mean_absolute_percentage_error`
+
+$$
+\frac{100}{n} \sum_{i=1}^{n} \frac{2 \lvert p_i - o_i \rvert}{\lvert o_i \rvert + \lvert p_i \rvert}
+$$
+
+Symmetric MAPE: 100 * mean(2|pred - obs| / (|obs| + |pred|)); a pair where both are 0 counts as 0 error. Ranges 0 to 200.
+
+Aliases: `smape` · Unit: `ratio` · Merges: yes
 
 ## Efficiency
 
-| Metric | Aliases | Definition | Parameters | Unit | Merges |
-| --- | --- | --- | --- | --- | --- |
-| `kling_gupta_efficiency` | `kge` | Kling-Gupta efficiency (Gupta et al. 2009): 1 - sqrt((r-1)^2 + (alpha-1)^2 + (beta-1)^2), alpha = std(pred)/std(obs), beta = mean(pred)/mean(obs); null if obs or pred is constant or mean(obs) == 0. Weights sr, sa, sb (default 1) multiply the three terms. | `sa`, `sb`, `sr` | `ratio` | yes |
-| `kling_gupta_efficiency_mod1` | `kge_2012`, `kge_mod1` | KGE' (Kling et al. 2012): as KGE with alpha replaced by the ratio of coefficients of variation (pred/obs). Weights sr, sa, sb (default 1) multiply the three terms. | `sa`, `sb`, `sr` | `ratio` | yes |
-| `kling_gupta_efficiency_mod2` | `kge_2021`, `kge_mod2` | KGE'' (Tang et al. 2021): 1 - sqrt((r-1)^2 + (alpha-1)^2 + beta^2), alpha = std(pred)/std(obs), beta = (mean(pred) - mean(obs)) / std(obs). Weights sr, sa, sb (default 1) multiply the three terms. | `sa`, `sb`, `sr` | `invariant` | yes |
-| `nash_sutcliffe_efficiency` | `nse` | Nash-Sutcliffe efficiency: 1 - sum((pred - obs)^2) / sum((obs - mean(obs))^2); null if obs is constant (within rounding). |  | `invariant` | yes |
-| `nash_sutcliffe_efficiency_normalized` | `nnse` | Normalized NSE: 1 / (2 - NSE), in (0, 1]; null if obs is constant. |  | `invariant` | yes |
+| Metric | Aliases | Unit | Merges |
+| --- | --- | --- | --- |
+| [`kling_gupta_efficiency`](#kling_gupta_efficiency) | `kge` | `ratio` | yes |
+| [`kling_gupta_efficiency_mod1`](#kling_gupta_efficiency_mod1) | `kge_2012`, `kge_mod1` | `ratio` | yes |
+| [`kling_gupta_efficiency_mod2`](#kling_gupta_efficiency_mod2) | `kge_2021`, `kge_mod2` | `invariant` | yes |
+| [`nash_sutcliffe_efficiency`](#nash_sutcliffe_efficiency) | `nse` | `invariant` | yes |
+| [`nash_sutcliffe_efficiency_normalized`](#nash_sutcliffe_efficiency_normalized) | `nnse` | `invariant` | yes |
+
+### `kling_gupta_efficiency`
+
+$$
+1 - \sqrt{s_r (r - 1)^2 + s_a (\alpha - 1)^2 + s_b (\beta - 1)^2}, \quad \alpha = \frac{\sigma_p}{\sigma_o}, \quad \beta = \frac{\bar{p}}{\bar{o}}
+$$
+
+Kling-Gupta efficiency (Gupta et al. 2009): 1 - sqrt((r-1)^2 + (alpha-1)^2 + (beta-1)^2), alpha = std(pred)/std(obs), beta = mean(pred)/mean(obs); null if obs or pred is constant or mean(obs) == 0. Weights sr, sa, sb (default 1) multiply the three terms.
+
+Aliases: `kge` · Parameters: `sa`, `sb`, `sr` · Unit: `ratio` · Merges: yes
+
+### `kling_gupta_efficiency_mod1`
+
+$$
+1 - \sqrt{s_r (r - 1)^2 + s_a (\gamma - 1)^2 + s_b (\beta - 1)^2}, \quad \gamma = \frac{\sigma_p / \bar{p}}{\sigma_o / \bar{o}}, \quad \beta = \frac{\bar{p}}{\bar{o}}
+$$
+
+KGE' (Kling et al. 2012): as KGE with alpha replaced by the ratio of coefficients of variation (pred/obs). Weights sr, sa, sb (default 1) multiply the three terms.
+
+Aliases: `kge_2012`, `kge_mod1` · Parameters: `sa`, `sb`, `sr` · Unit: `ratio` · Merges: yes
+
+### `kling_gupta_efficiency_mod2`
+
+$$
+1 - \sqrt{s_r (r - 1)^2 + s_a (\alpha - 1)^2 + s_b \beta^2}, \quad \alpha = \frac{\sigma_p}{\sigma_o}, \quad \beta = \frac{\bar{p} - \bar{o}}{\sigma_o}
+$$
+
+KGE'' (Tang et al. 2021): 1 - sqrt((r-1)^2 + (alpha-1)^2 + beta^2), alpha = std(pred)/std(obs), beta = (mean(pred) - mean(obs)) / std(obs). Weights sr, sa, sb (default 1) multiply the three terms.
+
+Aliases: `kge_2021`, `kge_mod2` · Parameters: `sa`, `sb`, `sr` · Unit: `invariant` · Merges: yes
+
+### `nash_sutcliffe_efficiency`
+
+$$
+1 - \frac{\sum_{i=1}^{n} (p_i - o_i)^2}{\sum_{i=1}^{n} (o_i - \bar{o})^2}
+$$
+
+Nash-Sutcliffe efficiency: 1 - sum((pred - obs)^2) / sum((obs - mean(obs))^2); null if obs is constant (within rounding).
+
+Aliases: `nse` · Unit: `invariant` · Merges: yes
+
+### `nash_sutcliffe_efficiency_normalized`
+
+$$
+\frac{1}{2 - \mathrm{NSE}}
+$$
+
+Normalized NSE: 1 / (2 - NSE), in (0, 1]; null if obs is constant.
+
+Aliases: `nnse` · Unit: `invariant` · Merges: yes
 
 ## Correlation
 
-| Metric | Aliases | Definition | Parameters | Unit | Merges |
-| --- | --- | --- | --- | --- | --- |
-| `coefficient_of_variation_ratio` |  | Ratio of coefficients of variation: (std(pred)/mean(pred)) / (std(obs)/mean(obs)); null if obs is constant or a mean is 0. |  | `ratio` | yes |
-| `pearson_correlation` | `pearson_r` | Pearson correlation; null if obs or pred is constant. |  | `invariant` | yes |
-| `r_squared` |  | Coefficient of determination as the squared Pearson correlation. |  | `invariant` | yes |
-| `root_mean_standard_deviation_ratio` | `rsr` | RMSE-observations standard deviation ratio: RMSE / std(obs); null if obs is constant. |  | `invariant` | yes |
-| `spearman_correlation` | `spearman_r` | Spearman rank correlation (ties get average ranks); null if obs or pred is constant. |  | `invariant` | **no** |
+| Metric | Aliases | Unit | Merges |
+| --- | --- | --- | --- |
+| [`coefficient_of_variation_ratio`](#coefficient_of_variation_ratio) |  | `ratio` | yes |
+| [`pearson_correlation`](#pearson_correlation) | `pearson_r` | `invariant` | yes |
+| [`r_squared`](#r_squared) |  | `invariant` | yes |
+| [`root_mean_standard_deviation_ratio`](#root_mean_standard_deviation_ratio) | `rsr` | `invariant` | yes |
+| [`spearman_correlation`](#spearman_correlation) | `spearman_r` | `invariant` | **no** |
+
+### `coefficient_of_variation_ratio`
+
+$$
+\frac{\sigma_p / \bar{p}}{\sigma_o / \bar{o}}
+$$
+
+Ratio of coefficients of variation: (std(pred)/mean(pred)) / (std(obs)/mean(obs)); null if obs is constant or a mean is 0.
+
+Unit: `ratio` · Merges: yes
+
+### `pearson_correlation`
+
+$$
+r = \frac{\sum_i (o_i - \bar{o})(p_i - \bar{p})}{\sqrt{\sum_i (o_i - \bar{o})^2 \sum_i (p_i - \bar{p})^2}}
+$$
+
+Pearson correlation; null if obs or pred is constant.
+
+Aliases: `pearson_r` · Unit: `invariant` · Merges: yes
+
+### `r_squared`
+
+$$
+r^2
+$$
+
+Coefficient of determination as the squared Pearson correlation.
+
+Unit: `invariant` · Merges: yes
+
+### `root_mean_standard_deviation_ratio`
+
+$$
+\frac{\mathrm{RMSE}}{\sigma_o}
+$$
+
+RMSE-observations standard deviation ratio: RMSE / std(obs); null if obs is constant.
+
+Aliases: `rsr` · Unit: `invariant` · Merges: yes
+
+### `spearman_correlation`
+
+$$
+r_s = r\big(\operatorname{rank}(o), \operatorname{rank}(p)\big)
+$$
+
+Spearman rank correlation (ties get average ranks); null if obs or pred is constant.
+
+Aliases: `spearman_r` · Unit: `invariant` · Merges: **no**
 
 ## Contingency (events above a threshold)
 
-| Metric | Aliases | Definition | Parameters | Unit | Merges |
-| --- | --- | --- | --- | --- | --- |
-| `correct_negatives` |  | Pairs where neither is an event. An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
-| `critical_success_index` | `csi` | Critical success index (threat score): hits / (hits + misses + false_alarms). An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
-| `false_alarm_ratio` | `far` | False alarm ratio: false_alarms / (hits + false_alarms); null without predicted events. An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
-| `false_alarms` |  | Pairs where pred is an event and obs isn't. An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
-| `frequency_bias_index` | `frequency_bias` | Frequency bias: (hits + false_alarms) / (hits + misses); 1 = as many predicted as observed events. An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
-| `hits` |  | Pairs where obs and pred are events. An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
-| `misses` |  | Pairs where obs is an event and pred isn't. An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
-| `probability_of_detection` | `pod` | Probability of detection: hits / (hits + misses); null without observed events. An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
-| `probability_of_false_detection` | `pofd` | Probability of false detection: false_alarms / (false_alarms + correct_negatives). An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
-| `proportion_correct` | `accuracy` | Proportion correct (accuracy): (hits + correct_negatives) / count. An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
-| `success_ratio` |  | Success ratio: hits / (hits + false_alarms) = 1 - FAR. An event is a value >= threshold. | **`threshold`** | `invariant` | yes |
+| Metric | Aliases | Unit | Merges |
+| --- | --- | --- | --- |
+| [`correct_negatives`](#correct_negatives) |  | `invariant` | yes |
+| [`critical_success_index`](#critical_success_index) | `csi` | `invariant` | yes |
+| [`false_alarm_ratio`](#false_alarm_ratio) | `far` | `invariant` | yes |
+| [`false_alarms`](#false_alarms) |  | `invariant` | yes |
+| [`frequency_bias_index`](#frequency_bias_index) | `frequency_bias` | `invariant` | yes |
+| [`hits`](#hits) |  | `invariant` | yes |
+| [`misses`](#misses) |  | `invariant` | yes |
+| [`probability_of_detection`](#probability_of_detection) | `pod` | `invariant` | yes |
+| [`probability_of_false_detection`](#probability_of_false_detection) | `pofd` | `invariant` | yes |
+| [`proportion_correct`](#proportion_correct) | `accuracy` | `invariant` | yes |
+| [`success_ratio`](#success_ratio) |  | `invariant` | yes |
+
+### `correct_negatives`
+
+$$
+C = \sum_{i=1}^{n} \mathbf{1}[o_i < \theta \land p_i < \theta]
+$$
+
+Pairs where neither is an event. An event is a value >= threshold.
+
+Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `critical_success_index`
+
+$$
+\frac{H}{H + M + F}
+$$
+
+Critical success index (threat score): hits / (hits + misses + false_alarms). An event is a value >= threshold.
+
+Aliases: `csi` · Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `false_alarm_ratio`
+
+$$
+\frac{F}{H + F}
+$$
+
+False alarm ratio: false_alarms / (hits + false_alarms); null without predicted events. An event is a value >= threshold.
+
+Aliases: `far` · Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `false_alarms`
+
+$$
+F = \sum_{i=1}^{n} \mathbf{1}[o_i < \theta \land p_i \geq \theta]
+$$
+
+Pairs where pred is an event and obs isn't. An event is a value >= threshold.
+
+Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `frequency_bias_index`
+
+$$
+\frac{H + F}{H + M}
+$$
+
+Frequency bias: (hits + false_alarms) / (hits + misses); 1 = as many predicted as observed events. An event is a value >= threshold.
+
+Aliases: `frequency_bias` · Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `hits`
+
+$$
+H = \sum_{i=1}^{n} \mathbf{1}[o_i \geq \theta \land p_i \geq \theta]
+$$
+
+Pairs where obs and pred are events. An event is a value >= threshold.
+
+Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `misses`
+
+$$
+M = \sum_{i=1}^{n} \mathbf{1}[o_i \geq \theta \land p_i < \theta]
+$$
+
+Pairs where obs is an event and pred isn't. An event is a value >= threshold.
+
+Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `probability_of_detection`
+
+$$
+\frac{H}{H + M}
+$$
+
+Probability of detection: hits / (hits + misses); null without observed events. An event is a value >= threshold.
+
+Aliases: `pod` · Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `probability_of_false_detection`
+
+$$
+\frac{F}{F + C}
+$$
+
+Probability of false detection: false_alarms / (false_alarms + correct_negatives). An event is a value >= threshold.
+
+Aliases: `pofd` · Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `proportion_correct`
+
+$$
+\frac{H + C}{H + M + F + C}
+$$
+
+Proportion correct (accuracy): (hits + correct_negatives) / count. An event is a value >= threshold.
+
+Aliases: `accuracy` · Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `success_ratio`
+
+$$
+\frac{H}{H + F}
+$$
+
+Success ratio: hits / (hits + false_alarms) = 1 - FAR. An event is a value >= threshold.
+
+Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
 
 ## Hydrologic signatures
 
-| Metric | Aliases | Definition | Parameters | Unit | Merges |
-| --- | --- | --- | --- | --- | --- |
-| `average` | `mean_value` | Mean. Of obs or pred (side, default obs); column <name>_<side>. | `side` | `value` | yes |
-| `center_of_timing` |  | Center of timing: the flow-weighted mean day of the year (day 1 = the first day of year_start_month, default 10), from daily means, averaged over the years; a year with fewer than 1 - missing_day_threshold (default 0.1) of its days, and days without flow, are left out. Needs the pairs. Of obs or pred (side, default obs); column <name>_<side>. Reads `value_time`. | `missing_day_threshold`, `side`, `year_start_month` | `ratio` | **no** |
-| `flow_duration_curve_slope` | `fdc_slope` | Flow duration curve slope: (ln Q(e1) - ln Q(e2)) / (e2 - e1), Q(e) = value exceeded a fraction e of the time, exceedance [e1, e2] default [0.33, 0.66]; null if either value <= 0. With log false, the linear slope (Q(e1) - Q(e2)) / (e2 - e1). Quantiles come from quantile sketches (within 0.1%), so the metric merges from state. Of obs or pred (side, default obs); column <name>_<side>. | `exceedance`, `log`, `side` | `ratio` | yes |
-| `max_value_time` |  | Time of the maximum (earliest if repeated). Of obs or pred (side, default obs); column <name>_<side>. Reads `value_time`. | `side` | `time` | yes |
-| `maximum` | `max_value` | Maximum. Of obs or pred (side, default obs); column <name>_<side>. | `side` | `value` | yes |
-| `minimum` | `min_value` | Minimum. Of obs or pred (side, default obs); column <name>_<side>. | `side` | `value` | yes |
-| `standard_deviation_of_timing` |  | Standard deviation of timing: the flow-weighted spread of the days around the center of timing, sqrt(sum q (d - CT)^2 / (sum q (n - 1) / n)) over the n days with flow, per year, averaged over the years (as center_of_timing). Of obs or pred (side, default obs); column <name>_<side>. Reads `value_time`. | `missing_day_threshold`, `side`, `year_start_month` | `ratio` | **no** |
-| `sum` | `sum_value` | Sum. Of obs or pred (side, default obs); column <name>_<side>. | `side` | `sum` | yes |
-| `variance` |  | Population variance. Of obs or pred (side, default obs); column <name>_<side>. | `side` | `difference2` | yes |
+| Metric | Aliases | Unit | Merges |
+| --- | --- | --- | --- |
+| [`average`](#average) | `mean_value` | `value` | yes |
+| [`center_of_timing`](#center_of_timing) |  | `ratio` | **no** |
+| [`flow_duration_curve_slope`](#flow_duration_curve_slope) | `fdc_slope` | `ratio` | yes |
+| [`max_value_time`](#max_value_time) |  | `time` | yes |
+| [`maximum`](#maximum) | `max_value` | `value` | yes |
+| [`minimum`](#minimum) | `min_value` | `value` | yes |
+| [`standard_deviation_of_timing`](#standard_deviation_of_timing) |  | `ratio` | **no** |
+| [`sum`](#sum) | `sum_value` | `sum` | yes |
+| [`variance`](#variance) |  | `difference2` | yes |
+
+### `average`
+
+$$
+\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i
+$$
+
+Mean. Of obs or pred (side, default obs); column <name>_<side>.
+
+Aliases: `mean_value` · Parameters: `side` · Unit: `value` · Merges: yes
+
+### `center_of_timing`
+
+$$
+\frac{1}{Y} \sum_{k=1}^{Y} \mathrm{CT}_k, \quad \mathrm{CT}_k = \frac{\sum_d d \cdot q_{k,d}}{\sum_d q_{k,d}}
+$$
+
+Center of timing: the flow-weighted mean day of the year (day 1 = the first day of year_start_month, default 10), from daily means, averaged over the years; a year with fewer than 1 - missing_day_threshold (default 0.1) of its days, and days without flow, are left out. Needs the pairs. Of obs or pred (side, default obs); column <name>_<side>. Reads `value_time`.
+
+Parameters: `missing_day_threshold`, `side`, `year_start_month` · Unit: `ratio` · Merges: **no**
+
+### `flow_duration_curve_slope`
+
+$$
+\frac{\ln Q(e_1) - \ln Q(e_2)}{e_2 - e_1}
+$$
+
+Flow duration curve slope: (ln Q(e1) - ln Q(e2)) / (e2 - e1), Q(e) = value exceeded a fraction e of the time, exceedance [e1, e2] default [0.33, 0.66]; null if either value <= 0. With log false, the linear slope (Q(e1) - Q(e2)) / (e2 - e1). Quantiles come from quantile sketches (within 0.1%), so the metric merges from state. Of obs or pred (side, default obs); column <name>_<side>.
+
+Aliases: `fdc_slope` · Parameters: `exceedance`, `log`, `side` · Unit: `ratio` · Merges: yes
+
+### `max_value_time`
+
+$$
+t\big(\arg\max_i x_i\big)
+$$
+
+Time of the maximum (earliest if repeated). Of obs or pred (side, default obs); column <name>_<side>. Reads `value_time`.
+
+Parameters: `side` · Unit: `time` · Merges: yes
+
+### `maximum`
+
+$$
+\max_i x_i
+$$
+
+Maximum. Of obs or pred (side, default obs); column <name>_<side>.
+
+Aliases: `max_value` · Parameters: `side` · Unit: `value` · Merges: yes
+
+### `minimum`
+
+$$
+\min_i x_i
+$$
+
+Minimum. Of obs or pred (side, default obs); column <name>_<side>.
+
+Aliases: `min_value` · Parameters: `side` · Unit: `value` · Merges: yes
+
+### `standard_deviation_of_timing`
+
+$$
+\frac{1}{Y} \sum_{k=1}^{Y} \sqrt{\frac{\sum_d q_{k,d} (d - \mathrm{CT}_k)^2}{\frac{n_k - 1}{n_k} \sum_d q_{k,d}}}
+$$
+
+Standard deviation of timing: the flow-weighted spread of the days around the center of timing, sqrt(sum q (d - CT)^2 / (sum q (n - 1) / n)) over the n days with flow, per year, averaged over the years (as center_of_timing). Of obs or pred (side, default obs); column <name>_<side>. Reads `value_time`.
+
+Parameters: `missing_day_threshold`, `side`, `year_start_month` · Unit: `ratio` · Merges: **no**
+
+### `sum`
+
+$$
+\sum_{i=1}^{n} x_i
+$$
+
+Sum. Of obs or pred (side, default obs); column <name>_<side>.
+
+Aliases: `sum_value` · Parameters: `side` · Unit: `sum` · Merges: yes
+
+### `variance`
+
+$$
+\frac{1}{n}\sum_{i=1}^{n} (x_i - \bar{x})^2
+$$
+
+Population variance. Of obs or pred (side, default obs); column <name>_<side>.
+
+Parameters: `side` · Unit: `difference2` · Merges: yes
 
 ## Timing
 
-| Metric | Aliases | Definition | Parameters | Unit | Merges |
-| --- | --- | --- | --- | --- | --- |
-| `annual_peak_flow_bias` | `annual_peak_relative_bias` | sum over years of (annual max(pred) - annual max(obs)) / sum of annual max(obs). Years start in year_start_month (default 1, calendar years; 10 for water years). Reads `value_time`. | `year_start_month` | `ratio` | **no** |
-| `max_value_time_delta` |  | Seconds from the time of max(obs) to the time of max(pred) (earliest time of each maximum); positive means the predicted peak is later. Reads `value_time`. |  | `time` | yes |
+| Metric | Aliases | Unit | Merges |
+| --- | --- | --- | --- |
+| [`annual_peak_flow_bias`](#annual_peak_flow_bias) | `annual_peak_relative_bias` | `ratio` | **no** |
+| [`max_value_time_delta`](#max_value_time_delta) |  | `time` | yes |
+
+### `annual_peak_flow_bias`
+
+$$
+\frac{\sum_k \big(\max_{i \in k} p_i - \max_{i \in k} o_i\big)}{\sum_k \max_{i \in k} o_i}
+$$
+
+sum over years of (annual max(pred) - annual max(obs)) / sum of annual max(obs). Years start in year_start_month (default 1, calendar years; 10 for water years). Reads `value_time`.
+
+Aliases: `annual_peak_relative_bias` · Parameters: `year_start_month` · Unit: `ratio` · Merges: **no**
+
+### `max_value_time_delta`
+
+$$
+t\big(\arg\max_i p_i\big) - t\big(\arg\max_i o_i\big)
+$$
+
+Seconds from the time of max(obs) to the time of max(pred) (earliest time of each maximum); positive means the predicted peak is later. Reads `value_time`.
+
+Unit: `time` · Merges: yes
 
 ## Probabilistic (ensembles and quantiles)
 
-| Metric | Aliases | Definition | Parameters | Unit | Merges |
-| --- | --- | --- | --- | --- | --- |
-| `ensemble_mean_root_mean_square_error` | `ensemble_mean_rmse` | RMSE of the ensemble mean: sqrt(mean over cases of (mean of members - obs)^2). |  | `difference` | yes |
-| `ensemble_spread` |  | Ensemble spread: sqrt(mean over cases of the members' variance), m - 1 denominator; cases with one member are left out. |  | `difference` | yes |
-| `interval_coverage` |  | Fraction of cases whose observation falls within the central interval (interval [lo, hi] quantile levels, default [0.05, 0.95]). Reads `quantile`. | `interval` | `invariant` | yes |
-| `mean_brier_score` | `brier_score` | Brier score of the event value >= threshold: mean over cases of (p - o)^2, p = fraction of members predicting the event, o = 1 if observed. | **`threshold`** | `invariant` | yes |
-| `mean_crps_ensemble` | `crps` | Continuous ranked probability score of ensemble forecasts, averaged over forecast cases: mean\|x - y\| - sum\|x_i - x_j\| / (2 m^2) over a case's m members (estimator: standard, or fair with 2 m (m - 1)). Equals MAE for one member. | `estimator` | `difference` | yes |
-| `mean_interval_score` | `winkler_score` | Interval (Winkler) score: width + (2/alpha)(lo - y) if y < lo, + (2/alpha)(y - hi) if y > hi, alpha = 1 - (hi - lo); mean over cases. Reads `quantile`. | `interval` | `difference` | yes |
-| `mean_interval_width` | `interval_width` | Mean width of the central interval (hi - lo quantile values). Reads `quantile`. | `interval` | `difference` | yes |
-| `mean_pinball_loss` | `pinball_loss` | Mean pinball (quantile) loss over quantile forecasts: q(y - x) if y >= x, else (1 - q)(x - y), q = the pair's quantile level. Reads `quantile`. |  | `difference` | yes |
-| `rank_frequency` |  | Share of cases whose observation has rank `rank` among the members (0: below all, m: above all; ties count half, rounded down). One per rank gives the rank histogram. | **`rank`** | `invariant` | yes |
-| `rank_histogram_reliability` |  | Reliability index of the rank histogram: sum over ranks of \|frequency - 1 / (m + 1)\| (Delle Monache et al. 2006); 0 is flat. Null when a group's cases have different ensemble sizes. |  | `invariant` | **no** |
-| `rank_outlier_fraction` |  | Share of cases whose observation is outside the ensemble's range (rank 0 or m); 2 / (m + 1) for a reliable ensemble. |  | `invariant` | yes |
-| `spread_skill_ratio` |  | Spread-skill ratio: sqrt(mean over cases of (m + 1) / m x member variance) / RMSE of the ensemble mean (Fortin et al. 2014); about 1 for a reliable ensemble, below 1 under-dispersed. |  | `invariant` | yes |
+| Metric | Aliases | Unit | Merges |
+| --- | --- | --- | --- |
+| [`ensemble_mean_root_mean_square_error`](#ensemble_mean_root_mean_square_error) | `ensemble_mean_rmse` | `difference` | yes |
+| [`ensemble_spread`](#ensemble_spread) |  | `difference` | yes |
+| [`interval_coverage`](#interval_coverage) |  | `invariant` | yes |
+| [`mean_brier_score`](#mean_brier_score) | `brier_score` | `invariant` | yes |
+| [`mean_crps_ensemble`](#mean_crps_ensemble) | `crps` | `difference` | yes |
+| [`mean_interval_score`](#mean_interval_score) | `winkler_score` | `difference` | yes |
+| [`mean_interval_width`](#mean_interval_width) | `interval_width` | `difference` | yes |
+| [`mean_pinball_loss`](#mean_pinball_loss) | `pinball_loss` | `difference` | yes |
+| [`rank_frequency`](#rank_frequency) |  | `invariant` | yes |
+| [`rank_histogram_reliability`](#rank_histogram_reliability) |  | `invariant` | **no** |
+| [`rank_outlier_fraction`](#rank_outlier_fraction) |  | `invariant` | yes |
+| [`spread_skill_ratio`](#spread_skill_ratio) |  | `invariant` | yes |
+
+### `ensemble_mean_root_mean_square_error`
+
+$$
+\sqrt{\frac{1}{N}\sum_{c=1}^{N} (\bar{x}_c - y_c)^2}
+$$
+
+RMSE of the ensemble mean: sqrt(mean over cases of (mean of members - obs)^2).
+
+Aliases: `ensemble_mean_rmse` · Unit: `difference` · Merges: yes
+
+### `ensemble_spread`
+
+$$
+\sqrt{\frac{1}{N}\sum_{c=1}^{N} s_c^2}, \quad s_c^2 = \frac{1}{m - 1} \sum_j (x_{cj} - \bar{x}_c)^2
+$$
+
+Ensemble spread: sqrt(mean over cases of the members' variance), m - 1 denominator; cases with one member are left out.
+
+Unit: `difference` · Merges: yes
+
+### `interval_coverage`
+
+$$
+\frac{1}{N}\sum_{c=1}^{N} \mathbf{1}[l_c \leq y_c \leq u_c]
+$$
+
+Fraction of cases whose observation falls within the central interval (interval [lo, hi] quantile levels, default [0.05, 0.95]). Reads `quantile`.
+
+Parameters: `interval` · Unit: `invariant` · Merges: yes
+
+### `mean_brier_score`
+
+$$
+\frac{1}{N}\sum_{c=1}^{N} (f_c - e_c)^2, \quad f_c = \frac{1}{m} \sum_{j=1}^{m} \mathbf{1}[x_{cj} \geq \theta], \quad e_c = \mathbf{1}[y_c \geq \theta]
+$$
+
+Brier score of the event value >= threshold: mean over cases of (p - o)^2, p = fraction of members predicting the event, o = 1 if observed.
+
+Aliases: `brier_score` · Parameters: **`threshold`** (required) · Unit: `invariant` · Merges: yes
+
+### `mean_crps_ensemble`
+
+$$
+\frac{1}{N}\sum_{c=1}^{N} \left[ \frac{1}{m} \sum_{j} \lvert x_{cj} - y_c \rvert - \frac{1}{2 m^2} \sum_{j,k} \lvert x_{cj} - x_{ck} \rvert \right]
+$$
+
+Continuous ranked probability score of ensemble forecasts, averaged over forecast cases: mean|x - y| - sum|x_i - x_j| / (2 m^2) over a case's m members (estimator: standard, or fair with 2 m (m - 1)). Equals MAE for one member.
+
+Aliases: `crps` · Parameters: `estimator` · Unit: `difference` · Merges: yes
+
+### `mean_interval_score`
+
+$$
+\frac{1}{N}\sum_{c=1}^{N} \left[ (u_c - l_c) + \frac{2}{\alpha} (l_c - y_c)_+ + \frac{2}{\alpha} (y_c - u_c)_+ \right], \quad \alpha = 1 - (q_{hi} - q_{lo})
+$$
+
+Interval (Winkler) score: width + (2/alpha)(lo - y) if y < lo, + (2/alpha)(y - hi) if y > hi, alpha = 1 - (hi - lo); mean over cases. Reads `quantile`.
+
+Aliases: `winkler_score` · Parameters: `interval` · Unit: `difference` · Merges: yes
+
+### `mean_interval_width`
+
+$$
+\frac{1}{N}\sum_{c=1}^{N} (u_c - l_c)
+$$
+
+Mean width of the central interval (hi - lo quantile values). Reads `quantile`.
+
+Aliases: `interval_width` · Parameters: `interval` · Unit: `difference` · Merges: yes
+
+### `mean_pinball_loss`
+
+$$
+\frac{1}{n}\sum_{i=1}^{n} \max\big(q_i (o_i - p_i),\ (q_i - 1)(o_i - p_i)\big)
+$$
+
+Mean pinball (quantile) loss over quantile forecasts: q(y - x) if y >= x, else (1 - q)(x - y), q = the pair's quantile level. Reads `quantile`.
+
+Aliases: `pinball_loss` · Unit: `difference` · Merges: yes
+
+### `rank_frequency`
+
+$$
+\frac{1}{N}\sum_{c=1}^{N} \mathbf{1}[R_c = \mathrm{rank}]
+$$
+
+Share of cases whose observation has rank `rank` among the members (0: below all, m: above all; ties count half, rounded down). One per rank gives the rank histogram.
+
+Parameters: **`rank`** (required) · Unit: `invariant` · Merges: yes
+
+### `rank_histogram_reliability`
+
+$$
+\sum_{k=0}^{m} \left\lvert f_k - \frac{1}{m + 1} \right\rvert
+$$
+
+Reliability index of the rank histogram: sum over ranks of |frequency - 1 / (m + 1)| (Delle Monache et al. 2006); 0 is flat. Null when a group's cases have different ensemble sizes.
+
+Unit: `invariant` · Merges: **no**
+
+### `rank_outlier_fraction`
+
+$$
+\frac{1}{N}\sum_{c=1}^{N} \mathbf{1}[R_c = 0 \lor R_c = m]
+$$
+
+Share of cases whose observation is outside the ensemble's range (rank 0 or m); 2 / (m + 1) for a reliable ensemble.
+
+Unit: `invariant` · Merges: yes
+
+### `spread_skill_ratio`
+
+$$
+\frac{\sqrt{\frac{1}{N}\sum_{c=1}^{N} \frac{m + 1}{m} s_c^2}}{\sqrt{\frac{1}{N}\sum_{c=1}^{N} (\bar{x}_c - y_c)^2}}
+$$
+
+Spread-skill ratio: sqrt(mean over cases of (m + 1) / m x member variance) / RMSE of the ensemble mean (Fortin et al. 2014); about 1 for a reliable ensemble, below 1 under-dispersed.
+
+Unit: `invariant` · Merges: yes

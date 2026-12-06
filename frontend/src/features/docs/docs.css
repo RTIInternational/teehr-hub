@@ -97,3 +97,10 @@
     max-height: none;
   }
 }
+
+/* Display math: scroll a wide formula rather than the page. */
+.docs-content .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}

@@ -2713,6 +2713,11 @@ export interface components {
       /** Family */
       family: string;
       /**
+       * Formula
+       * @description Its definition as LaTeX math (symbols as in teehr-core's docs/metrics.md); null if it has none
+       */
+      formula?: string | null;
+      /**
        * Merges
        * @description Whether it can be computed from merged state, so runs can be incremental
        */
