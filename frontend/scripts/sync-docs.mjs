@@ -1,8 +1,8 @@
 // Copy docs written next to the code they describe into the in-app docs
 // (src/features/docs/content/), each from a pinned commit:
 //
-// - teehr's user guide (the CLI and Python), from TEEHR_REF below: edit it in teehr,
-//   then move TEEHR_REF and run `npm run sync:docs`.
+// - teehr's user guide (the web app, the CLI, Python, agents), from TEEHR_REF below:
+//   edit it in teehr, then move TEEHR_REF and run `npm run sync:docs`.
 // - teehr-core's metrics reference, from the commit the control plane pins (its
 //   pyproject.toml, in the teehr-cloud-core submodule), so it describes the deployed
 //   engine. Bumping the submodule and rerunning `npm run sync:docs` keeps them together.
@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // teehr's v1 branch (TEEHR 1.0: the SDK and CLI for TEEHR Cloud).
-const TEEHR_REF = 'e27c15d7d8120527d1b29b0dbb1528c3db9824a9';
+const TEEHR_REF = 'e4c6bdd537c41e818e8105b4f58ae432135c2f15';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const content = path.join(here, '..', 'src', 'features', 'docs', 'content');
@@ -49,6 +49,13 @@ async function sources() {
     file: `docs/guide/${p}.md`,
     page: `cli/${p}`,
   }));
+  // The web app's guide: the docs' own pages.
+  const web = ['overview', 'projects', 'uploads', 'evaluations', 'dashboards'].map((p) => ({
+    repo: 'RTIInternational/teehr',
+    ref: TEEHR_REF,
+    file: `docs/guide/web/${p}.md`,
+    page: p,
+  }));
   // How to connect an AI assistant (teehr mcp): the docs' MCP page.
   const agents = {
     repo: 'RTIInternational/teehr',
@@ -57,7 +64,7 @@ async function sources() {
     page: 'mcp',
   };
   const core = { repo: 'RTIInternational/teehr-core', ref: await coreRef() };
-  return [...guide, agents, { ...core, file: 'docs/metrics.md', page: 'metrics' }];
+  return [...web, ...guide, agents, { ...core, file: 'docs/metrics.md', page: 'metrics' }];
 }
 
 /**

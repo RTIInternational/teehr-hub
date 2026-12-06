@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr/blob/e27c15d7d8120527d1b29b0dbb1528c3db9824a9/docs/guide/reading.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/e4c6bdd537c41e818e8105b4f58ae432135c2f15/docs/guide/reading.md by npm run sync:docs: edit it there. -->
 
 # Reading data and results
 

@@ -1,3 +1,5 @@
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/e4c6bdd537c41e818e8105b4f58ae432135c2f15/docs/guide/web/dashboards.md by npm run sync:docs: edit it there. -->
+
 # Dashboards
 
 A dashboard is a page of panels (maps, charts, tables, numbers and notes) over the results of
