@@ -1,3 +1,5 @@
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/e4c6bdd537c41e818e8105b4f58ae432135c2f15/docs/guide/web/evaluations.md by npm run sync:docs: edit it there. -->
+
 # Evaluations and runs
 
 An evaluation is a saved spec: what to compare, how to pair it and what to compute. A run

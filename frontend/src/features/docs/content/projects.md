@@ -1,3 +1,5 @@
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/e4c6bdd537c41e818e8105b4f58ae432135c2f15/docs/guide/web/projects.md by npm run sync:docs: edit it there. -->
+
 # Projects and members
 
 A project is a shared workspace: its own datasets, evaluations, runs and dashboards, and the

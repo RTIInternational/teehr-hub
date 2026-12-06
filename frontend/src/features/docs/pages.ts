@@ -1,7 +1,7 @@
 /**
  * The docs' pages, in the order the sidebar lists them. Each is a Markdown file under
- * content/: written here (the web app's guide), or copied from the repo that owns it by
- * `npm run sync:docs` (cli/* and mcp: teehr's guide; metrics: teehr-core's reference).
+ * content/, copied from the repo that owns it by `npm run sync:docs` (teehr's guide:
+ * the web app's pages, cli/* and mcp; metrics: teehr-core's reference). Edit them there.
  */
 
 export interface DocPage {
