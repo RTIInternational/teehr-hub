@@ -7,12 +7,12 @@ import { useEffect, useRef, useState } from 'react';
 
 import { CONFIG, type Figure, type Theme } from '../model/figures';
 
-type PlotlyApi = typeof import('plotly.js-dist-min');
+type PlotlyApi = typeof import('plotly.js-strict-dist-min');
 let loading: Promise<PlotlyApi> | null = null;
 
 /** Plotly, loaded once (a separate chunk, fetched by the first page with a chart). */
 export function loadPlotly(): Promise<PlotlyApi> {
-  loading ??= import('plotly.js-dist-min').then((m) => (m.default ?? m) as PlotlyApi);
+  loading ??= import('plotly.js-strict-dist-min').then((m) => (m.default ?? m) as PlotlyApi);
   return loading;
 }
 
