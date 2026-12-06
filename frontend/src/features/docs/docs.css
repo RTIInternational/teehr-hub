@@ -1,0 +1,99 @@
+.docs-sidebar {
+  position: sticky;
+  top: 72px;
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
+  font-size: 0.9rem;
+}
+
+.docs-section-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+  margin-bottom: 0.25rem;
+}
+
+.docs-link {
+  display: block;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.25rem;
+  color: var(--bs-body-color);
+  text-decoration: none;
+}
+
+.docs-link:hover {
+  background: var(--bs-tertiary-bg);
+}
+
+.docs-link.active {
+  background: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+  font-weight: 600;
+}
+
+.docs-content {
+  max-width: 860px;
+  line-height: 1.6;
+}
+
+.docs-content h1 {
+  font-size: 1.75rem;
+  margin-bottom: 1rem;
+}
+
+.docs-content h2 {
+  font-size: 1.35rem;
+  margin-top: 2rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.docs-content h3 {
+  font-size: 1.1rem;
+  margin-top: 1.5rem;
+}
+
+/* Below the fixed navbar when a link jumps to a heading. */
+.docs-content :is(h1, h2, h3, h4) {
+  scroll-margin-top: 72px;
+}
+
+.docs-content pre {
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.375rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+}
+
+.docs-content :not(pre) > code {
+  background: var(--bs-tertiary-bg);
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.3rem;
+  color: var(--bs-body-color);
+}
+
+.docs-content table {
+  font-size: 0.875rem;
+}
+
+.docs-content blockquote {
+  border-left: 3px solid var(--bs-border-color);
+  padding-left: 1rem;
+  color: var(--bs-secondary-color);
+}
+
+.docs-diagram {
+  margin: 1rem 0;
+  text-align: center;
+  overflow-x: auto;
+}
+
+@media (max-width: 767.98px) {
+  .docs-sidebar {
+    position: static;
+    max-height: none;
+  }
+}

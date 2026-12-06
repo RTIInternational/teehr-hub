@@ -1,4 +1,5 @@
-import { Container, Alert } from 'react-bootstrap';
+import { lazy, Suspense } from 'react';
+import { Container, Alert, Spinner } from 'react-bootstrap';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 import { DataDashboard } from '@/features/data_management';
@@ -39,6 +40,9 @@ import StatusBanner from '@/shared/components/StatusBanner';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 import ScrollToTop from './shared/utils/scrollToTop';
+
+// The docs (Markdown rendering, diagrams) load when they're first opened.
+const DocsPage = lazy(() => import('@/features/docs/DocsPage'));
 
 const RequireAuth = ({ children }: React.PropsWithChildren) => {
   const { ready, authenticated, login, signup } = useAuth();
@@ -197,6 +201,16 @@ const AppRoutes = () => {
             <Route path="members" element={<Members />} />
             <Route path="settings" element={<Settings />} />
           </Route>
+          <Route
+            path="/docs/*"
+            element={
+              <RequireAuth>
+                <Suspense fallback={<Spinner animation="border" size="sm" className="m-4" />}>
+                  <DocsPage />
+                </Suspense>
+              </RequireAuth>
+            }
+          />
           <Route
             path="/tokens"
             element={

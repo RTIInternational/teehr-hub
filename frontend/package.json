@@ -23,6 +23,7 @@
     "keycloak-js": "^26.2.1",
     "luxon": "^3.7.2",
     "maplibre-gl": "^5.13.0",
+    "mermaid": "12.3.0",
     "openapi-fetch": "0.17.0",
     "plotly.js-strict-dist-min": "3.3.0",
     "pmtiles": "^4.5.0",
@@ -30,7 +31,10 @@
     "react-bootstrap": "^2.10.5",
     "react-dom": "^19.2.0",
     "react-grid-layout": "2.3.0",
+    "react-markdown": "10.1.0",
     "react-router-dom": "^6.28.0",
+    "rehype-slug": "6.0.0",
+    "remark-gfm": "4.0.1",
     "yaml": "^2.9.1"
   },
   "scripts": {
@@ -44,6 +48,7 @@
     "lint:fix": "oxlint . --fix",
     "gen:api": "npx --yes -p typescript@5.9.3 -p openapi-typescript@7.13.0 openapi-typescript ../teehr-cloud-core/control-plane/openapi.json -o src/shared/v1/schema.d.ts --default-non-nullable false && oxfmt src/shared/v1/schema.d.ts && node scripts/spec-schema.mjs ../teehr-cloud-core/control-plane/openapi.json src/shared/v1/spec.schema.json && node scripts/spec-schema.mjs ../teehr-cloud-core/control-plane/openapi.json src/shared/v1/dashboard.schema.json DashboardSpec",
     "check:api": "npm run gen:api && git diff --exit-code -- src/shared/v1/schema.d.ts src/shared/v1/spec.schema.json src/shared/v1/dashboard.schema.json",
+    "sync:docs": "node scripts/sync-docs.mjs",
     "test": "vitest run"
   },
   "devDependencies": {
