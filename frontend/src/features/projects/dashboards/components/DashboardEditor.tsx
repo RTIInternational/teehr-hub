@@ -552,7 +552,7 @@ function VariableRow({
                   .filter(Boolean),
               })
             }
-            placeholder="kge, nse, rmse"
+            placeholder="kling_gupta_efficiency, nash_sutcliffe_efficiency"
           />
         </Form.Group>
       )}

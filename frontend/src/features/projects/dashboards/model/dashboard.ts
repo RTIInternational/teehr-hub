@@ -697,7 +697,8 @@ description: What these panels show.
 variables:
   metric:
     label: Metric
-    options: [kge, nse, rmse]
+    # Results name metrics in full (kge's column is kling_gupta_efficiency).
+    options: [kling_gupta_efficiency, nash_sutcliffe_efficiency, root_mean_square_error]
 
 panels:
   - id: notes
