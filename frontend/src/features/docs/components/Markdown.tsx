@@ -1,15 +1,20 @@
 /**
  * A docs page's Markdown: GitHub-flavoured (tables), headings with ids (`#anchor` links
- * work), links to other pages kept in the app, and ```mermaid blocks drawn as diagrams.
+ * work), links to other pages kept in the app, ```mermaid blocks drawn as diagrams, and
+ * math (`$…$`, `$$…$$`) typeset with KaTeX.
  */
 
 import { isValidElement, lazy, Suspense, type ReactElement, type ReactNode } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import { Link } from 'react-router-dom';
+import rehypeKatex from 'rehype-katex';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
 
 import { docsHref } from '../pages';
+
+import 'katex/dist/katex.min.css';
 
 const Mermaid = lazy(() => import('./Mermaid'));
 
@@ -53,8 +58,8 @@ const COMPONENTS: Components = {
 export default function Markdown({ text }: { text: string }) {
   return (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      rehypePlugins={[rehypeSlug]}
+      remarkPlugins={[remarkGfm, remarkMath]}
+      rehypePlugins={[rehypeSlug, rehypeKatex]}
       components={COMPONENTS}
       skipHtml
     >
