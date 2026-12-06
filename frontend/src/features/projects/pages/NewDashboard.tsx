@@ -14,8 +14,9 @@ import { ErrorAlert, Loading, PageHeader } from '../components/common';
 import type { Check } from '../components/SpecEditor';
 import { STARTER } from '../dashboards/model/dashboard';
 import { DASHBOARD_TEMPLATES } from '../dashboards/model/templates';
-import { templateInput, useSaveDashboard } from '../dashboards/queries';
+import { templateInput, useDashboards, useSaveDashboard } from '../dashboards/queries';
 import { parseSpecText, specText } from '../dashboards/specText';
+import { freeName } from '../naming';
 import { useProjectContext } from '../ProjectLayout';
 import { useEvaluations } from '../queries';
 
@@ -51,6 +52,10 @@ export default function NewDashboard() {
   // What the text was last built from, and that text: edits since are asked about.
   const [built, setBuilt] = useState({ from: 'blank|', text: STARTER, name: '' });
   const save = useSaveDashboard(project.name);
+  const existing = useDashboards(project.name);
+  const taken = new Set((existing.data ?? []).map((d) => d.name));
+  // Saving is a PUT: a taken name would quietly replace that dashboard.
+  const clash = taken.has(name);
   const input = useQuery({
     queryKey: ['dashboard-template-input', project.name, evaluation],
     queryFn: () => templateInput(client, project.name, evaluation),
@@ -70,7 +75,7 @@ export default function NewDashboard() {
         ? specText(chosen.build(input.data))
         : null;
     if (next !== null) {
-      const auto = chosen ? `${evaluation}_${template}`.toLowerCase() : '';
+      const auto = chosen ? freeName(`${evaluation}_${template}`.toLowerCase(), taken) : '';
       setBuilt({ from: want, text: next, name: auto });
       setText(next);
       if (!name || name === built.name) setName(auto);
@@ -182,10 +187,19 @@ export default function NewDashboard() {
           <Form.Control
             value={name}
             onChange={(e) => setName(e.target.value)}
-            isInvalid={name !== '' && !NAME.test(name)}
+            isInvalid={(name !== '' && !NAME.test(name)) || clash}
             placeholder="e.g. gage_explorer"
             required
           />
+          {clash && (
+            <Form.Control.Feedback type="invalid">
+              There’s already a dashboard called {name}:{' '}
+              <Link to={`../${name}`} relative="path">
+                open it
+              </Link>{' '}
+              to change it, or choose another name.
+            </Form.Control.Feedback>
+          )}
           <Form.Text>Lower case letters, digits and _, starting with a letter.</Form.Text>
         </Form.Group>
         <Suspense fallback={<Loading label="Loading the editor…" />}>
@@ -202,7 +216,9 @@ export default function NewDashboard() {
         <div className="d-flex gap-2 align-items-center">
           <Button
             type="submit"
-            disabled={!NAME.test(name) || check.state !== 'valid' || !spec || save.isPending}
+            disabled={
+              !NAME.test(name) || clash || check.state !== 'valid' || !spec || save.isPending
+            }
           >
             {save.isPending ? 'Saving…' : 'Save dashboard'}
           </Button>

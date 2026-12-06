@@ -8,16 +8,11 @@ import { atLeast } from '../access';
 import { ErrorAlert, Loading, PageHeader, StatusBadge } from '../components/common';
 import { formatDateTime } from '../format';
 import { useProjectContext } from '../ProjectLayout';
-import { useEvaluations, useProjectRuns } from '../queries';
+import { useEvaluations } from '../queries';
 
 export default function Evaluations() {
   const { project, role } = useProjectContext();
   const evaluations = useEvaluations(project.name);
-  const runs = useProjectRuns(project.name, 200);
-  const lastRun = new Map<string, string>();
-  for (const r of runs.data ?? []) {
-    if (r.evaluation && !lastRun.has(r.evaluation)) lastRun.set(r.evaluation, r.status);
-  }
 
   return (
     <>
@@ -63,10 +58,12 @@ export default function Evaluations() {
               {
                 key: 'last',
                 label: 'Last run',
-                sortValue: (e) => lastRun.get(e.slug) ?? null,
+                sortValue: (e) => e.last_run?.created_at ?? null,
                 render: (e) =>
-                  lastRun.has(e.slug) ? (
-                    <StatusBadge status={lastRun.get(e.slug)!} />
+                  e.last_run ? (
+                    <Link to={`../runs/${e.last_run.id}`} relative="path">
+                      <StatusBadge status={e.last_run.status} />
+                    </Link>
                   ) : (
                     <span className="text-muted">never run</span>
                   ),
