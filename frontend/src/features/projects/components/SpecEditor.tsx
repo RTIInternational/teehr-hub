@@ -76,7 +76,7 @@ interface Context {
   evaluations: string[];
 }
 
-interface Problem {
+export interface Problem {
   from: number;
   line: number;
   where: string;

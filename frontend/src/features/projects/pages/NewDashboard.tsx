@@ -1,24 +1,26 @@
 /**
  * A new dashboard: start from a template built around one of the project's evaluations
- * (or blank), name it, edit it (checked as you type, with a preview), save it.
+ * (or blank), name it, edit it (on the grid, or as YAML), save it.
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Alert, Button, Form } from 'react-bootstrap';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 
 import { atLeast } from '../access';
 import { ErrorAlert, Loading, PageHeader } from '../components/common';
-import SpecEditor, { type Check } from '../components/SpecEditor';
-import { DashboardView } from '../dashboards/components/DashboardView';
-import { DASHBOARD_TEMPLATES, STARTER } from '../dashboards/model/dashboard';
+import type { Check } from '../components/SpecEditor';
+import { STARTER } from '../dashboards/model/dashboard';
+import { DASHBOARD_TEMPLATES } from '../dashboards/model/templates';
 import { templateInput, useSaveDashboard } from '../dashboards/queries';
 import { parseSpecText, specText } from '../dashboards/specText';
 import { useProjectContext } from '../ProjectLayout';
 import { useEvaluations } from '../queries';
 
 import '../dashboards/dashboards.css';
+
+const DashboardEditor = lazy(() => import('../dashboards/components/DashboardEditor'));
 
 const NAME = /^[a-z][a-z0-9_]{0,63}$/;
 const BLANK = { id: 'blank', title: 'Blank', blurb: 'A note to start from: add panels yourself.' };
@@ -66,9 +68,10 @@ export default function NewDashboard() {
     setEvaluation(ev);
   };
   const spec = parseSpecText(text);
-  const submit = (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!spec) return;
+    // Only the Save button saves: Enter in one of the editor's boxes doesn't.
+    if ((e.nativeEvent as SubmitEvent).submitter === null || !spec) return;
     save.mutate({ name, spec }, { onSuccess: () => navigate(`../${name}`, { relative: 'path' }) });
   };
 
@@ -145,15 +148,16 @@ export default function NewDashboard() {
           {chosen?.title} doesn’t suit {evaluation}: {unfit}. Choose another template or evaluation.
         </Alert>
       )}
-      <section className="bg-white border rounded p-3">
-        <SpecEditor
-          kind="dashboard"
+      <Suspense fallback={<Loading label="Loading the editor…" />}>
+        <DashboardEditor
+          key={built.from}
           project={project.name}
           text={text}
           setText={setText}
+          sources={[]}
           onCheck={setCheck}
         />
-      </section>
+      </Suspense>
       <ErrorAlert error={save.error} className="mb-0" />
       <div className="d-flex gap-2 align-items-center">
         <Button
@@ -166,15 +170,6 @@ export default function NewDashboard() {
           Comments in the YAML aren’t kept: dashboards are stored as JSON.
         </span>
       </div>
-      {spec && check.state === 'valid' && (
-        <section>
-          <h2 className="h6 text-muted">Preview</h2>
-          <DashboardView
-            spec={spec}
-            data={{ project: project.name, sources: check.sources ?? [] }}
-          />
-        </section>
-      )}
     </Form>
   );
 }

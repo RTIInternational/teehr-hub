@@ -1,15 +1,15 @@
 /**
  * One dashboard: drawn over each evaluation's latest succeeded run (or the run a panel
- * pins). Writers edit it (YAML, checked as you type, with a preview) or delete it.
+ * pins). Writers edit it (on the grid, or as YAML) or delete it.
  */
 
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Alert, Button } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { atLeast } from '../access';
 import { ErrorAlert, Loading } from '../components/common';
-import SpecEditor, { type Check } from '../components/SpecEditor';
+import type { Check } from '../components/SpecEditor';
 import { DashboardView } from '../dashboards/components/DashboardView';
 import type { DashboardSpec } from '../dashboards/model/dashboard';
 import { useDashboard, useDeleteDashboard, useSaveDashboard } from '../dashboards/queries';
@@ -18,6 +18,8 @@ import { formatDateTime } from '../format';
 import { useProjectContext } from '../ProjectLayout';
 
 import '../dashboards/dashboards.css';
+
+const DashboardEditor = lazy(() => import('../dashboards/components/DashboardEditor'));
 
 export default function Dashboard() {
   const { project, role } = useProjectContext();
@@ -80,15 +82,15 @@ export default function Dashboard() {
       <ErrorAlert error={remove.error} />
       {editing ? (
         <>
-          <section className="bg-white border rounded p-3">
-            <SpecEditor
-              kind="dashboard"
+          <Suspense fallback={<Loading label="Loading the editor…" />}>
+            <DashboardEditor
               project={project.name}
               text={text}
               setText={setText}
+              sources={d.sources ?? []}
               onCheck={setCheck}
             />
-          </section>
+          </Suspense>
           <ErrorAlert error={save.error} className="mb-0" />
           <div className="d-flex gap-2 align-items-center">
             <Button
@@ -107,15 +109,6 @@ export default function Dashboard() {
               Saving a spec that means the same keeps the version.
             </span>
           </div>
-          {edited && check.state === 'valid' && (
-            <section>
-              <h2 className="h6 text-muted">Preview</h2>
-              <DashboardView
-                spec={edited}
-                data={{ project: project.name, sources: check.sources ?? d.sources ?? [] }}
-              />
-            </section>
-          )}
         </>
       ) : d.sources && d.sources.length === 0 && d.evaluations.length > 0 ? (
         <Alert variant="warning">
