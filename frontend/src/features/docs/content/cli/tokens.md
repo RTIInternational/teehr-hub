@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr/blob/9672db84062a2f0a575e69720e2500bfe9518a0e/docs/guide/tokens.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/e27c15d7d8120527d1b29b0dbb1528c3db9824a9/docs/guide/tokens.md by npm run sync:docs: edit it there. -->
 
 # Tokens and access
 

@@ -113,8 +113,9 @@ problems.
 
 The YAML mode is the dashboard's spec as text, with the same help as the evaluation spec
 editor: **Ctrl-Space** completion (including evaluation and dataset names), help on hover, and
-checking as you type. When it's valid, a **Preview** of the dashboard shows below. If the YAML
-can't be read, **Visual** is unavailable until you fix it.
+checking as you type. Every field is described in
+[Dashboard specs](cli/dashboards#writing-a-dashboard-spec). When it's valid, a **Preview** of
+the dashboard shows below. If the YAML can't be read, **Visual** is unavailable until you fix it.
 
 Editing visually rewrites the YAML, so comments you add in YAML mode aren't kept. Saved
 dashboards don't keep comments either: they're stored as JSON.

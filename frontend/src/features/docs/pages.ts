@@ -1,7 +1,7 @@
 /**
  * The docs' pages, in the order the sidebar lists them. Each is a Markdown file under
  * content/: written here (the web app's guide), or copied from the repo that owns it by
- * `npm run sync:docs` (cli/*: teehr's guide; metrics: teehr-core's reference).
+ * `npm run sync:docs` (cli/* and mcp: teehr's guide; metrics: teehr-core's reference).
  */
 
 export interface DocPage {
@@ -44,7 +44,7 @@ export const SECTIONS: DocSection[] = [
       { slug: 'cli/uploads', title: 'Uploading from the CLI' },
       { slug: 'cli/evaluations', title: 'Writing evaluation specs' },
       { slug: 'cli/reading', title: 'Reading data and results' },
-      { slug: 'cli/dashboards', title: 'Dashboards as files' },
+      { slug: 'cli/dashboards', title: 'Dashboard specs' },
       { slug: 'cli/python', title: 'Python' },
     ],
   },

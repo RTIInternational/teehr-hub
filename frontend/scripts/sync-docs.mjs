@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // teehr's v1 branch (TEEHR 1.0: the SDK and CLI for TEEHR Cloud).
-const TEEHR_REF = '9672db84062a2f0a575e69720e2500bfe9518a0e';
+const TEEHR_REF = 'e27c15d7d8120527d1b29b0dbb1528c3db9824a9';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const content = path.join(here, '..', 'src', 'features', 'docs', 'content');
@@ -49,8 +49,15 @@ async function sources() {
     file: `docs/guide/${p}.md`,
     page: `cli/${p}`,
   }));
+  // How to connect an AI assistant (teehr mcp): the docs' MCP page.
+  const agents = {
+    repo: 'RTIInternational/teehr',
+    ref: TEEHR_REF,
+    file: 'docs/guide/agents.md',
+    page: 'mcp',
+  };
   const core = { repo: 'RTIInternational/teehr-core', ref: await coreRef() };
-  return [...guide, { ...core, file: 'docs/metrics.md', page: 'metrics' }];
+  return [...guide, agents, { ...core, file: 'docs/metrics.md', page: 'metrics' }];
 }
 
 /**
