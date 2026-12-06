@@ -13,3 +13,6 @@ export { default as Evaluations } from './pages/Evaluations';
 export { default as NewEvaluation } from './pages/NewEvaluation';
 export { default as Run } from './pages/Run';
 export { default as Runs } from './pages/Runs';
+export { default as Dashboard } from './pages/Dashboard';
+export { default as Dashboards } from './pages/Dashboards';
+export { default as NewDashboard } from './pages/NewDashboard';

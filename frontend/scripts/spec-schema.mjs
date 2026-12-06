@@ -1,10 +1,11 @@
-// The evaluation spec's JSON Schema, from the control plane's OpenAPI document (which
-// embeds teehr-core's: EvaluationSpec and its definitions under components.schemas),
-// relinked to stand alone (#/$defs), for the spec editor's completion and help.
-// Usage: node scripts/spec-schema.mjs <openapi.json> <out.json>
+// A spec's JSON Schema from the control plane's OpenAPI document, which embeds the
+// evaluation spec (teehr-core's EvaluationSpec) and the dashboard spec (DashboardSpec)
+// with their definitions under components.schemas, relinked to stand alone (#/$defs),
+// for the spec editors' completion and help.
+// Usage: node scripts/spec-schema.mjs <openapi.json> <out.json> [root, default EvaluationSpec]
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const [source, out] = process.argv.slice(2);
+const [source, out, rootName = 'EvaluationSpec'] = process.argv.slice(2);
 const schemas = JSON.parse(readFileSync(source, 'utf8')).components.schemas;
 const PREFIX = '#/components/schemas/';
 const defs = {};
@@ -28,7 +29,7 @@ const relink = (node) => {
   return node;
 };
 
-const root = relink(schemas.EvaluationSpec);
+const root = relink(schemas[rootName]);
 const names = Object.keys(defs).sort();
 writeFileSync(
   out,

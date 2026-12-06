@@ -1,0 +1,731 @@
+{
+  "additionalProperties": false,
+  "description": "A dashboard: variables, and panels laid out on a 12-column grid.",
+  "properties": {
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "panels": {
+      "items": {
+        "$ref": "#/$defs/DashboardPanel"
+      },
+      "title": "Panels",
+      "type": "array"
+    },
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "unit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Panels' unit unless they give one.",
+      "title": "Unit"
+    },
+    "variables": {
+      "additionalProperties": {
+        "$ref": "#/$defs/DashboardVariable"
+      },
+      "title": "Variables",
+      "type": "object"
+    },
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "title": "DashboardSpec",
+  "type": "object",
+  "$defs": {
+    "DashboardBounds": {
+      "additionalProperties": false,
+      "description": "A range a column's numbers must fall in, inclusive (e.g. ``{min: -10}``).\n\nRows whose value is outside it, or isn't a number, are left out.",
+      "properties": {
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^\\$[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^\\$[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        }
+      },
+      "title": "Bounds",
+      "type": "object"
+    },
+    "DashboardEvaluationSource": {
+      "additionalProperties": false,
+      "description": "Rows from a saved evaluation's results (its last aggregation stage).",
+      "properties": {
+        "evaluation": {
+          "description": "A saved evaluation in the dashboard's project.",
+          "title": "Evaluation",
+          "type": "string"
+        },
+        "run": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Show this run's results; without it, the evaluation's latest succeeded run, so new runs refresh the panel.",
+          "title": "Run"
+        }
+      },
+      "required": [
+        "evaluation"
+      ],
+      "title": "EvaluationSource",
+      "type": "object"
+    },
+    "DashboardLayout": {
+      "additionalProperties": false,
+      "description": "A panel's place on the grid: column ``x`` and row ``y``, ``w`` wide, ``h``\ntall.",
+      "properties": {
+        "h": {
+          "maximum": 40,
+          "minimum": 1,
+          "title": "H",
+          "type": "integer"
+        },
+        "w": {
+          "maximum": 12,
+          "minimum": 1,
+          "title": "W",
+          "type": "integer"
+        },
+        "x": {
+          "exclusiveMaximum": 12,
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "Layout",
+      "type": "object"
+    },
+    "DashboardPanel": {
+      "additionalProperties": false,
+      "description": "One view on the dashboard.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "map: the column that colors places.",
+          "title": "Color"
+        },
+        "columns": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "table: the columns, in order.",
+          "title": "Columns"
+        },
+        "id": {
+          "maxLength": 64,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "interval": {
+          "default": true,
+          "description": "Draw a metric's bootstrap quantiles (<metric>_q*) as a band.",
+          "title": "Interval",
+          "type": "boolean"
+        },
+        "layout": {
+          "$ref": "#/$defs/DashboardLayout"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Limit"
+        },
+        "over": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "cdf: the grouping columns each curve pools (default: primary_series_key, when the results have it). Any other grouping that varies is chosen on the panel.",
+          "title": "Over"
+        },
+        "range_boxes": {
+          "default": false,
+          "description": "cdf or map: 'from' and 'to' boxes that leave out the metric's values past them while viewing.",
+          "title": "Range Boxes",
+          "type": "boolean"
+        },
+        "range_slider": {
+          "default": false,
+          "description": "cdf or map: a slider for the same range, its positions the values' percentiles (so a long tail takes little of it).",
+          "title": "Range Slider",
+          "type": "boolean"
+        },
+        "select": {
+          "anyOf": [
+            {
+              "pattern": "^\\$[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "map: a variable ($gage) that clicking a place sets to its key, so the map chooses the place other panels show.",
+          "title": "Select"
+        },
+        "series": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A column whose values are lines.",
+          "title": "Series"
+        },
+        "sort": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sort"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardEvaluationSource"
+            },
+            {
+              "$ref": "#/$defs/DashboardValuesSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "text: Markdown.",
+          "title": "Text"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "type": {
+          "enum": [
+            "line",
+            "bar",
+            "scatter",
+            "cdf",
+            "map",
+            "table",
+            "stat",
+            "text"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Show values in this unit (default: the dashboard's).",
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardStatValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "where": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "$ref": "#/$defs/DashboardBounds"
+              }
+            ]
+          },
+          "description": "Only rows matching these filters: column: value (or a list of values), or column: {min, max} for a range, e.g. {kge: {min: -10}} to leave out outliers.",
+          "title": "Where",
+          "type": "object"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The column across.",
+          "title": "X"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The column(s) up.",
+          "title": "Y"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "layout"
+      ],
+      "title": "Panel",
+      "type": "object"
+    },
+    "DashboardStatValue": {
+      "additionalProperties": false,
+      "description": "A ``stat`` panel's number: one column reduced over the rows.",
+      "properties": {
+        "column": {
+          "title": "Column",
+          "type": "string"
+        },
+        "over": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The grouping columns the number pools (default: primary_series_key, when the results have it). Any other grouping that varies is chosen on the panel, never pooled.",
+          "title": "Over"
+        },
+        "reduce": {
+          "default": "median",
+          "enum": [
+            "median",
+            "mean",
+            "min",
+            "max",
+            "sum",
+            "count",
+            "first"
+          ],
+          "title": "Reduce",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "StatValue",
+      "type": "object"
+    },
+    "DashboardValues": {
+      "additionalProperties": false,
+      "description": "Time series values of one series, with its matching series in other\ndatasets.",
+      "properties": {
+        "end": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
+        },
+        "issues": {
+          "default": 1,
+          "description": "Forecasts: how many of the latest issues to draw.",
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Issues",
+          "type": "integer"
+        },
+        "on_attribute": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A series attribute shared by the primary and secondary series.",
+          "title": "On Attribute"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "pattern": "^P(\\d+W)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The span before the latest value, e.g. P30D. Or give start and end.",
+          "title": "Period"
+        },
+        "primary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The primary dataset, usually observations (the project's, or public.<name>).",
+          "title": "Primary"
+        },
+        "relation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A crosswalk dataset mapping the primary series (left_key) to secondary series (right_key).",
+          "title": "Relation"
+        },
+        "secondary": {
+          "description": "Datasets drawn with the primary series.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Secondary",
+          "type": "array"
+        },
+        "series": {
+          "description": "A series key (of the primary dataset when there is one), or a variable such as $gage.",
+          "title": "Series",
+          "type": "string"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        }
+      },
+      "required": [
+        "series"
+      ],
+      "title": "Values",
+      "type": "object"
+    },
+    "DashboardValuesSource": {
+      "additionalProperties": false,
+      "description": "Rows of time series values (a hydrograph).",
+      "properties": {
+        "values": {
+          "$ref": "#/$defs/DashboardValues"
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "title": "ValuesSource",
+      "type": "object"
+    },
+    "DashboardVariable": {
+      "additionalProperties": false,
+      "description": "A dashboard-wide choice that panels refer to as ``$name``.",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The first choice; the first option when omitted.",
+          "title": "Default"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardVariableFrom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        },
+        "multi": {
+          "default": false,
+          "description": "Allow choosing several values.",
+          "title": "Multi",
+          "type": "boolean"
+        },
+        "options": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Options"
+        }
+      },
+      "title": "Variable",
+      "type": "object"
+    },
+    "DashboardVariableFrom": {
+      "additionalProperties": false,
+      "description": "A variable's options: the distinct values of a column in an evaluation's\nresults.",
+      "properties": {
+        "column": {
+          "description": "A column of its results, e.g. primary_series_key.",
+          "title": "Column",
+          "type": "string"
+        },
+        "evaluation": {
+          "description": "A saved evaluation in the dashboard's project.",
+          "title": "Evaluation",
+          "type": "string"
+        },
+        "where": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "$ref": "#/$defs/DashboardBounds"
+              }
+            ]
+          },
+          "description": "Only rows matching these filters; may refer to earlier variables (e.g. {rfc: $rfc}), so options cascade.",
+          "title": "Where",
+          "type": "object"
+        }
+      },
+      "required": [
+        "evaluation",
+        "column"
+      ],
+      "title": "VariableFrom",
+      "type": "object"
+    }
+  }
+}

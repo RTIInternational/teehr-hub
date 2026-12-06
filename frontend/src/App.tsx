@@ -12,6 +12,9 @@ import {
   Evaluations,
   Members,
   NewEvaluation,
+  Dashboard,
+  Dashboards,
+  NewDashboard,
   Overview,
   ProjectLayout,
   ProjectsList,
@@ -188,6 +191,9 @@ const AppRoutes = () => {
             <Route path="evaluations/:slug" element={<Evaluation />} />
             <Route path="runs" element={<Runs />} />
             <Route path="runs/:run" element={<Run />} />
+            <Route path="dashboards" element={<Dashboards />} />
+            <Route path="dashboards/new" element={<NewDashboard />} />
+            <Route path="dashboards/:dashboard" element={<Dashboard />} />
             <Route path="members" element={<Members />} />
             <Route path="settings" element={<Settings />} />
           </Route>
