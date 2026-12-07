@@ -48,6 +48,8 @@ dbBackups:
 controlPlane:
   enabled: true
   stagingBucket: teehr-upload-staging-use1
+  # Layers' vector tiles (ADR-0026; teehr-cloud-platform layer_tiles_bucket).
+  tilesBucket: teehr-layer-tiles-use1
   projectCreatorRoles: control-plane-admin
   # The control plane serves the dashboards' reads in its pod (/data, distinct:
   # PyIceberg, DuckDB at most 512 MB a question) on core-a (r5.xlarge, 4 vCPU,
