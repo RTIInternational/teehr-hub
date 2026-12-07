@@ -205,6 +205,21 @@ deployments:
       cron: "40 */6 * * *"
       active: true
 
+  # Layers' vector tiles (ADR-0026 in teehr-cloud-core): build those behind their tables.
+  # Daily; a layer whose tiles are current starts nothing (the builds are control-plane jobs).
+  - name: v1-refresh-layer-tiles
+    description: Build the vector tiles of public's layers that are behind their tables
+    entrypoint: flows/tiles.py:refresh_layer_tiles
+    parameters:
+      namespace: public
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_control_plane
+    schedule:
+      cron: "50 3 * * *"
+      active: true
+
   - name: v1-build-usgs-streamflow-percentiles
     description: Build public.usgs_inst_streamflow_percentiles from public.usgs_inst_streamflow (monthly)
     entrypoint: flows/derived.py:build_derived_dataset
