@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr/blob/e4c6bdd537c41e818e8105b4f58ae432135c2f15/docs/guide/evaluations.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/a126258c2ec5103b7985752b86da846d45dfab70/docs/guide/evaluations.md by npm run sync:docs: edit it there. -->
 
 # Evaluations and runs
 
@@ -16,7 +16,7 @@ inputs:
     dataset: public.usgs_inst_streamflow
   secondary:
     - dataset: public.nwm31_short_range
-    - dataset: public.nwm31_medium_range_mem1
+    - dataset: public.nwm31_medium_range
       filter: "hour(reference_time) = 0"
 pair:
   relation: public.usgs_nwm31
@@ -165,7 +165,7 @@ The spec plans.
 unit: [cft_i]/s
   primary: public.usgs_inst_streamflow (observed, streamflow, in m3/s)
   secondary: public.nwm31_short_range (forecast, streamflow, in m3/s)
-  secondary: public.nwm31_medium_range_mem1 (forecast, streamflow, in m3/s)
+  secondary: public.nwm31_medium_range (forecast, streamflow, in m3/s)
   crosswalk: public.usgs_nwm31
   stage 1: by primary_series_key, secondary_dataset -> count, kling_gupta_efficiency,
 nash_sutcliffe_efficiency, root_mean_square_error, relative_bias, pearson_correlation
