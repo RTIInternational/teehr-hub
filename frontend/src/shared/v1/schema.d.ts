@@ -218,7 +218,8 @@ export interface paths {
      * Validate Dashboard
      * @description Check a spec against the schema and the project's evaluations and runs, as
      *     saving would (200 either way), and say which run each evaluation would show, so
-     *     an editor can preview a spec before it's saved. Needs the read role.
+     *     an editor can preview a spec before it's saved. Warnings name columns and levels
+     *     the spec uses that those runs' results don't have. Needs the read role.
      */
     post: operations['validate_dashboard'];
     delete?: never;

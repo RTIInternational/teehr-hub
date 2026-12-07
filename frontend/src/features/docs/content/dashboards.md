@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr/blob/e4c6bdd537c41e818e8105b4f58ae432135c2f15/docs/guide/web/dashboards.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/a126258c2ec5103b7985752b86da846d45dfab70/docs/guide/web/dashboards.md by npm run sync:docs: edit it there. -->
 
 # Dashboards
 
