@@ -97,14 +97,26 @@ def changed_partitions(
     spark: SparkSession, namespace: str, table: str, since: datetime | None
 ) -> list[str | None]:
     """Filters for the table's partitions changed since ``since`` (all when None).
-    ``[None]`` for an unpartitioned table (rewritten whole); ``[]`` if none changed."""
+    ``[None]`` for an unpartitioned table (rewritten whole); ``[]`` if none changed.
+
+    A partition whose last change was a rewrite (a ``replace`` snapshot: this flow's own,
+    or another compaction) is laid out already and isn't rewritten again: otherwise each
+    week would rewrite what the last one did, since the window is longer than a week, and
+    every rewrite makes evaluation runs that read the table recompute it.
+    """
     # Unpartitioned tables' partitions table has no `partition` column (one row).
+    name = f"{CATALOG}.{namespace}.{table}"
     rows = [
         r.asDict()
-        for r in spark.sql(f"SELECT * FROM {CATALOG}.{namespace}.{table}.partitions").collect()
+        for r in spark.sql(
+            f"SELECT p.*, s.operation AS last_operation FROM {name}.partitions p "
+            f"LEFT JOIN {name}.snapshots s ON p.last_updated_snapshot_id = s.snapshot_id"
+        ).collect()
     ]
     out: list[str | None] = []
     for row in rows:
+        if since is not None and row.get("last_operation") == "replace":
+            continue  # rewritten since its last write: nothing new to lay out
         updated = row.get("last_updated_at")
         if (
             since is not None
