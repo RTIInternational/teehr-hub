@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import type { Geometry } from 'geojson';
 
 import { primaryLocationsQuery, primaryDataset } from '@/shared/evaluations';
+import type { LayerTiles } from '@/shared/pmtiles';
 import {
   api,
   call,
@@ -81,8 +82,13 @@ export function useDeleteDashboard(project: string) {
 export const qualify = (project: string, ref: string) =>
   ref.includes('.') ? ref : `${project}.${ref}`;
 
-/** Where each primary series is: series key -> its place's name and geometry. */
-export type Places = Map<string, { name: string; geometry: Geometry | null }>;
+/** Where each primary series is: series key -> its place's key, name and geometry; and
+ * the layer's vector tiles, when maps draw its shapes from them (lines and polygons: each
+ * place's geometry is then its bounding box). */
+export interface Places {
+  at: Map<string, { locationKey: string; name: string; geometry: Geometry | null }>;
+  tiles: LayerTiles | null;
+}
 
 /** A run's results: every row up to :data:`MAX_ROWS` (``more``: there were more). */
 export interface Results {
@@ -126,7 +132,7 @@ export async function fetchPlaces(
   if (!primary) return null;
   try {
     const located = await client.fetchQuery(primaryLocationsQuery(qualify(project, primary)));
-    return located.gages as Places;
+    return { at: located.gages, tiles: located.tiles };
   } catch {
     return null; // no layer: no map
   }

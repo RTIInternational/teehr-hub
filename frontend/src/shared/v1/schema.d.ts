@@ -2635,6 +2635,11 @@ export interface components {
       /** Features */
       features: number;
       /**
+       * Kind
+       * @description The features' geometry (mixed: the widest); null for tiles built before it was recorded. The archive's one layer is named after the dataset.
+       */
+      kind?: ('point' | 'line' | 'polygon') | null;
+      /**
        * Snapshot Id
        * @description The layer table's snapshot they were built from
        */

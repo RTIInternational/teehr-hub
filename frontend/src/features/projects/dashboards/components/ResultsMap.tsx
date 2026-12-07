@@ -10,6 +10,7 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { Form } from 'react-bootstrap';
 
+import type { LayerTiles } from '@/shared/pmtiles';
 import type { Row } from '@/shared/v1';
 
 import { colorScale, SCALE_MODES, type ColorScale, type ScaleMode } from '../model/colorScale';
@@ -42,6 +43,7 @@ export function geometryKey(rows: Row[], groupBy: string[]): string | null {
 export function ResultsMap({
   rows,
   groupBy,
+  tiles = null,
   controls,
   metric: initial,
   fixed = false,
@@ -53,6 +55,9 @@ export function ResultsMap({
 }: {
   rows: Row[];
   groupBy: string[];
+  /** The places' layer's vector tiles: draw the shapes from them, joined by each row's
+   * ``_place`` (its location key); rows' geometry then only fits the view. */
+  tiles?: LayerTiles | null;
   /** The metric to colour by at first (default: a preferred one). */
   metric?: string;
   /** More controls for the row above the map. */
@@ -192,6 +197,7 @@ export function ResultsMap({
       <Suspense fallback={<div className="text-muted small">Loading the map…</div>}>
         <MapView
           data={data}
+          tiles={tiles}
           colorBy={colorBy}
           describe={describe}
           height={height}
