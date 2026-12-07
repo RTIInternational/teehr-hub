@@ -437,6 +437,55 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/projects/{name}/datasets/{dataset}/tiles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Layer Tiles
+     * @description The layer's latest tiles build: going, failed (with why), or done, and whether
+     *     it's of the table's current snapshot. 404 if none was ever started.
+     */
+    get: operations['get_layer_tiles'];
+    /**
+     * Build Layer Tiles
+     * @description Build the layer's vector tiles from its table now (write role): 202 with the
+     *     build, polled with `GET …/tiles`. When they're already of the table's current
+     *     snapshot, nothing starts (200); when a build is going, that one is returned (202).
+     */
+    put: operations['build_layer_tiles'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/projects/{name}/datasets/{dataset}/tiles.pmtiles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Layer Tiles
+     * @description The layer's vector tiles, a PMTiles archive, to anyone who can read the layer:
+     *     whole, or the bytes a `Range` asks for (maps read it so, with MapLibre and the
+     *     `pmtiles` library). The ETag is the build; 404 until tiles are built.
+     */
+    get: operations['read_layer_tiles'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/projects/{name}/datasets/{dataset}/writes': {
     parameters: {
       query?: never;
@@ -2567,6 +2616,28 @@ export interface components {
     LayerOut: {
       /** Source */
       source?: string | null;
+      /** @description Its vector tiles, once built (GET .../tiles.pmtiles serves them) */
+      tiles?: components['schemas']['LayerTilesOut'] | null;
+    };
+    /**
+     * LayerTilesOut
+     * @description A layer's vector tiles (ADR-0026): the archive its latest build wrote.
+     */
+    LayerTilesOut: {
+      /**
+       * Built At
+       * Format: date-time
+       */
+      built_at: string;
+      /** Bytes */
+      bytes: number;
+      /** Features */
+      features: number;
+      /**
+       * Snapshot Id
+       * @description The layer table's snapshot they were built from
+       */
+      snapshot_id: number;
     };
     /**
      * LeadTimeBinsField
@@ -3501,6 +3572,45 @@ export interface components {
        * @default null
        */
       skill?: components['schemas']['Skill'] | null;
+    };
+    /**
+     * TilesBuildOut
+     * @description A build of a layer's vector tiles: a job writing one PMTiles archive.
+     */
+    TilesBuildOut: {
+      /** Bytes */
+      bytes?: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Current
+       * @description Whether it's of the table's current snapshot (null: not built)
+       */
+      current?: boolean | null;
+      /** Error */
+      error?: string | null;
+      /** Features */
+      features?: number | null;
+      /** Finished At */
+      finished_at?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Snapshot Id
+       * @description The layer table's snapshot built from (once built)
+       */
+      snapshot_id?: number | null;
+      /**
+       * Status
+       * @description queued | running | succeeded | failed | cancelled
+       */
+      status: string;
     };
     /**
      * TimeMatch
@@ -6259,6 +6369,270 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  get_layer_tiles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Dataset name */
+        dataset: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TilesBuildOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  build_layer_tiles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Dataset name */
+        dataset: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TilesBuildOut'];
+        };
+      };
+      /** @description A build started, or one is going */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Conflicts with the project's current state */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description Too many jobs running in the project; retry when one finishes */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description A Keycloak or Polaris call failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  read_layer_tiles: {
+    parameters: {
+      query?: never;
+      header?: {
+        Range?: string | null;
+      };
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Dataset name */
+        dataset: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The whole archive */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/vnd.pmtiles': unknown;
+        };
+      };
+      /** @description The bytes the Range asks for */
+      206: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/vnd.pmtiles': unknown;
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description The Range is outside the archive */
+      416: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
         };
       };
       /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
