@@ -454,7 +454,8 @@ export interface paths {
      * Build Layer Tiles
      * @description Build the layer's vector tiles from its table now (write role): 202 with the
      *     build, polled with `GET …/tiles`. When they're already of the table's current
-     *     snapshot, nothing starts (200); when a build is going, that one is returned (202).
+     *     snapshot, nothing starts (200) unless `force` (after a change to how tiles are
+     *     built); when a build is going, that one is returned (202).
      */
     put: operations['build_layer_tiles'];
     post?: never;
@@ -6454,7 +6455,10 @@ export interface operations {
   };
   build_layer_tiles: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Build even if the tiles are of the current snapshot */
+        force?: boolean;
+      };
       header?: never;
       path: {
         /** @description Project name */
