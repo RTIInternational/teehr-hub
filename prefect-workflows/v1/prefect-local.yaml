@@ -80,6 +80,16 @@ deployments:
       collision_strategy: CANCEL_NEW
     work_pool: *work_pool
 
+  - name: v1-refresh-layer-tiles
+    description: Build the vector tiles of public's layers that are behind their tables
+    entrypoint: flows/tiles.py:refresh_layer_tiles
+    parameters:
+      namespace: public
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool
+
   - name: v1-build-usgs-streamflow-percentiles
     description: Build public.usgs_inst_streamflow_percentiles from public.usgs_inst_streamflow
     entrypoint: flows/derived.py:build_derived_dataset

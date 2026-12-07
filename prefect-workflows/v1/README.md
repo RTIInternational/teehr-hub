@@ -25,6 +25,11 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
   For each timeseries it makes sure the inventory exists (`PUT .../inventory`), then rereads
   only the months that changed since the last refresh. Deployed as
   `v1-refresh-series-inventory` (every 6 hours on use1, by hand on KinD).
+- `flows/tiles.py`: keep the vector tiles of `public`'s layers current (ADR-0026 in
+  teehr-cloud-core). Layers written outside an upload (the rebuild notebooks, flows) fall
+  behind their tiles; this calls `PUT .../tiles` for each layer, which builds only those
+  behind, and waits for the builds. Deployed as `v1-refresh-layer-tiles` (daily on use1, by
+  hand on KinD); `force` rebuilds every layer's.
 - `flows/write.py`: `write_rows`, the one write path for every ingest. A teehr-core source
   (`teehr_core.fetch.*`) fetches however suits it but returns v1 timeseries rows in its `UNIT`;
   `write_rows` drops non-key columns the dataset lacks, joins batches into commits, logs each,
@@ -50,6 +55,7 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
 - `tests/smoke_derived.py`: the flow against a throwaway local catalog, in the image.
 - `tests/smoke_evaluations.py`: the run-evaluations flow against a fake control plane.
 - `tests/smoke_inventory.py`: the series-inventory flow against a throwaway local catalog and a fake control plane.
+- `tests/smoke_tiles.py`: the layer-tiles flow against a fake control plane.
 - `tests/smoke_ingest_usgs.py`: the USGS ingest flow against a throwaway local catalog and a fake API.
 - `tests/smoke_ingest_nwm.py`: the NWM ingest flow against a throwaway local catalog and a fake GCS.
 
