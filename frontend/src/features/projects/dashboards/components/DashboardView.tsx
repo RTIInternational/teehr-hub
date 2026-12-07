@@ -13,6 +13,7 @@ import { Form } from 'react-bootstrap';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import DataTable, { type Column } from '@/shared/components/DataTable';
+import type { LayerTiles } from '@/shared/pmtiles';
 import type { Row } from '@/shared/v1';
 
 import { ErrorAlert, Loading } from '../../components/common';
@@ -473,12 +474,15 @@ function PanelBodyNow({
   );
 }
 
-/** Rows with their places: each primary series' geometry and location name. */
+/** Rows with their places: each primary series' geometry, location name and (as
+ * ``_place``, to join to tiled features) location key. */
 function placed(rows: Row[], places: Places | null | undefined): Row[] {
   if (!places) return rows;
   return rows.map((r) => {
-    const place = places.get(cellText(r.primary_series_key));
-    return place ? { ...r, geometry: place.geometry, location_name: place.name } : r;
+    const place = places.at.get(cellText(r.primary_series_key));
+    return place
+      ? { ...r, geometry: place.geometry, location_name: place.name, _place: place.locationKey }
+      : r;
   });
 }
 
@@ -545,6 +549,7 @@ function Pinned({
         panel={panel}
         choices={choices}
         rows={shown.rows}
+        tiles={places?.tiles ?? null}
         height={height - (keys.length ? 40 : 0)}
         onChoose={onChoose}
       />
@@ -556,12 +561,15 @@ function ResultsPanel({
   panel,
   choices,
   rows,
+  tiles = null,
   height,
   onChoose,
 }: {
   panel: PanelSpec;
   choices: Choices;
   rows: Row[];
+  /** A map's places' layer's vector tiles, to draw its shapes from. */
+  tiles?: LayerTiles | null;
   height: number;
   onChoose: (name: string, values: string[]) => void;
 }) {
@@ -602,6 +610,7 @@ function ResultsPanel({
         <ResultsMap
           rows={rows}
           groupBy={groupBy}
+          tiles={tiles}
           metric={panel.color ? fill(panel.color, choices) : undefined}
           fixed={Boolean(panel.color)}
           height={Math.max(160, height - 50)}

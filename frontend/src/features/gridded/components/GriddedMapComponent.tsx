@@ -1,5 +1,5 @@
 import maplibregl from 'maplibre-gl';
-import { FetchSource, PMTiles, Protocol } from 'pmtiles';
+import { FetchSource, PMTiles } from 'pmtiles';
 import { useEffect, useRef, useCallback, useState } from 'react';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -8,6 +8,7 @@ import { fetchGriddedEdrPoint } from '@/shared/api/gridded/edr';
 import { buildGriddedTileUrl, buildPmtilesUrl } from '@/shared/api/gridded/tiles';
 import { teehrMapping } from '@/shared/api/gridded/variableAttrs';
 import { ensureFreshToken } from '@/shared/auth/keycloak';
+import { pmtilesProtocol } from '@/shared/pmtiles';
 import { usePolygonLayers, useTilesLegend } from '@/shared/queries/gridded/tiles';
 import { useVariableAttrs } from '@/shared/queries/gridded/variableAttrs';
 import type { PolygonFeatureProps, PolygonFeatures } from '@/shared/types/gridded/tiles';
@@ -21,11 +22,7 @@ import GriddedColorBar from './GriddedColorBar';
 
 // The pmtiles Protocol issues its own fetches, so maplibre's transformRequest
 // never sees them — the archive's bearer token has to be attached to a
-// FetchSource registered here instead. Protocol.add keys the source by its
-// exact URL and silently falls back to an unauthenticated fetch on a mismatch,
-// so the registered URL and the pmtiles:// source URL must agree byte for byte.
-const pmtilesProtocol = new Protocol();
-maplibregl.addProtocol('pmtiles', pmtilesProtocol.tile);
+// FetchSource registered with the app's one protocol (see @/shared/pmtiles).
 
 type ArcGisLegendEntry = {
   label: string;
