@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr/blob/e4c6bdd537c41e818e8105b4f58ae432135c2f15/docs/guide/dashboards.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/a126258c2ec5103b7985752b86da846d45dfab70/docs/guide/dashboards.md by npm run sync:docs: edit it there. -->
 
 # Dashboards
 
@@ -37,7 +37,7 @@ Comments in a YAML spec aren't kept: dashboards are stored as JSON.
 
 A spec has a `title`, an optional `description` and `unit` (the panels' unit unless a panel
 gives one), `variables` and `panels`. The full JSON Schema is `DashboardSpec` in the API's
-`/docs`.
+`/docs` (for agents, `teehr mcp`'s `teehr://dashboard/schema`).
 
 ```yaml
 title: NWM 3.1 short range at USGS gages
@@ -99,7 +99,7 @@ Panels read an evaluation's results, so they name its results columns. Two thing
 ### Variables
 
 Choices at the top of the page. Panels refer to them as `$name`: in `where` filters, in
-encodings (`y: $metric`) and in titles.
+encodings (`y: $metric`), in a `stat`'s `value.column`, and in titles.
 
 - `options`: a fixed list. Or `from: {evaluation, column, where}`: the distinct values of a column
   in an evaluation's latest results; its `where` may refer to variables defined above it, so
