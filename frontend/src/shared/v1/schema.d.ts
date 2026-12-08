@@ -380,7 +380,8 @@ export interface paths {
     put?: never;
     /**
      * Write Dataset
-     * @description Write rows to a dataset, as the caller. One snapshot per request.
+     * @description Write rows to a dataset, as the caller. One snapshot per request. A
+     *     timeseries' inventory and a layer's tiles follow once its writes settle.
      *
      *     For a timeseries, values are converted to the dataset's unit, and series keys
      *     not yet in its series table are added there first (with the dataset's default
@@ -427,7 +428,7 @@ export interface paths {
      * Ensure Inventory
      * @description Make sure a timeseries has its series inventory (ADR-0023), creating it if it
      *     hasn't: for timeseries registered before inventories were. Returns the inventory,
-     *     empty until the platform's refresh fills it. System projects only.
+     *     empty until it's refreshed (after the timeseries' next write).
      */
     put: operations['ensure_inventory'];
     post?: never;
@@ -500,7 +501,19 @@ export interface paths {
      */
     get: operations['list_dataset_writes'];
     put?: never;
-    post?: never;
+    /**
+     * Report Dataset Write
+     * @description Report a write committed to the dataset's table outside the API (ADR-0027):
+     *     by a producer writing the catalog directly, or a fix made by hand.
+     *
+     *     Recorded as the caller's, like a write through ``/data``, once the table has the
+     *     snapshot, and followed up the same way (a timeseries' inventory, a layer's
+     *     tiles). Reporting the same snapshot again returns the recorded write (200).
+     *
+     *     For producers (service accounts, ADR-0020) and platform admins: everyone else's
+     *     writes go through the API and are recorded already.
+     */
+    post: operations['report_dataset_write'];
     delete?: never;
     options?: never;
     head?: never;
@@ -4301,6 +4314,43 @@ export interface components {
        */
       written_by_name?: string | null;
     };
+    /**
+     * WriteReportIn
+     * @description A commit made to a dataset's table outside the API.
+     */
+    WriteReportIn: {
+      /**
+       * Filter
+       * @description overwrite: the rows replaced
+       */
+      filter?: string | null;
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: 'append' | 'overwrite' | 'upsert';
+      /**
+       * Months
+       * @description Timeseries: the months (YYYY-MM, UTC) of value_time touched
+       */
+      months?: string[] | null;
+      /** Notes */
+      notes?: string[] | null;
+      /**
+       * Rows
+       * @description Rows written
+       */
+      rows: number;
+      /** Series Added */
+      series_added?: number | null;
+      /**
+       * Snapshot Id
+       * @description The snapshot the commit made
+       */
+      snapshot_id: number;
+      /** Unit */
+      unit?: string | null;
+    };
   };
   responses: never;
   parameters: never;
@@ -6705,6 +6755,107 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  report_dataset_write: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Dataset name */
+        dataset: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WriteReportIn'];
+      };
+    };
+    responses: {
+      /** @description Already reported: the write as recorded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WriteOut'];
+        };
+      };
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WriteOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Conflicts with the project's current state */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description A Keycloak or Polaris call failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
         };
       };
       /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
