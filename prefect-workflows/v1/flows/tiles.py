@@ -1,4 +1,7 @@
-"""Keep a project's layers' vector tiles current (ADR-0026 in teehr-cloud-core).
+"""Bring a project's layers' vector tiles up to date (ADR-0026 in teehr-cloud-core), on demand.
+
+The control plane builds a layer's tiles after its writes (ADR-0027); this flow catches up
+any that fell behind, or rebuilds them all with ``force``.
 
 A layer's tiles are built from one snapshot of its table. An upload builds them, but layers
 written another way (the rebuild notebooks, a flow's writes) fall behind until someone calls
