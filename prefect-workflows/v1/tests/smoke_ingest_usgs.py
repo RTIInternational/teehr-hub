@@ -86,11 +86,32 @@ usgs._series_metadata = fake_metadata
 usgs._request = fake_request
 ingest.catalog = lambda: cat
 
+import json
+
+import httpx
+
+import flows.report as report
+
+reports = []
+
+
+def handle(request):
+    reports.append((request.url.path, json.loads(request.content)))
+    return httpx.Response(201, json={"id": "w"})
+
+
+report.control_plane = lambda: httpx.Client(base_url="http://cp",
+                                            transport=httpx.MockTransport(handle))
+
 out = ingest.ingest_usgs_streamflow(where="is_active == True", end=END, lookback_days=0.125,
                                     batch_sites=1)
 print("RESULT", out)
 assert requests == [["usgs-01"], ["usgs-02"]], requests
 assert (out["sites"], out["rows"], out["commits"], out["series_added"]) == (2, 6, 1, 2), out
+path, body = reports[-1]
+assert path == "/v1/projects/public/datasets/usgs_inst_streamflow/writes", path
+assert (body["mode"], body["rows"], body["series_added"], body["months"]) == (
+    "upsert", 6, 2, ["2026-11"]) and body["snapshot_id"] == out["snapshot_id"], body
 
 again = ingest.ingest_usgs_streamflow(sites=["01"], end=END, lookback_days=0.125)
 assert (again["rows"], again["series_added"]) == (3, 0), again
@@ -126,6 +147,7 @@ filled = ingest.backfill_usgs_streamflow(where="is_active == True")
 print("BACKFILL", filled)
 assert filled["with_data"] == 2 and filled["months"] >= 2 and filled["commits"] >= 1, filled
 assert filled["top_up"]["groups"] == 1 and filled["top_up"]["sites"] == 2 and requests, filled
+assert any(b["mode"] == "overwrite" and b["notes"][0].startswith("replaced") for _, b in reports)
 stored = cat.load_table(("public", "usgs_inst_streamflow")).scan().to_arrow()
 statuses = set(stored["approval_status"].to_pylist())
 assert statuses == {"Approved", "Provisional"}, statuses  # bulk, then the API's latest

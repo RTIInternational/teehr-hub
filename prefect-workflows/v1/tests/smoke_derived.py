@@ -31,8 +31,28 @@ ser.append(wh.conform(pa.table({"series_key": ["a", "b"]}), series_columns()))
 pc, pk = derived_columns("percentiles")
 make("usgs_inst_streamflow_percentiles", pc, pk, {"teehr.type": "percentiles"})
 d.catalog = lambda: cat
+
+import json
+
+import httpx
+
+import flows.report as report
+
+reports = []
+
+
+def handle(request):
+    reports.append((request.url.path, json.loads(request.content)))
+    return httpx.Response(201, json={"id": "w"})
+
+
+report.control_plane = lambda: httpx.Client(base_url="http://cp",
+                                            transport=httpx.MockTransport(handle))
 out = d.build_derived_dataset(params={"min_years": 0, "levels": [50, 90]})
 print("RESULT", out)
+path, body = reports[-1]
+assert path == "/v1/projects/public/datasets/usgs_inst_streamflow_percentiles/writes", path
+assert body["mode"] == "overwrite" and body["snapshot_id"] == out["snapshot_id"], body
 t = cat.load_table(("public", "usgs_inst_streamflow_percentiles"))
 print(t.scan().to_arrow().to_pylist())
 print({k: v for k, v in t.current_snapshot().summary.additional_properties.items() if k.startswith("teehr")})

@@ -17,6 +17,7 @@ from pyiceberg.exceptions import NoSuchTableError
 from teehr_core.warehouse.build import build_derived
 
 from flows.catalog import catalog
+from flows.report import report_write
 
 
 @flow(name="build-derived-dataset", log_prints=True)
@@ -74,4 +75,7 @@ def build_derived_dataset(
         "period": [str(result.first), str(result.last)],
     }
     log.info("built %s.%s: %s", namespace, name, summary)
+    report_write(namespace, name, mode="overwrite", rows=result.rows,
+                 snapshot_id=result.snapshot_id,
+                 notes=[f"{kind} of {observed} at snapshot {result.source_snapshot}"])  # fmt: skip
     return summary
