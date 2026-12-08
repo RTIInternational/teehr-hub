@@ -1,4 +1,7 @@
-"""Refresh the series inventories of a project's timeseries (default ``public``).
+"""Refresh the series inventories of a project's timeseries (default ``public``), on demand.
+
+The control plane refreshes an inventory after its timeseries' writes (ADR-0027 in
+teehr-cloud-core); this flow forces it, e.g. ``full`` after the inventory's columns change.
 
 A series inventory (ADR-0023 in teehr-cloud-core) says what a timeseries holds, per series and
 month: rows, first and last times, members. The data availability dashboard reads it to list
