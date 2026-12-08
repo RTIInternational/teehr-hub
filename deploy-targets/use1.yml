@@ -76,3 +76,12 @@ controlPlane:
   jobCpuRequest: "7"
   jobMemoryRequest: 52Gi
   jobMemoryLimit: 52Gi
+  # Drains (ADR-0027: inventories and tiles after writes) run where the v1 flows do,
+  # on driver-r5-xlarge, which the hourly ingests keep up anyway, sized as the
+  # inventory flow they replace. On the run nodes, a drain after every ingest kept
+  # an r5.2xlarge up most of every hour.
+  drainNodeSelector: teehr-hub/nodegroup-name=driver-r5-xlarge
+  drainTolerations: teehr-hub/dedicated=worker:NoSchedule,teehr-hub_dedicated=worker:NoSchedule
+  drainCpuRequest: "2"
+  drainMemoryRequest: 16Gi
+  drainMemoryLimit: 16Gi
