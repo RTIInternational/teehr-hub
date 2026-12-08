@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // teehr's v1 branch (TEEHR 1.0: the SDK and CLI for TEEHR Cloud).
-const TEEHR_REF = 'a126258c2ec5103b7985752b86da846d45dfab70';
+const TEEHR_REF = '211d3b14a7e9a93ad0d5f76a76dcc506408b539c';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const content = path.join(here, '..', 'src', 'features', 'docs', 'content');
