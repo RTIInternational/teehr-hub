@@ -2,7 +2,8 @@
 
 A teehr-core source (:mod:`teehr_core.fetch`) fetches however suits it, but returns the same
 thing: batches of v1 timeseries rows in its ``UNIT``. A flow picks the locations and window,
-calls the source, and hands the batches to :func:`write_rows`.
+calls the source, and hands the batches to :func:`write_rows`, which also reports the write to
+the control plane (:func:`flows.report.report_write`).
 """
 
 import time
@@ -15,6 +16,8 @@ from prefect import get_run_logger, runtime
 from pyiceberg.catalog import Catalog
 from teehr_core.model.dataset_types import TIMESERIES_KEY
 from teehr_core.warehouse import combine, write_timeseries
+
+from flows.report import report_write
 
 
 def write_rows(
@@ -98,6 +101,12 @@ def write_rows(
     log.info("%s.%s: wrote %d rows in %d commit(s); %d new series; months %s", namespace,
              dataset, written.rows, written.batches, written.series_added,
              ", ".join(written.months) or "-")  # fmt: skip
+    notes = ["replaced the whole months written"] if replace_months else []
+    if written.batches > 1:
+        notes.append(f"{written.batches} commits, of which this snapshot is the last")
+    report_write(namespace, dataset, mode="overwrite" if replace_months else "upsert",
+                 rows=written.rows, snapshot_id=written.snapshot_id, months=written.months,
+                 unit=unit, series_added=written.series_added, notes=notes or None)  # fmt: skip
     return {"rows": written.rows, "commits": written.batches,
             "series_added": written.series_added, "months": len(written.months),
             "snapshot_id": written.snapshot_id}  # fmt: skip
