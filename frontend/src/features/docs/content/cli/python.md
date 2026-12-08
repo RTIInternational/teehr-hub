@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr/blob/a126258c2ec5103b7985752b86da846d45dfab70/docs/guide/python.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/211d3b14a7e9a93ad0d5f76a76dcc506408b539c/docs/guide/python.md by npm run sync:docs: edit it there. -->
 
 # Python
 
@@ -32,6 +32,9 @@ df = obs.to_pandas()
 
 datasets = client.list_datasets("public")
 client.get_dataset("public", "usgs_inst_streamflow")  # kind, metadata, columns
+
+client.build_tiles("my_project", "huc10", wait=True)  # a layer's vector tiles (PMTiles)
+client.download_tiles("my_project", "huc10", "huc10.pmtiles")  # opens in QGIS
 ```
 
 ## Evaluations and runs
