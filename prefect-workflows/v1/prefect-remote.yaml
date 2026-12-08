@@ -190,8 +190,9 @@ deployments:
     work_pool: *work_pool_control_plane
 
   # Series inventories (ADR-0023 in teehr-cloud-core): what each timeseries holds, per
-  # series and month, for the data availability dashboard. Every 6 hours; each refresh reads
-  # only the months that changed (the first reads every month of every timeseries).
+  # series and month, for the data availability dashboard. Unscheduled: the control plane
+  # refreshes an inventory after its timeseries' writes (ADR-0027); run it to force one
+  # (full: true after the inventory's columns change).
   - name: v1-refresh-series-inventory
     description: Refresh the series inventories of public's timeseries (what each holds, per series and month), from what changed
     entrypoint: flows/inventory.py:refresh_series_inventory
@@ -203,10 +204,11 @@ deployments:
     work_pool: *work_pool_medium
     schedule:
       cron: "40 */6 * * *"
-      active: true
+      active: false
 
   # Layers' vector tiles (ADR-0026 in teehr-cloud-core): build those behind their tables.
-  # Daily; a layer whose tiles are current starts nothing (the builds are control-plane jobs).
+  # Unscheduled: the control plane builds a layer's tiles after its writes (ADR-0027); run
+  # it to catch up, or with force: true after a change to how tiles are built.
   - name: v1-refresh-layer-tiles
     description: Build the vector tiles of public's layers that are behind their tables
     entrypoint: flows/tiles.py:refresh_layer_tiles
@@ -218,7 +220,7 @@ deployments:
     work_pool: *work_pool_control_plane
     schedule:
       cron: "50 3 * * *"
-      active: true
+      active: false
 
   - name: v1-build-usgs-streamflow-percentiles
     description: Build public.usgs_inst_streamflow_percentiles from public.usgs_inst_streamflow (monthly)
