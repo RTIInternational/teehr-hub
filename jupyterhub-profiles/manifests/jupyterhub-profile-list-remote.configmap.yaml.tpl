@@ -97,26 +97,9 @@ data:
                       "teehr-hub/nodegroup-name": "nb-r5-4xlarge"
                     }
                   }
-                }
-              }
-            }
-          },
-          "kubespawner_override": {
-            "environment": {
-              "TEEHR_PROJECT_ID": "TEEHR"
-            }
-          }
-        },
-        {
-          "display_name": "TEEHR v1 (preview)",
-          "default": false,
-          "description": "TEEHR v1: the SDK and CLI, and teehr-core, with the projects API. Sign in with `teehr auth login`.",
-          "profile_options": {
-            "image": {
-              "display_name": "Size",
-              "choices": {
-                "xlarge": {
-                  "display_name": "XL (4 cores, 32 GB memory)",
+                },
+                "v1-xlarge": {
+                  "display_name": "TEEHR v1 (preview) - XL (4 cores, 32 GB memory)",
                   "kubespawner_override": {
                     "image": "${actions.build.teehr-jupyter-v1-image.outputs.deploymentImageId}",
                     "mem_limit": "32G",
@@ -125,17 +108,20 @@ data:
                     "cpu_guarantee": 3,
                     "node_selector": {
                       "teehr-hub/nodegroup-name": "nb-r5-xlarge"
+                    },
+                    "automount_service_account_token": false,
+                    "environment": {
+                      "TEEHR_PROJECT_ID": "TEEHR",
+                      "TEEHR_API_URL": "http://teehr-control-plane:8000"
                     }
-                  },
-                  "default": true
+                  }
                 }
               }
             }
           },
           "kubespawner_override": {
-            "automount_service_account_token": false,
             "environment": {
-              "TEEHR_API_URL": "http://teehr-control-plane:8000"
+              "TEEHR_PROJECT_ID": "TEEHR"
             }
           }
         },
@@ -223,6 +209,24 @@ data:
                     "cpu_guarantee": 12,
                     "node_selector": {
                       "teehr-hub/nodegroup-name": "nb-r5-4xlarge-mmm"
+                    }
+                  }
+                },
+                "v1-xlarge": {
+                  "display_name": "TEEHR v1 (preview) - XL (4 cores, 32 GB memory)",
+                  "kubespawner_override": {
+                    "image": "${actions.build.teehr-jupyter-v1-image.outputs.deploymentImageId}",
+                    "mem_limit": "32G",
+                    "mem_guarantee": "19G",
+                    "cpu_limit": 4,
+                    "cpu_guarantee": 3,
+                    "node_selector": {
+                      "teehr-hub/nodegroup-name": "nb-r5-xlarge-mmm"
+                    },
+                    "automount_service_account_token": false,
+                    "environment": {
+                      "TEEHR_PROJECT_ID": "MMM",
+                      "TEEHR_API_URL": "http://teehr-control-plane:8000"
                     }
                   }
                 }
@@ -321,6 +325,24 @@ data:
                       "teehr-hub/nodegroup-name": "nb-r5-4xlarge-testbed"
                     }
                   }
+                },
+                "v1-xlarge": {
+                  "display_name": "TEEHR v1 (preview) - XL (4 cores, 32 GB memory)",
+                  "kubespawner_override": {
+                    "image": "${actions.build.teehr-jupyter-v1-image.outputs.deploymentImageId}",
+                    "mem_limit": "32G",
+                    "mem_guarantee": "19G",
+                    "cpu_limit": 4,
+                    "cpu_guarantee": 3,
+                    "node_selector": {
+                      "teehr-hub/nodegroup-name": "nb-r5-xlarge-testbed"
+                    },
+                    "automount_service_account_token": false,
+                    "environment": {
+                      "TEEHR_PROJECT_ID": "Testbed",
+                      "TEEHR_API_URL": "http://teehr-control-plane:8000"
+                    }
+                  }
                 }
               }
             }
@@ -415,6 +437,24 @@ data:
                     "cpu_guarantee": 12,
                     "node_selector": {
                       "teehr-hub/nodegroup-name": "nb-r5-4xlarge-resops"
+                    }
+                  }
+                },
+                "v1-xlarge": {
+                  "display_name": "TEEHR v1 (preview) - XL (4 cores, 32 GB memory)",
+                  "kubespawner_override": {
+                    "image": "${actions.build.teehr-jupyter-v1-image.outputs.deploymentImageId}",
+                    "mem_limit": "32G",
+                    "mem_guarantee": "19G",
+                    "cpu_limit": 4,
+                    "cpu_guarantee": 3,
+                    "node_selector": {
+                      "teehr-hub/nodegroup-name": "nb-r5-xlarge-resops"
+                    },
+                    "automount_service_account_token": false,
+                    "environment": {
+                      "TEEHR_PROJECT_ID": "ResOps",
+                      "TEEHR_API_URL": "http://teehr-control-plane:8000"
                     }
                   }
                 }
@@ -540,6 +580,24 @@ data:
                       "teehr-hub/nodegroup-name": "nb-r5-4xlarge-firo"
                     }
                   }
+                },
+                "v1-xlarge": {
+                  "display_name": "TEEHR v1 (preview) - XL (4 cores, 32 GB memory)",
+                  "kubespawner_override": {
+                    "image": "${actions.build.teehr-jupyter-v1-image.outputs.deploymentImageId}",
+                    "mem_limit": "32G",
+                    "mem_guarantee": "19G",
+                    "cpu_limit": 4,
+                    "cpu_guarantee": 3,
+                    "node_selector": {
+                      "teehr-hub/nodegroup-name": "nb-r5-xlarge-firo"
+                    },
+                    "automount_service_account_token": false,
+                    "environment": {
+                      "TEEHR_PROJECT_ID": "FIRO",
+                      "TEEHR_API_URL": "http://teehr-control-plane:8000"
+                    }
+                  }
                 }
               }
             }
@@ -634,6 +692,24 @@ data:
                     "cpu_guarantee": 12,
                     "node_selector": {
                       "teehr-hub/nodegroup-name": "nb-r5-4xlarge-fff"
+                    }
+                  }
+                },
+                "v1-xlarge": {
+                  "display_name": "TEEHR v1 (preview) - XL (4 cores, 32 GB memory)",
+                  "kubespawner_override": {
+                    "image": "${actions.build.teehr-jupyter-v1-image.outputs.deploymentImageId}",
+                    "mem_limit": "32G",
+                    "mem_guarantee": "19G",
+                    "cpu_limit": 4,
+                    "cpu_guarantee": 3,
+                    "node_selector": {
+                      "teehr-hub/nodegroup-name": "nb-r5-xlarge-fff"
+                    },
+                    "automount_service_account_token": false,
+                    "environment": {
+                      "TEEHR_PROJECT_ID": "FFF",
+                      "TEEHR_API_URL": "http://teehr-control-plane:8000"
                     }
                   }
                 }

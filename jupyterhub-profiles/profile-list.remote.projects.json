@@ -8,13 +8,6 @@
     "include_hefs_choices": false
   },
   {
-    "kind": "v1",
-    "display_name": "TEEHR v1 (preview)",
-    "description": "TEEHR v1: the SDK and CLI, and teehr-core, with the projects API. Sign in with `teehr auth login`.",
-    "default": false,
-    "nodegroup_suffix": ""
-  },
-  {
     "project_id": "MMM",
     "display_name": "Multi-model Mosaic Project (MMM)",
     "description": "Choose this profile for work related to the Multi-model Mosaic Project.",
