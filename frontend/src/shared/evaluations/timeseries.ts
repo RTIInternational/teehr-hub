@@ -1,18 +1,20 @@
 /**
  * A gage's observations and a source's forecasts for it, read from their datasets in
- * one unit, as the timeseries chart takes them (one series per forecast).
+ * one unit (the person's: US or metric streamflow), as the timeseries chart takes them
+ * (one series per forecast).
  */
 
 import { useQueries, useQuery } from '@tanstack/react-query';
 
+import { usePreferredUnit } from '@/shared/preferences';
 import type { Timeseries } from '@/shared/types/timeseries';
 import { datasetRows, f, keys, type Row } from '@/shared/v1';
 
 import { FOREVER } from './locations';
 import { splitDataset, type Source } from './sources';
 
-/** Values are read in this unit, observed and forecast alike. */
-export const UNIT = 'm3/s';
+/** Streamflow's dimension: values are read in the person's unit for it. */
+const FLOW = 'volume_flow';
 
 /** `[start, end)`. */
 export type Window = { start: Date; end: Date };
@@ -28,13 +30,13 @@ const point = (r: Row) => ({ value_time: String(r.value_time), value: Number(r.v
 const byTime = (a: { value_time: string }, b: { value_time: string }) =>
   a.value_time.localeCompare(b.value_time);
 
-function toSeries(rows: Row[], head: SeriesHead): Timeseries[] {
+function toSeries(rows: Row[], head: SeriesHead, unit: string): Timeseries[] {
   if (!rows.length) return [];
   return [
     {
       ...head,
       variable_name: 'streamflow',
-      unit_name: UNIT,
+      unit_name: unit,
       timeseries: rows.map(point).sort(byTime),
     },
   ];
@@ -47,8 +49,9 @@ export const useObservations = (
   window: Window | null
 ) => {
   const range = window ? [iso(window.start), iso(window.end)] : null;
+  const unit = usePreferredUnit(FLOW);
   return useQuery({
-    queryKey: [...keys.all, 'observations', primary, location, range],
+    queryKey: [...keys.all, 'observations', primary, location, range, unit],
     queryFn: async ({ signal }): Promise<Timeseries[]> => {
       const [start, end] = range!;
       const [project, name] = splitDataset(primary!);
@@ -59,17 +62,21 @@ export const useObservations = (
           f.gte('value_time', start),
           f.lt('value_time', end)
         ),
-        unit: UNIT,
+        unit,
         signal,
       });
-      return toSeries(rows, {
-        series_type: 'primary',
-        primary_location_id: location!,
-        reference_time: null,
-        configuration_name: name,
-      });
+      return toSeries(
+        rows,
+        {
+          series_type: 'primary',
+          primary_location_id: location!,
+          reference_time: null,
+          configuration_name: name,
+        },
+        unit!
+      );
     },
-    enabled: !!primary && !!location && !!range,
+    enabled: !!primary && !!location && !!range && !!unit,
     staleTime: FOREVER,
   });
 };
@@ -83,7 +90,7 @@ export type ForecastRead = {
   window: Window;
 };
 
-const forecastQuery = (read: ForecastRead | null) => {
+const forecastQuery = (read: ForecastRead | null, unit: string | undefined) => {
   const range = read ? [iso(read.window.start), iso(read.window.end)] : null;
   return {
     queryKey: [
@@ -93,6 +100,7 @@ const forecastQuery = (read: ForecastRead | null) => {
       read?.secondaryKey,
       read?.source.filter,
       range,
+      unit,
     ],
     queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Timeseries[]> => {
       const { source, location, secondaryKey } = read!;
@@ -106,7 +114,7 @@ const forecastQuery = (read: ForecastRead | null) => {
           f.gte('reference_time', start),
           f.lt('reference_time', end)
         ),
-        unit: UNIT,
+        unit,
         signal,
       });
       const byReference = new Map<string, Row[]>();
@@ -116,26 +124,32 @@ const forecastQuery = (read: ForecastRead | null) => {
         byReference.get(ref)!.push(r);
       }
       return [...byReference.keys()].sort().flatMap((ref) =>
-        toSeries(byReference.get(ref)!, {
-          series_type: 'secondary',
-          primary_location_id: location,
-          secondary_location_id: secondaryKey,
-          reference_time: ref,
-          configuration_name: name,
-        })
+        toSeries(
+          byReference.get(ref)!,
+          {
+            series_type: 'secondary',
+            primary_location_id: location,
+            secondary_location_id: secondaryKey,
+            reference_time: ref,
+            configuration_name: name,
+          },
+          unit!
+        )
       );
     },
-    enabled: !!read,
+    enabled: !!read && !!unit,
     staleTime: FOREVER,
   };
 };
 
 /** A source's forecasts for a gage issued in the window (one series per forecast). */
-export const useForecasts = (read: ForecastRead | null) => useQuery(forecastQuery(read));
+export const useForecasts = (read: ForecastRead | null) =>
+  useQuery(forecastQuery(read, usePreferredUnit(FLOW)));
 
 /** Several sources' forecasts at once, all series together. */
 export const useManyForecasts = (reads: ForecastRead[]) => {
-  const results = useQueries({ queries: reads.map(forecastQuery) });
+  const unit = usePreferredUnit(FLOW);
+  const results = useQueries({ queries: reads.map((read) => forecastQuery(read, unit)) });
   return {
     data: results.flatMap((r) => r.data ?? []),
     isLoading: results.some((r) => r.isLoading),
@@ -151,7 +165,7 @@ export type SimulationRead = {
   window: Window;
 };
 
-const simulationQuery = (read: SimulationRead) => {
+const simulationQuery = (read: SimulationRead, unit: string | undefined) => {
   const range = [iso(read.window.start), iso(read.window.end)];
   return {
     queryKey: [
@@ -161,6 +175,7 @@ const simulationQuery = (read: SimulationRead) => {
       read.secondaryKey,
       read.source.filter,
       range,
+      unit,
     ],
     queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Timeseries[]> => {
       const [start, end] = range;
@@ -173,24 +188,30 @@ const simulationQuery = (read: SimulationRead) => {
           f.gte('value_time', start),
           f.lt('value_time', end)
         ),
-        unit: UNIT,
+        unit,
         signal,
       });
-      return toSeries(rows, {
-        series_type: 'secondary',
-        primary_location_id: read.location,
-        secondary_location_id: read.secondaryKey,
-        reference_time: null,
-        configuration_name: name,
-      });
+      return toSeries(
+        rows,
+        {
+          series_type: 'secondary',
+          primary_location_id: read.location,
+          secondary_location_id: read.secondaryKey,
+          reference_time: null,
+          configuration_name: name,
+        },
+        unit!
+      );
     },
+    enabled: !!unit,
     staleTime: FOREVER,
   };
 };
 
 /** Several sources' simulations of a gage over a window, all series together. */
 export const useManySimulations = (reads: SimulationRead[]) => {
-  const results = useQueries({ queries: reads.map(simulationQuery) });
+  const unit = usePreferredUnit(FLOW);
+  const results = useQueries({ queries: reads.map((read) => simulationQuery(read, unit)) });
   return {
     data: results.flatMap((r) => r.data ?? []),
     isLoading: results.some((r) => r.isLoading),
