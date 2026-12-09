@@ -3942,6 +3942,11 @@ export interface components {
     };
     /** UnitCreate */
     UnitCreate: {
+      /**
+       * Aliases
+       * @description Other spellings accepted wherever a unit is given (e.g. CF's ft3 s-1, cfs); stored and returned as the symbol
+       */
+      aliases?: string[];
       /** Description */
       description?: string | null;
       /**
@@ -3972,6 +3977,11 @@ export interface components {
     };
     /** UnitOut */
     UnitOut: {
+      /**
+       * Aliases
+       * @description Other spellings accepted for it, e.g. CF's (ft3 s-1)
+       */
+      aliases?: string[];
       /** Description */
       description: string | null;
       /** Dimension */
