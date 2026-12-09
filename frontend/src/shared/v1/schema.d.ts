@@ -141,6 +141,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/me/preferences': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get My Preferences
+     * @description The caller's settings, with defaults for any they haven't chosen.
+     */
+    get: operations['get_my_preferences'];
+    /**
+     * Set My Preferences
+     * @description Replace the caller's settings.
+     */
+    put: operations['set_my_preferences'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/projects': {
     parameters: {
       query?: never;
@@ -3263,6 +3287,36 @@ export interface components {
       /** Poll */
       poll: string;
     };
+    /**
+     * Preferences
+     * @description What someone has chosen in the web app's settings.
+     */
+    Preferences: {
+      /**
+       * Units
+       * @description See values in US customary (ft³/s, ft, °F) or metric units
+       * @default us
+       * @enum {string}
+       */
+      units?: 'us' | 'metric';
+    };
+    /** PreferencesOut */
+    PreferencesOut: {
+      /**
+       * Unit For
+       * @description The unit (symbol) the chosen system shows each dimension in, e.g. volume_flow: [cft_i]/s; a dimension not listed is shown as stored
+       */
+      unit_for: {
+        [key: string]: string;
+      };
+      /**
+       * Units
+       * @description See values in US customary (ft³/s, ft, °F) or metric units
+       * @default us
+       * @enum {string}
+       */
+      units?: 'us' | 'metric';
+    };
     /** ProjectCreate */
     ProjectCreate: {
       /** Description */
@@ -3955,6 +4009,11 @@ export interface components {
        */
       dimension: string;
       /**
+       * Label
+       * @description How to show it, e.g. ft³/s, °C
+       */
+      label?: string | null;
+      /**
        * Offset
        * @default 0
        */
@@ -3986,6 +4045,11 @@ export interface components {
       description: string | null;
       /** Dimension */
       dimension: string;
+      /**
+       * Label
+       * @description How to show it (null: the symbol), e.g. ft³/s
+       */
+      label?: string | null;
       /** Offset */
       offset: number;
       /**
@@ -4825,6 +4889,104 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MeOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  get_my_preferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PreferencesOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+    };
+  };
+  set_my_preferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Preferences'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PreferencesOut'];
         };
       };
       /** @description Missing or invalid access token */
