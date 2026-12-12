@@ -8,6 +8,7 @@ dependencies:
   - build.teehr-jupyter-driver-image-edge
   - build.teehr-jupyter-driver-image-stable
   - build.teehr-jupyter-driver-image-previous
+  - build.teehr-jupyter-v1-image
 spec:
   manifestTemplates:
     - manifests/jupyterhub-profile-list-remote.configmap.yaml.tpl
