@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr/blob/211d3b14a7e9a93ad0d5f76a76dcc506408b539c/docs/guide/python.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/9bd8265a1fb91c5e2c22feb36c8b1754f23ef89e/docs/guide/python.md by npm run sync:docs: edit it there. -->
 
 # Python
 
@@ -15,6 +15,9 @@ client.list_projects()
 
 Or give the API and a token directly: `Client("https://control-plane.teehr.rtiamanzi.org",
 "tpat_...")`.
+
+On TEEHR Cloud's JupyterHub, the v1 image has `teehr` installed and set up: see
+[Jupyter](cli/jupyter).
 
 ## Reading data
 
