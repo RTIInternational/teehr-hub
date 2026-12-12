@@ -43,6 +43,7 @@ async function sources() {
     'reading',
     'dashboards',
     'python',
+    'jupyter',
   ].map((p) => ({
     repo: 'RTIInternational/teehr',
     ref: TEEHR_REF,
