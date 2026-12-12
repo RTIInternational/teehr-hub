@@ -222,6 +222,29 @@ deployments:
       cron: "50 3 * * *"
       active: false
 
+  # Table maintenance without Spark (flows/maintenance.py): layout properties, a sorted rewrite
+  # of partitions changed in the last 8 days, snapshots expired after 30 days (the newest 10
+  # and tagged ones kept), and orphan files listed. Orphans are listed only until a few runs'
+  # lists have been checked; then set delete_orphans: true.
+  - name: v1-maintain-tables
+    description: Lay out and tidy the public tables (layout properties, sorted rewrite of changed partitions, expire snapshots, list orphan files), without Spark
+    entrypoint: flows/maintenance.py:maintain_tables
+    parameters:
+      namespace: public
+      days: 8
+      retention_days: 30
+      keep_last: 10
+      orphan_days: 3
+      delete_orphans: false
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_medium
+    # Weekly, in the slot the Spark flow (v1-table-maintenance) had.
+    schedule:
+      cron: "0 8 * * 0"
+      active: true
+
   - name: v1-build-usgs-streamflow-percentiles
     description: Build public.usgs_inst_streamflow_percentiles from public.usgs_inst_streamflow (monthly)
     entrypoint: flows/derived.py:build_derived_dataset

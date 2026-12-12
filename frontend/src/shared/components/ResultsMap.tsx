@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useCallback, useMemo, useState, type Dispatch
 
 import 'maplibre-gl/dist/maplibre-gl.css';
 import MapLegend from '@/shared/components/MapLegend';
+import { usePreferredUnit } from '@/shared/preferences';
 import type { MapLocation } from '@/shared/types/locations';
 import type { InvalidFeature, MapMetric, MapMetricClamped } from '@/shared/types/maps';
 import { getMetricColorExpression, getMetricLabel, isLngLatTuple } from '@/shared/utils/mapMetrics';
@@ -88,6 +89,8 @@ const ResultsMap = <TActionTypes extends ActionTypesShape>({
   const lastAutoFitConfiguration = useRef<string | null | undefined>(undefined);
   const visibleLocationBounds = useRef<[[number, number], [number, number]] | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  // A flow metric's stops and label follow the unit results were read in.
+  const flowUnit = usePreferredUnit('volume_flow');
 
   const selectFeatureOnMap = useCallback(
     (feature: Feature<Point>, options: { flyTo?: boolean } = {}) => {
@@ -314,7 +317,7 @@ const ResultsMap = <TActionTypes extends ActionTypesShape>({
       if (!properties || !metricName || !isLngLatTuple(coordinates)) return;
 
       const metricValue = properties[metricName];
-      const metricLabel = getMetricLabel(metricName);
+      const metricLabel = getMetricLabel(metricName, flowUnit);
 
       if (popup.current)
         popup.current
@@ -478,7 +481,8 @@ const ResultsMap = <TActionTypes extends ActionTypesShape>({
 
       // Get color expression for metric-based coloring
       const colorExpression = getMetricColorExpression(
-        state.mapFilters.metricName ?? 'relative_bias'
+        state.mapFilters.metricName ?? 'relative_bias',
+        flowUnit
       );
 
       // Add locations layer with error handling
@@ -588,6 +592,7 @@ const ResultsMap = <TActionTypes extends ActionTypesShape>({
     state.mapLoaded,
     state.mapFilters.configuration,
     state.mapFilters.metricName,
+    flowUnit,
     selectLocation,
     dispatch,
     ActionTypes,

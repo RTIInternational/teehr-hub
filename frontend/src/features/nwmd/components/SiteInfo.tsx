@@ -3,6 +3,7 @@ import { Card, Spinner, Row, Col, Badge, ListGroup } from 'react-bootstrap';
 
 import type { LocationMetadataResponse } from '@/shared/api/locations';
 import { primaryDataset, useLayerRow, usePrimaryLocations } from '@/shared/evaluations';
+import { useMeasure } from '@/shared/preferences';
 import type { MapLocation } from '@/shared/types/locations';
 import { isPointCollection } from '@/shared/utils/geojson';
 
@@ -155,6 +156,9 @@ type SiteDetailsSectionProps = {
 };
 
 const SiteDetailsSection = ({ locationMetadata }: SiteDetailsSectionProps) => {
+  // Attributes are stored in metric units (their names say which), shown in the
+  // person's system.
+  const measure = useMeasure();
   if (!isPointCollection(locationMetadata)) return null;
 
   const data = locationMetadata?.features?.[0];
@@ -162,6 +166,11 @@ const SiteDetailsSection = ({ locationMetadata }: SiteDetailsSectionProps) => {
 
   const p = data.properties;
   const coords = data.geometry?.coordinates;
+  const elevation = measure(p?.elev_mean_m, 'm', '[ft_i]', 0);
+  const area = measure(p?.drainage_area_km2, 'km2', 'mi2', 1);
+  const q50 = measure(p?.q50_cms, 'm3/s', '[cft_i]/s', 2);
+  const temperature = measure(p?.temp_mean_c, 'Cel', '[degF]', 1);
+  const precipitation = measure(p?.pcpn_mean_mm, 'mm', '[in_i]', 1);
 
   return (
     <div className="p-2 d-flex flex-column overflow-auto">
@@ -189,8 +198,8 @@ const SiteDetailsSection = ({ locationMetadata }: SiteDetailsSectionProps) => {
               </ListGroup.Item>
               <ListGroup.Item className="px-0 py-1 border-0" style={{ fontSize: '0.85rem' }}>
                 <div className="d-flex justify-content-between">
-                  <span>Elev (m)</span>
-                  <span className="fw-bold">{p?.elev_mean_m || '—'}</span>
+                  <span>Elev ({elevation.label})</span>
+                  <span className="fw-bold">{elevation.text}</span>
                 </div>
               </ListGroup.Item>
             </ListGroup>
@@ -208,16 +217,14 @@ const SiteDetailsSection = ({ locationMetadata }: SiteDetailsSectionProps) => {
             <ListGroup variant="flush" className="small">
               <ListGroup.Item className="px-0 py-1 border-0" style={{ fontSize: '0.85rem' }}>
                 <div className="d-flex justify-content-between">
-                  <span>Drain (km²)</span>
-                  <span className="fw-bold">{p?.drainage_area_km2 || '—'}</span>
+                  <span>Drain ({area.label})</span>
+                  <span className="fw-bold">{area.text}</span>
                 </div>
               </ListGroup.Item>
               <ListGroup.Item className="px-0 py-1 border-0" style={{ fontSize: '0.85rem' }}>
                 <div className="d-flex justify-content-between">
-                  <span>Q50 (cms)</span>
-                  <span className="fw-bold">
-                    {p?.q50_cms ? parseFloat(p.q50_cms).toFixed(2) : '—'}
-                  </span>
+                  <span>Q50 ({q50.label})</span>
+                  <span className="fw-bold">{q50.text}</span>
                 </div>
               </ListGroup.Item>
               <ListGroup.Item className="px-0 py-1 border-0" style={{ fontSize: '0.85rem' }}>
@@ -272,14 +279,14 @@ const SiteDetailsSection = ({ locationMetadata }: SiteDetailsSectionProps) => {
             <ListGroup variant="flush" className="small">
               <ListGroup.Item className="px-0 py-1 border-0" style={{ fontSize: '0.85rem' }}>
                 <div className="d-flex justify-content-between">
-                  <span>Temp (C)</span>
-                  <span className="fw-bold">{p?.temp_mean_c || '—'}</span>
+                  <span>Temp ({temperature.label})</span>
+                  <span className="fw-bold">{temperature.text}</span>
                 </div>
               </ListGroup.Item>
               <ListGroup.Item className="px-0 py-1 border-0" style={{ fontSize: '0.85rem' }}>
                 <div className="d-flex justify-content-between">
-                  <span>Precip (mm)</span>
-                  <span className="fw-bold">{p?.pcpn_mean_mm || '—'}</span>
+                  <span>Precip ({precipitation.label})</span>
+                  <span className="fw-bold">{precipitation.text}</span>
                 </div>
               </ListGroup.Item>
               <ListGroup.Item className="px-0 py-1 border-0" style={{ fontSize: '0.85rem' }}>
