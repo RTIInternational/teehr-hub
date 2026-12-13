@@ -33,7 +33,12 @@ environments:
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
       teehrCoreVersion: 27b9c20b25bbc40d19c87bedb1ba49a048456698
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
-      v1TeehrVersion: 211d3b14a7e9a93ad0d5f76a76dcc506408b539c
+      v1TeehrVersion: f48c36f00b155a4fb12e95aae9c5748c79279163
+      # The hosted MCP server (teehr-cloud-core mcp/, mcp.<hostname>): testers are the
+      # mcp-user group.
+      mcp:
+        enabled: true
+        requiredRole: mcp-user
       stableTeehrVersion: place-holder # Needed for sync to work for some reason.
       previousTeehrVersion: place-holder
       # The local seed (teehr-cloud-core's control-plane-local-seed): the hub's 21 gages,
@@ -107,7 +112,12 @@ environments:
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
       teehrCoreVersion: 27b9c20b25bbc40d19c87bedb1ba49a048456698
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
-      v1TeehrVersion: 211d3b14a7e9a93ad0d5f76a76dcc506408b539c
+      v1TeehrVersion: f48c36f00b155a4fb12e95aae9c5748c79279163
+      # The hosted MCP server (teehr-cloud-core mcp/, mcp.<hostname>): testers are the
+      # mcp-user group.
+      mcp:
+        enabled: true
+        requiredRole: mcp-user
       stableTeehrVersion: v0.8.0
       previousTeehrVersion: v0.7.0
       polaris:
