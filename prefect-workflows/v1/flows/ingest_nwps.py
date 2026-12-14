@@ -2,10 +2,10 @@
 
 Into ``public.nwpsrfc_streamflow_forecast`` (legacy's configuration name): one dataset for
 every RFC forecast, whatever its step (1, 3 or 6 hours; each series' ``resolution`` records the
-step of its first forecast). Its series are ``nwpsrfc-<lid>``, with no location layer: the
-``usgs_nwpsrfc`` crosswalk pairs them with the USGS gages, as ``usgs_nwm31`` does the NWM
-reaches. :mod:`teehr_core.fetch.nwps` fetches each gauge's latest forecast from the NWPS API;
-:func:`flows.write.write_rows` writes them.
+step of its first forecast). Its series are the gauges' lids, lowercased (``anaw1``), with no
+location layer: the ``usgs_nwpsrfc`` crosswalk pairs them with the USGS gages, as
+``usgs_nwm31`` does the NWM reaches. :mod:`teehr_core.fetch.nwps` fetches each gauge's latest
+forecast from the NWPS API; :func:`flows.write.write_rows` writes them.
 
 As the legacy ingest did: the gauges are the crosswalk's, for the USGS gages matching
 ``where``; a forecast's reference time is one step before its first value; a forecast already
@@ -51,7 +51,7 @@ def stored_forecasts(cat: Catalog, namespace: str, dataset: str,
     --------
     >>> stored_forecasts(cat, "public", "nwpsrfc_streamflow_forecast",
     ...                  datetime(2026, 11, 1, tzinfo=UTC))
-    {('nwpsrfc-anaw1', datetime.datetime(2026, 11, 27, 12, 0, tzinfo=datetime.timezone.utc)), ...}
+    {('anaw1', datetime.datetime(2026, 11, 27, 12, 0, tzinfo=datetime.timezone.utc)), ...}
     """
     stored = cat.load_table((namespace, dataset)).scan(
         row_filter=GreaterThanOrEqual("reference_time", since.isoformat()),
@@ -84,7 +84,7 @@ def ingest_nwps_rfc_streamflow(
     dataset, namespace : str
         The forecast dataset.
     crosswalk : str, default "usgs_nwpsrfc"
-        Pairs ``observed``'s gages (left) with the RFC gauges (right, ``nwpsrfc-<lid>``).
+        Pairs ``observed``'s gages (left) with the RFC gauges (right, lids lowercased).
     observed : str, default "usgs_inst_streamflow"
         The dataset whose location layer holds the USGS gages.
     where : str
@@ -121,9 +121,9 @@ def ingest_nwps_rfc_streamflow(
     log = get_run_logger()
     cat = catalog()
     keys = ([nwps.series_key(g) for g in gauges] if gauges else
-            reaches(cat, namespace, crosswalk, observed, where, nwps.PREFIX))  # fmt: skip
+            reaches(cat, namespace, crosswalk, observed, where))  # fmt: skip
     if not keys:
-        raise ValueError(f"no {nwps.PREFIX} gauges in {namespace}.{crosswalk} for {where!r}")
+        raise ValueError(f"no gauges in {namespace}.{crosswalk} for {where!r}")
     since = datetime.now(UTC) - timedelta(days=lookback_days)
     stored = stored_forecasts(cat, namespace, dataset, since)
     log.info("NWPS: %d gauges into %s.%s (%d forecasts stored since %s)", len(keys), namespace,
