@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr-core/blob/ec5f34a227769154c31c266b47178dfdc746e4d6/docs/metrics.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr-core/blob/9f268602802dde3d9f85db141a4d0152d49155f6/docs/metrics.md by npm run sync:docs: edit it there. -->
 
 # Metrics
 
@@ -18,7 +18,7 @@ aggregate:
       - {name: nse, transform: log}                    # on log values
 ```
 
-The [spec guide](https://github.com/RTIInternational/teehr-core/blob/ec5f34a227769154c31c266b47178dfdc746e4d6/docs/spec/README.md#metric-options) has every metric option (`transform`, `as`,
+The [spec guide](https://github.com/RTIInternational/teehr-core/blob/9f268602802dde3d9f85db141a4d0152d49155f6/docs/spec/README.md#metric-options) has every metric option (`transform`, `as`,
 thresholds, normalizers, `of` for later stages); the parameters below are the ones particular
 metrics take.
 
@@ -97,7 +97,7 @@ known unit.
 Between units with different zero points (`[degF]`, `Cel`, `K`), `ratio` results can't be
 converted: they divide by levels of the variable, so the offset changes them. Neither can
 transformed metrics, nor a `sum` summary of levels. Evaluate in the target unit instead, by
-setting `output.unit` in the spec. [Metric units](https://github.com/RTIInternational/teehr-core/blob/ec5f34a227769154c31c266b47178dfdc746e4d6/docs/design/metric-units.md) has the details,
+setting `output.unit` in the spec. [Metric units](https://github.com/RTIInternational/teehr-core/blob/9f268602802dde3d9f85db141a4d0152d49155f6/docs/design/metric-units.md) has the details,
 including transforms, options that change a metric's kind, and derived columns.
 
 ## Count
