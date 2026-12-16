@@ -43,8 +43,8 @@ make("usgs_inst_streamflow", bare, key, {"teehr.type": "timeseries", "teehr.unit
 make("usgs_nwpsrfc", [{"name": n, "type": "string", "required": True, "doc": None}
                       for n in ("left_key", "right_key")], [], {"teehr.type": "crosswalk"})
 cat.load_table(("public", "usgs_nwpsrfc")).append(pa.table({
-    "left_key": sites, "right_key": ["nwpsrfc-hour1", "nwpsrfc-three1", "nwpsrfc-six1",
-                                     "nwpsrfc-stage1", "nwpsrfc-off1"]},
+    "left_key": sites, "right_key": ["hour1", "three1", "six1",
+                                     "stage1", "off1"]},
     schema=cat.load_table(("public", "usgs_nwpsrfc")).schema().as_arrow()))
 make("nwpsrfc_streamflow_forecast_series", series_columns(), ["series_key"],
      {"teehr.type": "series"})
@@ -89,12 +89,12 @@ assert (out["gauges"], out["forecasts"], out["without"], out["failed"]) == (4, 3
 assert out["steps"] == {"PT1H": 1, "PT3H": 1, "PT6H": 1} and out["rows"] == 8, out
 stored = cat.load_table(("public", "nwpsrfc_streamflow_forecast")).scan().to_arrow().to_pylist()
 refs = {r["series_key"]: r["reference_time"] for r in stored}
-assert refs == {"nwpsrfc-hour1": NOW, "nwpsrfc-three1": NOW, "nwpsrfc-six1": NOW}, refs
-three = sorted(r["value_time"] for r in stored if r["series_key"] == "nwpsrfc-three1")
+assert refs == {"hour1": NOW, "three1": NOW, "six1": NOW}, refs
+three = sorted(r["value_time"] for r in stored if r["series_key"] == "three1")
 assert three == [NOW + timedelta(hours=h) for h in (3, 9, 12)], three  # no-data dropped
 series = cat.load_table(("public", "nwpsrfc_streamflow_forecast_series")).scan().to_arrow()
 assert {(r["series_key"], r["resolution"]) for r in series.to_pylist()} == {
-    ("nwpsrfc-hour1", "PT1H"), ("nwpsrfc-three1", "PT3H"), ("nwpsrfc-six1", "PT6H")}
+    ("hour1", "PT1H"), ("three1", "PT3H"), ("six1", "PT6H")}
 print("FIRST OK")
 
 # The next hour: only HOUR1 has a new forecast; the others are skipped, not rewritten.
@@ -107,7 +107,7 @@ print("AGAIN OK")
 # were no-data) doesn't hide a new one.
 table = cat.load_table(("public", "nwpsrfc_streamflow_forecast"))
 later = NOW + timedelta(days=5)
-table.append(pa.table({"series_key": ["nwpsrfc-six1"], "reference_time": [later],
+table.append(pa.table({"series_key": ["six1"], "reference_time": [later],
                        "value_time": [later + timedelta(hours=6)], "value": [9.0]},
                       schema=table.schema().as_arrow()))
 api["SIX1"] = response("SIX1", 6, [3.2, 3.3], start=NOW + timedelta(hours=6))

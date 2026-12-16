@@ -14,6 +14,7 @@ import h5py
 import numpy as np
 import pyarrow as pa
 from pyiceberg.catalog.sql import SqlCatalog
+from pyiceberg.exceptions import NoSuchTableError
 from teehr_core import warehouse as wh
 from teehr_core.fetch import nwm
 from teehr_core.model.dataset_types import layer_columns, series_columns, timeseries_columns
@@ -46,8 +47,7 @@ make("usgs_inst_streamflow", bare, key, {"teehr.type": "timeseries", "teehr.unit
 make("usgs_nwm31", [{"name": n, "type": "string", "required": True, "doc": None}
                     for n in ("left_key", "right_key")], [], {"teehr.type": "crosswalk"})
 cat.load_table(("public", "usgs_nwm31")).append(pa.table({
-    "left_key": ["usgs-01", "usgs-02", "usgs-03", "usgs-01"],
-    "right_key": ["nwm31-101", "nwm31-202", "nwm31-303", "nwm30-101"]},
+    "left_key": ["usgs-01", "usgs-02", "usgs-03"], "right_key": ["101", "202", "303"]},
     schema=cat.load_table(("public", "usgs_nwm31")).schema().as_arrow()))
 make("nwm31_series", series_columns(), ["series_key"], {"teehr.type": "series"})
 for name, optional in [("nwm31_short_range", ["reference_time"]),
@@ -113,7 +113,7 @@ again = ingest.ingest_nwm_streamflow("short_range", end=END)  # from the latest 
 assert (again["start"], again["files"], again["rows"], again["series_added"]) == (
     (DAY + timedelta(hours=12)).isoformat(), 3, 3, 0), again
 stored = cat.load_table(("public", "nwm31_short_range")).scan().to_arrow()
-assert stored.num_rows == 6 and set(stored["series_key"].to_pylist()) == {"nwm31-101"}
+assert stored.num_rows == 6 and set(stored["series_key"].to_pylist()) == {"101"}
 assert sorted(stored["reference_time"].to_pylist()) == [DAY] * 3 + [DAY + timedelta(hours=12)] * 3
 
 mr = ingest.ingest_nwm_streamflow("medium_range_mem1", end=END)
@@ -128,6 +128,12 @@ stored = cat.load_table(("public", "nwm31_analysis_assim_alaska_no_da")).scan().
 assert "reference_time" not in stored.column_names
 assert sorted((r["value_time"] - DAY, r["value"]) for r in stored.to_pylist()) == [
     (timedelta(hours=h), v) for h, v in [(-2, 2.0), (-1, 12.0), (0, 11.0), (1, 10.0)]]
+try:  # another version's run reads its own crosswalk, not 3.1's (reach ids are shared)
+    ingest.ingest_nwm_streamflow("short_range", version="nwm30", dataset="nwm31_short_range",
+                                 end=END)
+    raise AssertionError("no usgs_nwm30 crosswalk, but no error")
+except NoSuchTableError as err:
+    assert "usgs_nwm30" in str(err), err
 try:  # medium range rows have a member: refused up front for a dataset without one
     ingest.ingest_nwm_streamflow("medium_range_mem1", dataset="nwm31_short_range", end=END)
     raise AssertionError("no member column, but no error")
@@ -140,6 +146,6 @@ stored = cat.load_table(("public", "nwm31_analysis_assim_alaska_no_da")).scan().
 assert sorted((r["value_time"] - DAY, r["value"]) for r in stored.to_pylist()) == [
     (timedelta(hours=h), v) for h, v in [(-2, 2.0), (-1, 12.0), (0, 11.0), (1, 10.0)]]
 series = cat.load_table(("public", "nwm31_series")).scan().to_arrow()
-assert sorted(series["series_key"].to_pylist()) == ["nwm31-101", "nwm31-202"]
+assert sorted(series["series_key"].to_pylist()) == ["101", "202"]
 assert set(series["location_key"].to_pylist()) == {None}
 print("OK")
