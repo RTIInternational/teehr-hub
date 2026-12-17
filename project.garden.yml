@@ -34,7 +34,7 @@ environments:
       teehrCoreVersion: 6ee4e2a6ac970c28903bb81aa380d1162ef1d0d0
       # teehr-icechunk commit (its v1 line, main) for the v1 gridded flows' image; the legacy
       # image keeps devTeehrIcechunkVersion.
-      teehrIcechunkVersion: 76dfa42bc3cf2f47a345c4db921ce6bdd12ee918
+      teehrIcechunkVersion: b80a8c88e815d4e096d155d804e33b66891237ae
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
       v1TeehrVersion: 211d3b14a7e9a93ad0d5f76a76dcc506408b539c
       stableTeehrVersion: place-holder # Needed for sync to work for some reason.
@@ -111,7 +111,7 @@ environments:
       teehrCoreVersion: 6ee4e2a6ac970c28903bb81aa380d1162ef1d0d0
       # teehr-icechunk commit (its v1 line, main) for the v1 gridded flows' image; the legacy
       # image keeps devTeehrIcechunkVersion.
-      teehrIcechunkVersion: 76dfa42bc3cf2f47a345c4db921ce6bdd12ee918
+      teehrIcechunkVersion: b80a8c88e815d4e096d155d804e33b66891237ae
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
       v1TeehrVersion: 211d3b14a7e9a93ad0d5f76a76dcc506408b539c
       stableTeehrVersion: v0.8.0
