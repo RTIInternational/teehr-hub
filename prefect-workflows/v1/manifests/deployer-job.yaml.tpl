@@ -24,9 +24,22 @@ spec:
         # Passed on to the flows' jobs (the deployments' job variables).
         - name: PREFECT_TEEHR_V1_IMAGE
           value: ${actions.build.teehr-prefect-v1-image.outputs.deploymentImageId}
+        - name: PREFECT_TEEHR_V1_GRIDDED_IMAGE
+          value: ${actions.build.teehr-prefect-v1-gridded-image.outputs.deploymentImageId}
         - name: TEEHR_NAMESPACE
           value: ${environment.namespace}
         ${if environment.name == "local"}
+        # Local S3's keys, for the gridded flows' Icechunk repos (tables use vended credentials).
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: local-s3-secrets
+              key: accesskey
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: local-s3-secrets
+              key: secretkey
         - name: REMOTE_CATALOG_S3_ENDPOINT
           value: ${var.polaris.catalogS3Endpoint}
         - name: REMOTE_CATALOG_S3_PATH_STYLE_ACCESS
@@ -46,6 +59,11 @@ spec:
           value: teehr-platform-automation
         - name: POLARIS_DEFAULT_REALM
           value: ${var.polaris.defaultRealm}
+        # The gridded flows' Icechunk repos.
+        - name: ICECHUNK_BUCKET
+          value: ${var.icechunk.bucket}
+        - name: ICECHUNK_PREFIX
+          value: ${var.icechunk.prefix}
         resources:
           requests:
             cpu: 250m
