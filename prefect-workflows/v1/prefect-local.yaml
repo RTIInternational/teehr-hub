@@ -44,6 +44,37 @@ definitions:
           value: worker
           effect: NoSchedule
 
+  # Gridded ingests (Icechunk repos): the gridded image, writing local S3 with its keys.
+  work_pool_gridded: &work_pool_gridded
+    name: kubernetes-pool
+    job_variables:
+      image: "{{ $PREFECT_TEEHR_V1_GRIDDED_IMAGE }}"
+      image_pull_policy: Always
+      namespace: "{{ $TEEHR_NAMESPACE }}"
+      service_account_name: prefect-job
+      finished_job_ttl: 300
+      job_watch_timeout_seconds: 900
+      pod_watch_timeout_seconds: 300
+      env:
+        PREFECT_LOGGING_LEVEL: INFO
+        PREFECT_LOGGING_EXTRA_LOGGERS: teehr_core,teehr_icechunk
+        ZARR_ASYNC__CONCURRENCY: "128"
+        AWS_REGION: "{{ $AWS_REGION }}"
+        AWS_ACCESS_KEY_ID: "{{ $AWS_ACCESS_KEY_ID }}"
+        AWS_SECRET_ACCESS_KEY: "{{ $AWS_SECRET_ACCESS_KEY }}"
+        REMOTE_CATALOG_S3_ENDPOINT: "{{ $REMOTE_CATALOG_S3_ENDPOINT }}"
+        ICECHUNK_BUCKET: "{{ $ICECHUNK_BUCKET }}"
+        ICECHUNK_PREFIX: "{{ $ICECHUNK_PREFIX }}"
+      tolerations:
+        - key: teehr-hub/dedicated
+          operator: Equal
+          value: worker
+          effect: NoSchedule
+        - key: teehr-hub_dedicated
+          operator: Equal
+          value: worker
+          effect: NoSchedule
+
   # Calls the control plane and waits (the runs themselves are its jobs): a small pod.
   work_pool_control_plane: &work_pool_control_plane
     name: kubernetes-pool
@@ -269,3 +300,186 @@ deployments:
       limit: 1
       collision_strategy: CANCEL_NEW
     work_pool: *work_pool
+
+
+  # Gridded ingests (Icechunk repos), on the gridded image and teehr-icechunk's v1 line: the NWM 3.1
+  # repos still being updated, and the GEFS reforecast for testing its mean areal.
+  # They write their own copies of the repos (base_prefix icechunk-ingests-v1), compared with legacy's. Set
+  # in the parameters: a field's default is the deployer's ICECHUNK_PREFIX, which the UI's run form sends.
+  - name: v1-ingest-nwm31-forcing-analysis-assim-icechunk
+    version:
+    tags: []
+    description: >-
+      Ingest NWM 3.1 forcing analysis/assimilation RAINRATE grids (CONUS) into an IceChunk S3
+      repository using VirtualiZarr, then build map overviews. Full resolution stays virtual
+      (/references, read from noaa-nwm-pds); nothing is materialized.
+    entrypoint: flows/ingest_gridded.py:ingest_gridded_data
+    parameters: {
+      "args": {
+        "source": {"type": "nwm", "nwm_configuration": "forcing_analysis_assim", "nwm_version": "nwm31", "bucket": "s3://noaa-nwm-pds", "t_minus_hours": [2]},
+        "base_prefix": "icechunk-ingests-v1",
+        # No 2x level: tiles at those zooms read the full resolution fast enough
+        "overview_factors": [4, 8],
+        "num_lookback_days": 1,
+        # Upsert, so a re-issued file is re-referenced; a virtual reference to a changed file can't be read
+        "write_mode": "upsert",
+        # If materialized: 256 x 256 chunks encode 3.4x faster than 128 x 128, with about the same point reads
+        "chunk_size": 256,
+        "x_dim": "x",
+        "y_dim": "y",
+        "fallback_source_crs": "+proj=lcc +lat_0=40 +lon_0=-97 +lat_1=30 +lat_2=60 +x_0=0 +y_0=0 +R=6370000 +units=m +no_defs",
+        "xconcat_kwargs": {
+          "coords": "minimal",
+          "data_vars": "minimal",
+          "compat": "override",
+          "join": "override",
+          "combine_attrs": "override"
+        }
+      }
+    }
+    work_pool: *work_pool_gridded
+
+  - name: v1-ingest-nwm31-forcing-analysis-assim-hawaii-icechunk
+    version:
+    tags: []
+    description: >-
+      Ingest NWM 3.1 forcing analysis/assimilation RAINRATE grids (Hawaii, tm02) into an IceChunk S3
+      repository, then build map overviews. Full resolution stays virtual (/references, read from
+      s3://noaa-nwm-pds); nothing is materialized. Backfill the version's start (2026-08-18) with start_dt.
+    entrypoint: flows/ingest_gridded.py:ingest_gridded_data
+    parameters: {
+      "args": {
+        "source": {"type": "nwm", "nwm_configuration": "forcing_analysis_assim_hawaii", "nwm_version": "nwm31", "grid": "nwm_hawaii_forcing", "bucket": "s3://noaa-nwm-pds", "t_minus_hours": [2]},
+        "base_prefix": "icechunk-ingests-v1",
+        # No 2x level: tiles at those zooms read the full resolution fast enough
+        "overview_factors": [4, 8],
+        "num_lookback_days": 1,
+        # Upsert, so a re-issued file is re-referenced; a virtual reference to a changed file can't be read
+        "write_mode": "upsert",
+        "write_materialized": false,
+        "x_dim": "x",
+        "y_dim": "y",
+        # v2.x files have no crs variable
+        "fallback_source_crs": "+proj=lcc +lat_0=20.6 +lon_0=-157.42 +lat_1=10 +lat_2=30 +x_0=0 +y_0=0 +R=6370000 +units=m +no_defs",
+        "xconcat_kwargs": {
+          "coords": "minimal",
+          "data_vars": "minimal",
+          "compat": "override",
+          "join": "override",
+          "combine_attrs": "override"
+        }
+      }
+    }
+    work_pool: *work_pool_gridded
+
+  - name: v1-ingest-nwm31-forcing-short-range-icechunk
+    version:
+    tags: []
+    description: >-
+      Ingest NWM 3.1 forcing short range RAINRATE forecasts (CONUS, hourly cycles, leads 1-18) into an
+      IceChunk S3 repository, one step per (cycle, lead), then build map overviews. Full resolution stays
+      virtual (/references, read from noaa-nwm-pds); nothing is materialized.
+    entrypoint: flows/ingest_gridded.py:ingest_gridded_data
+    parameters: {
+      "args": {
+        "source": {"type": "nwm", "nwm_configuration": "forcing_short_range", "nwm_version": "nwm31", "bucket": "s3://noaa-nwm-pds"},
+        "base_prefix": "icechunk-ingests-v1",
+        # No 2x level: tiles at those zooms read the full resolution fast enough
+        "overview_factors": [4, 8],
+        "num_lookback_days": 1,
+        # Upsert, so a re-issued file is re-referenced; a virtual reference to a changed file can't be read
+        "write_mode": "upsert",
+        "chunk_size": 256,
+        "x_dim": "x",
+        "y_dim": "y",
+        "fallback_source_crs": "+proj=lcc +lat_0=40 +lon_0=-97 +lat_1=30 +lat_2=60 +x_0=0 +y_0=0 +R=6370000 +units=m +no_defs",
+        "xconcat_kwargs": {
+          "coords": "minimal",
+          "data_vars": "minimal",
+          "compat": "override",
+          "join": "override",
+          "combine_attrs": "override"
+        }
+      }
+    }
+    work_pool: *work_pool_gridded
+
+  - name: v1-build-nwm31-forcing-analysis-assim-icechunk-overviews
+    version:
+    tags: []
+    description: Build map overviews for the NWM 3.1 forcing analysis/assimilation IceChunk repository
+    entrypoint: flows/ingest_gridded.py:build_overviews
+    parameters: {
+      "args": {
+        # The source names the repo and its overview packing
+        "source": {"type": "nwm", "nwm_configuration": "forcing_analysis_assim", "nwm_version": "nwm31"},
+        "base_prefix": "icechunk-ingests-v1",
+        "overview_factors": [4, 8]
+      }
+    }
+    work_pool: *work_pool_gridded
+
+  - name: v1-process-gridded-segment
+    version:
+    tags: []
+    description: >-
+      One segment of a v1 gridded run that fans out (max_child_runs > 0): references or overviews, started by
+      v1-ingest-* or v1-build-*-overviews. Not run on its own. CONUS overview batches peak near 7 GB.
+    entrypoint: flows/ingest_gridded.py:process_gridded_segment
+    work_pool: *work_pool_gridded
+
+  - name: v1-ingest-gefs-v12-reforecast-0p25-icechunk
+    version:
+    tags: []
+    concurrency_limit:
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+    description: >-
+      Reference the NOAA GEFS v12 reforecast (2000-2019, days 1-10 at 0.25 degrees, leads 3-240 h) in an Icechunk repository, from
+      the GRIB2 files' indexes on noaa-gefs-retrospective. References only. Run on demand with start_dt/end_dt;
+      segments fan out as v1-process-gridded-segment runs. Kept under icechunk-unserved, as the tile server can't
+      decode GRIB yet.
+    entrypoint: flows/ingest_gridded.py:ingest_gridded_data
+    parameters: {
+      "args": {
+        "source": {"type": "gefs-v12-reforecast", "grid": "0p25"},
+        "base_prefix": "icechunk-unserved-v1",
+        "start_dt": "2000-01-01",
+        "end_dt": "2019-12-31",
+        "write_mode": "upsert",
+        "write_materialized": false,
+        "build_overviews_on_ingest": false,
+        "x_dim": "longitude",
+        "y_dim": "latitude",
+        "max_child_runs": 8
+      }
+    }
+    work_pool: *work_pool_gridded
+
+  - name: v1-ingest-gefs-v12-reforecast-0p50-icechunk
+    version:
+    tags: []
+    concurrency_limit:
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+    description: >-
+      Reference the NOAA GEFS v12 reforecast (2000-2019, up to 35 days at 0.5 degrees, leads 3-840 h) in an Icechunk repository, from
+      the GRIB2 files' indexes on noaa-gefs-retrospective. References only. Run on demand with start_dt/end_dt;
+      segments fan out as v1-process-gridded-segment runs. Kept under icechunk-unserved, as the tile server can't
+      decode GRIB yet.
+    entrypoint: flows/ingest_gridded.py:ingest_gridded_data
+    parameters: {
+      "args": {
+        "source": {"type": "gefs-v12-reforecast", "grid": "0p50"},
+        "base_prefix": "icechunk-unserved-v1",
+        "start_dt": "2000-01-01",
+        "end_dt": "2019-12-31",
+        "write_mode": "upsert",
+        "write_materialized": false,
+        "build_overviews_on_ingest": false,
+        "x_dim": "longitude",
+        "y_dim": "latitude",
+        "max_child_runs": 8
+      }
+    }
+    work_pool: *work_pool_gridded
