@@ -2,8 +2,7 @@
 
 The repo flows (Icechunk ingests and their overviews) take teehr-icechunk's input models; this
 module gives them this deployment's bucket, prefix and dims, and its sources: NWM forcing and the
-GEFS v12 reforecast, both from :mod:`teehr_icechunk.sources`. The weights flow takes
-:class:`BuildWeightsInput`.
+GEFS v12 reforecast, both from :mod:`teehr_icechunk.sources`.
 """
 
 import os
@@ -71,43 +70,4 @@ class IngestGriddedDataInput(BuildOverviewsDataInput, ic_models.IngestGriddedDat
             "combine_attrs": "override",
         },
         description="Extra keyword arguments to xr.concat when building the virtual dataset",
-    )
-
-
-class BuildWeightsInput(_Defaults):
-    """Arguments of ``build_weights``: a layer's coverage weights on a repo's grid."""
-
-    repo_name: str = Field(..., description="The Icechunk repo whose grid the weights index")
-    layer: str = Field(
-        ..., description="The layer whose polygons are weighted (`<name>`, or `public.<name>`)"
-    )
-    namespace: str = Field(default="public", description="The project the weights dataset is in")
-    grid_variable_name: str | None = Field(
-        default=None,
-        description="Variable used as the grid's template (its geometry only); default: the first",
-    )
-    grid_name: str | None = Field(
-        default=None,
-        description="The grid's name; defaults to the repo's grid_name, and must match it",
-    )
-    weights_method: str = Field(
-        default="exactextract_coverage",
-        description="How the weights are computed; another method means another weights dataset",
-    )
-    min_valid_coverage: float = Field(
-        default=0.9,
-        ge=0,
-        le=1,
-        description="Polygons with less of their area inside the grid are dropped",
-    )
-    dataset_name: str | None = Field(
-        default=None,
-        description=(
-            "Name for the weights dataset if the layer has none on this grid yet; "
-            "defaults to <grid_name>_<layer>_weights"
-        ),
-    )
-    s3_storage_kwargs: dict[str, Any] = Field(
-        default={"from_env": True},
-        description="Extra keyword arguments to ic.s3_storage for the repo",
     )
