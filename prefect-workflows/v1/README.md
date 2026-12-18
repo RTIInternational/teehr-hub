@@ -61,6 +61,12 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
   readers read what v1 writes. On KinD they write their own copies (`icechunk-ingests-v1`), side by
   side with legacy's; on use1 one writer per repo: pause a repo's legacy deployment, then turn on its
   `v1-` schedule.
+- `flows/weights.py`: build a layer's coverage weights on a repo's grid (teehr-icechunk's
+  exactextract coverage) into the layer's `weights` dataset on that grid, registered on first use
+  (`<grid_name>_<layer>_weights`) and replaced whole by each run, with teehr-core's
+  `WeightsDatasets`. Each row keeps its polygon's `geometry_hash` from the layer snapshot it was
+  built from. Runs in the gridded image, which reads the repos and writes the catalog. Deployed as
+  `v1-build-weights`, by hand.
 - `tests/smoke_derived.py`: the flow against a throwaway local catalog, in the image.
 - `tests/smoke_evaluations.py`: the run-evaluations flow against a fake control plane.
 - `tests/smoke_inventory.py`: the series-inventory flow against a throwaway local catalog and a fake control plane.
@@ -69,6 +75,7 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
 - `tests/smoke_ingest_nwm.py`: the NWM ingest flow against a throwaway local catalog and a fake GCS.
 - `tests/smoke_ingest_gridded.py`: the gridded ingest flows on local repos and NWM-like files, in this
   process and fanned out as child runs; every gridded deployment's parameters validate.
+- `tests/smoke_weights.py`: the weights flow on a local repo and catalog and a fake control plane.
 
 ## Credentials
 

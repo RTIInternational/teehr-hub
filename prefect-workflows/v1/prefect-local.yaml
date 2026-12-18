@@ -44,7 +44,8 @@ definitions:
           value: worker
           effect: NoSchedule
 
-  # Gridded ingests (Icechunk repos): the gridded image, writing local S3 with its keys.
+  # Gridded ingests and weights (Icechunk repos): the gridded image, writing local S3 with its
+  # keys, and the catalog (weights) as the flows' service account.
   work_pool_gridded: &work_pool_gridded
     name: kubernetes-pool
     job_variables:
@@ -63,6 +64,12 @@ definitions:
         AWS_ACCESS_KEY_ID: "{{ $AWS_ACCESS_KEY_ID }}"
         AWS_SECRET_ACCESS_KEY: "{{ $AWS_SECRET_ACCESS_KEY }}"
         REMOTE_CATALOG_S3_ENDPOINT: "{{ $REMOTE_CATALOG_S3_ENDPOINT }}"
+        REMOTE_CATALOG_REST_URI: "{{ $REMOTE_CATALOG_REST_URI }}"
+        REMOTE_WAREHOUSE_IDENTIFIER: "{{ $REMOTE_WAREHOUSE_IDENTIFIER }}"
+        REMOTE_CATALOG_S3_PATH_STYLE_ACCESS: "{{ $REMOTE_CATALOG_S3_PATH_STYLE_ACCESS }}"
+        POLARIS_OAUTH2_SERVER_URI: "{{ $POLARIS_OAUTH2_SERVER_URI }}"
+        POLARIS_CLIENT_ID: "{{ $POLARIS_CLIENT_ID }}"
+        POLARIS_DEFAULT_REALM: "{{ $POLARIS_DEFAULT_REALM }}"
         ICECHUNK_BUCKET: "{{ $ICECHUNK_BUCKET }}"
         ICECHUNK_PREFIX: "{{ $ICECHUNK_PREFIX }}"
       tolerations:
@@ -415,6 +422,26 @@ deployments:
         "source": {"type": "nwm", "nwm_configuration": "forcing_analysis_assim", "nwm_version": "nwm31"},
         "base_prefix": "icechunk-ingests-v1",
         "overview_factors": [4, 8]
+      }
+    }
+    work_pool: *work_pool_gridded
+
+  - name: v1-build-weights
+    version:
+    tags: []
+    concurrency_limit:
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+    description: >-
+      Build a layer's coverage weights on a repo's grid into its weights dataset (registered on first use);
+      a rerun replaces them. On demand; by default the Phase 3 pilot's pair, hf22_hi_divides on the NWM 3.1
+      Hawaii analysis grid.
+    entrypoint: flows/weights.py:build_weights
+    parameters: {
+      "args": {
+        "repo_name": "nwm31_forcing_analysis_assim_hawaii",
+        "layer": "hf22_hi_divides",
+        "base_prefix": "icechunk-ingests-v1"
       }
     }
     work_pool: *work_pool_gridded

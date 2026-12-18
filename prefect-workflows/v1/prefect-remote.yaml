@@ -114,8 +114,9 @@ definitions:
           value: worker
           effect: NoSchedule
 
-  # Gridded ingests (Icechunk repos): the gridded image, writing the repos' bucket as the
-  # prefect-job service account (IRSA), as legacy's do. Sized as legacy's medium and large.
+  # Gridded ingests and weights (Icechunk repos): the gridded image, writing the repos' bucket as
+  # the prefect-job service account (IRSA), as legacy's do, and the catalog (weights) as the
+  # flows' service account. Sized as legacy's medium and large.
   gridded_vars: &gridded_vars
     image: "{{ $PREFECT_TEEHR_V1_GRIDDED_IMAGE }}"
     image_pull_policy: Always
@@ -129,6 +130,11 @@ definitions:
       PREFECT_LOGGING_EXTRA_LOGGERS: teehr_core,teehr_icechunk
       ZARR_ASYNC__CONCURRENCY: "128"
       AWS_REGION: "{{ $AWS_REGION }}"
+      REMOTE_CATALOG_REST_URI: "{{ $REMOTE_CATALOG_REST_URI }}"
+      REMOTE_WAREHOUSE_IDENTIFIER: "{{ $REMOTE_WAREHOUSE_IDENTIFIER }}"
+      POLARIS_OAUTH2_SERVER_URI: "{{ $POLARIS_OAUTH2_SERVER_URI }}"
+      POLARIS_CLIENT_ID: "{{ $POLARIS_CLIENT_ID }}"
+      POLARIS_DEFAULT_REALM: "{{ $POLARIS_DEFAULT_REALM }}"
       ICECHUNK_BUCKET: "{{ $ICECHUNK_BUCKET }}"
       ICECHUNK_PREFIX: "{{ $ICECHUNK_PREFIX }}"
     tolerations:
@@ -813,6 +819,25 @@ deployments:
       }
     }
     work_pool: *work_pool_gridded_medium
+
+  - name: v1-build-weights
+    version:
+    tags: []
+    concurrency_limit:
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+    description: >-
+      Build a layer's coverage weights on a repo's grid into its weights dataset (registered on first use);
+      a rerun replaces them. On demand; by default the Phase 3 pilot's pair, hf22_hi_divides on the NWM 3.1
+      Hawaii analysis grid.
+    entrypoint: flows/weights.py:build_weights
+    parameters: {
+      "args": {
+        "repo_name": "nwm31_forcing_analysis_assim_hawaii",
+        "layer": "hf22_hi_divides"
+      }
+    }
+    work_pool: *work_pool_gridded_large
 
   - name: v1-process-gridded-segment
     version:
