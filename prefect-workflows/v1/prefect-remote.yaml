@@ -115,7 +115,8 @@ definitions:
           effect: NoSchedule
 
   # Gridded ingests (Icechunk repos): the gridded image, writing the repos' bucket as the
-  # prefect-job service account (IRSA), as legacy's do. Sized as legacy's medium and large.
+  # prefect-job service account (IRSA), as legacy's do, and reporting to the control plane's repo
+  # registry as the flows' service account. Sized as legacy's medium and large.
   gridded_vars: &gridded_vars
     image: "{{ $PREFECT_TEEHR_V1_GRIDDED_IMAGE }}"
     image_pull_policy: Always
@@ -131,6 +132,8 @@ definitions:
       AWS_REGION: "{{ $AWS_REGION }}"
       ICECHUNK_BUCKET: "{{ $ICECHUNK_BUCKET }}"
       ICECHUNK_PREFIX: "{{ $ICECHUNK_PREFIX }}"
+      POLARIS_OAUTH2_SERVER_URI: "{{ $POLARIS_OAUTH2_SERVER_URI }}"
+      POLARIS_CLIENT_ID: "{{ $POLARIS_CLIENT_ID }}"
     tolerations:
       - key: teehr-hub/dedicated
         operator: Equal
@@ -140,6 +143,15 @@ definitions:
         operator: Equal
         value: worker
         effect: NoSchedule
+  # Reads repos' metadata only (the repo registry's sync).
+  work_pool_gridded_small: &work_pool_gridded_small
+    name: kubernetes-pool
+    job_variables:
+      <<: *gridded_vars
+      cpu_request: "1"
+      memory_request: 2Gi
+      node_selector:
+        teehr-hub/nodegroup-name: driver-r5-xlarge
   work_pool_gridded_medium: &work_pool_gridded_medium
     name: kubernetes-pool
     job_variables:
@@ -822,3 +834,19 @@ deployments:
       v1-ingest-* or v1-build-*-overviews. Not run on its own. CONUS overview batches peak near 7 GB.
     entrypoint: flows/ingest_gridded.py:process_gridded_segment
     work_pool: *work_pool_gridded_medium
+
+  # The control plane's repo registry (teehr-cloud-core ADR-0021): the repos runs read, under the prefix
+  # xpublish-api serves. v1 ingests writing there report their commits; this registers repos by name (pass
+  # names once) and refreshes every registered one from the repo, for those other writers change.
+  - name: v1-sync-repos
+    description: Register Icechunk repos by name and refresh public's registered repos from the repos themselves
+    entrypoint: flows/repos.py:sync_repos
+    parameters:
+      namespace: public
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_gridded_small
+    schedule:
+      cron: "50 * * * *"
+      active: false

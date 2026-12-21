@@ -26,6 +26,7 @@ from teehr_icechunk.sources import listing_frame
 from teehr_icechunk.sources.nwm.forcing import NWMForcing
 
 import flows.ingest_gridded as ing
+from flows import repos
 from flows.gridded_inputs import BuildOverviewsDataInput, IngestGriddedDataInput
 
 ROOT = Path(ing.__file__).resolve().parents[1]
@@ -128,11 +129,24 @@ def check(open_repo):
     assert (attrs["teehr:variable_name"], attrs["teehr:unit_name"]) == ("rainrate_hourly_mean", "mm/s"), attrs
 
 
+# The commit is reported to the repo registry when the repo is under the served prefix
+reports = []
+ing.report_repo = lambda *args, **kwargs: reports.append((args, kwargs))
+ing.served_prefix = lambda: "unused"
+
 with prefect_test_harness():
     # In this run: references, then overviews
     open_repo = use_repo("in_process")
     run()
     check(open_repo)
+    [(args, kwargs)] = reports
+    assert args[0] == "public" and args[2] == f"s3://unused/unused/{args[1]}", args
+    assert kwargs["mode"] == "upsert" and kwargs["last_step"] == HOURS[-1], kwargs
+    state = repos.repo_state(open_repo())
+    assert (state["grid_name"], state["append_dim"]) == ("nwm30_conus_forcing", "time"), state
+    assert [v["name"] for v in state["variables"]] == ["RAINRATE"], state["variables"]
+    assert (state["first_step"], state["last_step"]) == (HOURS[0].isoformat(), HOURS[-1].isoformat()), state
+    ing.served_prefix = lambda: "icechunk"  # a copy elsewhere isn't reported
 
     # Fanned out: segments of a day as child runs, from their JSON parameters
     stages = []
@@ -153,5 +167,6 @@ with prefect_test_harness():
     run(max_child_runs=2, segment_steps=24, num_shard_chunks=6)
     assert stages.count("references") == 2 and stages.count("overviews") == 2, stages
     check(open_repo)
+    assert len(reports) == 1, reports
 
 print("OK")

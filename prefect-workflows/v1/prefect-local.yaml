@@ -44,7 +44,8 @@ definitions:
           value: worker
           effect: NoSchedule
 
-  # Gridded ingests (Icechunk repos): the gridded image, writing local S3 with its keys.
+  # Gridded ingests (Icechunk repos): the gridded image, writing local S3 with its keys, and reporting
+  # to the control plane's repo registry as the flows' service account.
   work_pool_gridded: &work_pool_gridded
     name: kubernetes-pool
     job_variables:
@@ -65,6 +66,8 @@ definitions:
         REMOTE_CATALOG_S3_ENDPOINT: "{{ $REMOTE_CATALOG_S3_ENDPOINT }}"
         ICECHUNK_BUCKET: "{{ $ICECHUNK_BUCKET }}"
         ICECHUNK_PREFIX: "{{ $ICECHUNK_PREFIX }}"
+        POLARIS_OAUTH2_SERVER_URI: "{{ $POLARIS_OAUTH2_SERVER_URI }}"
+        POLARIS_CLIENT_ID: "{{ $POLARIS_CLIENT_ID }}"
       tolerations:
         - key: teehr-hub/dedicated
           operator: Equal
@@ -426,6 +429,19 @@ deployments:
       One segment of a v1 gridded run that fans out (max_child_runs > 0): references or overviews, started by
       v1-ingest-* or v1-build-*-overviews. Not run on its own. CONUS overview batches peak near 7 GB.
     entrypoint: flows/ingest_gridded.py:process_gridded_segment
+    work_pool: *work_pool_gridded
+
+  # The control plane's repo registry (teehr-cloud-core ADR-0021): the repos runs read, under the prefix
+  # xpublish-api serves. v1 ingests writing there report their commits; this registers repos by name (pass
+  # names once) and refreshes every registered one from the repo, for those other writers change.
+  - name: v1-sync-repos
+    description: Register Icechunk repos by name and refresh public's registered repos from the repos themselves
+    entrypoint: flows/repos.py:sync_repos
+    parameters:
+      namespace: public
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
     work_pool: *work_pool_gridded
 
   - name: v1-ingest-gefs-v12-reforecast-0p25-icechunk

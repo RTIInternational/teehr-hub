@@ -5,7 +5,8 @@ v1 line, with no legacy teehr: sources, vocabulary and the run model all come fr
 Repos are laid out as legacy writes them, and keep the ``teehr:*`` attributes legacy readers
 (mean areal values, the dashboard) use, so either can write a repo the other reads.
 
-- ``ingest_gridded_data``: source files to ``/references``, optionally ``/data``, then overviews.
+- ``ingest_gridded_data``: source files to ``/references``, optionally ``/data``, then overviews; the
+  commit is reported to the control plane's repo registry (:mod:`flows.repos`).
 - ``build_overviews``: rebuild a repo's overviews (e.g. after changing their factors).
 - ``process_gridded_segment``: one segment of a run that fans out (``max_child_runs``).
 """
@@ -27,6 +28,7 @@ from teehr_icechunk.sources import ReferenceSource
 from teehr_icechunk.vocabulary import record_teehr_attrs
 
 from flows.gridded_inputs import BuildOverviewsDataInput, IngestGriddedDataInput
+from flows.repos import PLATFORM, report_repo, served_prefix
 
 # Show the package's progress in the run logs: PREFECT_LOGGING_EXTRA_LOGGERS attaches Prefect's
 # handlers, not a level, so the logger would otherwise inherit the root's WARNING
@@ -82,6 +84,11 @@ def ingest_gridded_data(args: IngestGriddedDataInput) -> None:
         build_overviews(args)
     # Last, so every group (new overview levels too) gets them
     record_teehr_attrs(repo, source.teehr_mappings())
+    # Only repos runs read (xpublish-api's prefix) are registered; comparison copies aren't
+    if args.base_prefix == served_prefix():
+        location = f"s3://{args.dest_bucket}/{args.base_prefix}/{args.repo_name}"
+        report_repo(PLATFORM, args.repo_name, location, repo, mode=args.write_mode,
+                    first_step=start_dt, last_step=end_dt)  # fmt: skip
 
 
 @flow(flow_run_name="build-overviews", timeout_seconds=3 * 60 * 60)
