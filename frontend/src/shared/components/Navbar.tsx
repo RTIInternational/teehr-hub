@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { useAuth } from '@/shared/auth';
 
+import UnitsToggle from './UnitsToggle';
+
 const JUPYTERHUB_URL =
   import.meta.env.VITE_JUPYTERHUB_URL || 'https://hub.teehr.local.app.garden/hub/spawn';
 
@@ -183,6 +185,10 @@ const Navbar = () => {
                 <Dropdown.ItemText className="text-wrap" style={{ overflowWrap: 'anywhere' }}>
                   Signed in as {username || 'user'}
                 </Dropdown.ItemText>
+                <Dropdown.ItemText>
+                  <UnitsToggle />
+                </Dropdown.ItemText>
+                <Dropdown.Divider />
                 <Dropdown.Item as={Link} to="/tokens">
                   Personal tokens
                 </Dropdown.Item>

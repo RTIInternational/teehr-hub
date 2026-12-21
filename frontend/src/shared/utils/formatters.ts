@@ -73,6 +73,14 @@ export const formatUnitName = (unitName: string | null) => {
     inches: 'in',
     meters: 'm',
     feet: 'ft',
+    // The v1 API's UCUM symbols (its units' labels).
+    '[cft_i]/s': 'ft³/s',
+    cel: '°C',
+    '[degf]': '°F',
+    '[ft_i]': 'ft',
+    '[in_i]': 'in',
+    '[in_i]/h': 'in/h',
+    m3: 'm³',
   };
 
   // Return override if exists, otherwise return raw string

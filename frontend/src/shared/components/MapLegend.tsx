@@ -1,4 +1,5 @@
 // Shared Map Legend Component - shows color scale for any dashboard
+import { usePreferredUnit } from '@/shared/preferences';
 import { getMetricDisplay, getMetricLabel, metricDisplay } from '@/shared/utils/mapMetrics';
 
 type MapLegendProps = {
@@ -6,12 +7,13 @@ type MapLegendProps = {
 };
 
 const MapLegend = ({ metric }: MapLegendProps) => {
+  const flowUnit = usePreferredUnit('volume_flow');
   if (!metric) return null;
 
-  const display = getMetricDisplay(metric);
+  const display = getMetricDisplay(metric, flowUnit);
   if (!display) return null;
 
-  const metricLabel = getMetricLabel(metric);
+  const metricLabel = getMetricLabel(metric, flowUnit);
 
   return (
     <div

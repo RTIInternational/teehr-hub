@@ -111,7 +111,7 @@ def ingest_nrds_streamflow(
         Defaults to legacy's name (:func:`dataset_name`).
     namespace : str, default "public"
     crosswalk : str, default "usgs_nrds22"
-        Pairs ``observed``'s gages (left) with the reaches (right, ``nrds22-<id>``).
+        Pairs ``observed``'s gages (left) with the reaches (right, their feature ids).
     observed : str, default "usgs_inst_streamflow"
         The dataset whose location layer holds the gages.
     where : str
@@ -149,9 +149,9 @@ def ingest_nrds_streamflow(
     log = get_run_logger()
     dataset = dataset or dataset_name(model, configuration)
     cat = catalog()
-    keys = reaches(cat, namespace, crosswalk, observed, where, nrds.PREFIX)
+    keys = reaches(cat, namespace, crosswalk, observed, where)
     if not keys:
-        raise ValueError(f"no {nrds.PREFIX} reaches in {namespace}.{crosswalk} for {where!r}")
+        raise ValueError(f"no reaches in {namespace}.{crosswalk} for {where!r}")
     end = end or datetime.now(UTC)
     start = start or latest_cycle(cat, namespace, dataset) or (
         end - timedelta(days=lookback_days)

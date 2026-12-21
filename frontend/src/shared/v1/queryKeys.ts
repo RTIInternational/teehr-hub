@@ -11,6 +11,8 @@ import type { Filter } from './filters';
 export const keys = {
   all: ['v1'] as const,
   me: () => [...keys.all, 'me'] as const,
+  preferences: () => [...keys.me(), 'preferences'] as const,
+  units: () => [...keys.all, 'domains', 'units'] as const,
   tokens: () => [...keys.all, 'tokens'] as const,
   projects: () => [...keys.all, 'projects'] as const,
   project: (project: string) => [...keys.all, 'project', project] as const,

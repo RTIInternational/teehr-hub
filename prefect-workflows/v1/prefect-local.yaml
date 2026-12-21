@@ -90,6 +90,17 @@ deployments:
       collision_strategy: CANCEL_NEW
     work_pool: *work_pool
 
+  - name: v1-maintain-tables
+    description: Lay out and tidy the public tables, without Spark (by hand)
+    entrypoint: flows/maintenance.py:maintain_tables
+    parameters:
+      namespace: public
+      delete_orphans: false
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool
+
   - name: v1-build-usgs-streamflow-percentiles
     description: Build public.usgs_inst_streamflow_percentiles from public.usgs_inst_streamflow
     entrypoint: flows/derived.py:build_derived_dataset

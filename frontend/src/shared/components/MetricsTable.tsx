@@ -6,7 +6,9 @@ import { Button, ButtonGroup } from 'react-bootstrap';
 import type { TableProperties } from '@/shared/api/utils';
 import MultiSelectDropdown from '@/shared/components/MultiSelectDropdown';
 import SharedDataTable from '@/shared/components/SharedDataTable';
-import { formatUnknownValueForDisplay } from '@/shared/utils/formatters';
+import { usePreferredUnit } from '@/shared/preferences';
+import { formatUnitName, formatUnknownValueForDisplay } from '@/shared/utils/formatters';
+import { isFlowMetric } from '@/shared/utils/mapMetrics';
 import { leadTimeLabelStart } from '@/shared/v1';
 
 import './MetricsTable.css';
@@ -38,6 +40,10 @@ const MetricsTable = ({
   onViewModeChange, // Callback for view mode changes
 }: MetricsTableProps) => {
   const [internalViewMode, setInternalViewMode] = useState('table');
+  // A flow metric's column says the unit its values were read in.
+  const flowUnit = usePreferredUnit('volume_flow');
+  const headerText = (header: string) =>
+    isFlowMetric(header) && flowUnit ? `${header} (${formatUnitName(flowUnit)})` : header;
   const currentViewMode = onViewModeChange ? viewMode : internalViewMode;
   const setCurrentViewMode = onViewModeChange ? onViewModeChange : setInternalViewMode;
 
@@ -723,7 +729,7 @@ const MetricsTable = ({
                   padding: 0,
                 }}
               >
-                <span>{header}</span>
+                <span>{headerText(header)}</span>
                 <span
                   className="sort-indicator"
                   style={{

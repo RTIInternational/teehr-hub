@@ -2,27 +2,47 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 
 import type { MapMetric } from '@/shared/types/maps';
 import type { LngLatTuple } from '@/shared/types/maps';
+import { formatUnitName } from '@/shared/utils/formatters';
 
-export const getMetricDisplay = (metric: keyof typeof metricDisplay) => {
-  return metricDisplay[metric];
+/** Metrics in streamflow's unit (stops below are in m³/s), shown in the person's unit. */
+const FLOW_METRICS = new Set<string>(['average_primary']);
+/** m³/s per unit, for the flow units a person can choose (US or metric). */
+const M3S_PER: Record<string, number> = { 'm3/s': 1, '[cft_i]/s': 0.028316846592 };
+
+/** True when the metric is a flow, in the unit its results were read in. */
+export const isFlowMetric = (metric: string) => FLOW_METRICS.has(metric);
+
+/**
+ * How to show a metric. A flow metric's stops and label follow `unit`, the unit its
+ * values were read in (the person's streamflow unit); other metrics have no unit.
+ */
+export const getMetricDisplay = (metric: keyof typeof metricDisplay, unit?: string) => {
+  const display = metricDisplay[metric];
+  const per = unit ? M3S_PER[unit] : undefined;
+  if (!display || !per || !FLOW_METRICS.has(metric)) return display;
+  return {
+    ...display,
+    label: `${display.label} (${formatUnitName(unit!)})`,
+    stops: display.stops.map((stop) => Math.round(stop / per)),
+  };
 };
 
 // Helper function to get metric label display name
-export const getMetricLabel = (metric: keyof typeof metricDisplay) => {
-  const display = getMetricDisplay(metric);
+export const getMetricLabel = (metric: keyof typeof metricDisplay, unit?: string) => {
+  const display = getMetricDisplay(metric, unit);
   return display?.label || metric;
 };
 
-export const getMetricStops = (metric: keyof typeof metricDisplay) => {
-  const display = getMetricDisplay(metric);
+export const getMetricStops = (metric: keyof typeof metricDisplay, unit?: string) => {
+  const display = getMetricDisplay(metric, unit);
   return display?.stops || undefined;
 };
 
 // Helper function for metric color expression
-export const getMetricColorExpression = (metric: keyof typeof metricDisplay) => {
+export const getMetricColorExpression = (metric: keyof typeof metricDisplay, unit?: string) => {
   if (!metric) return '#0d6efd';
 
-  const display = getMetricDisplay(metric);
+  const display = getMetricDisplay(metric, unit);
   if (!display) return '#0d6efd';
 
   return [

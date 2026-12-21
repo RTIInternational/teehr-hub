@@ -46,6 +46,7 @@ export const SECTIONS: DocSection[] = [
       { slug: 'cli/reading', title: 'Reading data and results' },
       { slug: 'cli/dashboards', title: 'Dashboard specs' },
       { slug: 'cli/python', title: 'Python' },
+      { slug: 'cli/jupyter', title: 'Jupyter' },
     ],
   },
   {

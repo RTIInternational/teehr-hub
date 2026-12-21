@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Dropdown, Form } from 'react-bootstrap';
 
 import { byEvaluation, splitDataset, type Source } from '@/shared/evaluations';
+import { usePreferredUnit } from '@/shared/preferences';
 import type { MapMetric } from '@/shared/types/maps';
 import { getMetricLabel, isMapMetric } from '@/shared/utils/mapMetrics';
 
@@ -17,6 +18,7 @@ type Props = {
 
 /** The map's configuration (sources grouped by evaluation) and the metric it's colored by. */
 const EvaluationMapSettings = ({ sources, metrics, mapFilters, updateMapFilters }: Props) => {
+  const flowUnit = usePreferredUnit('volume_flow');
   const [show, setShow] = useState(false);
 
   return (
@@ -60,7 +62,7 @@ const EvaluationMapSettings = ({ sources, metrics, mapFilters, updateMapFilters 
               >
                 {metrics.map((m) => (
                   <option key={m} value={m}>
-                    {getMetricLabel(m)}
+                    {getMetricLabel(m, flowUnit)}
                   </option>
                 ))}
               </Form.Select>

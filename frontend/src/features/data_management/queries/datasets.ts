@@ -7,6 +7,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 
+import { formatUnitName } from '@/shared/utils/formatters';
 import { api, call, keys, type components } from '@/shared/v1';
 
 export const PROJECT = 'public';
@@ -68,7 +69,7 @@ async function loadCatalog(): Promise<DatasetRow[]> {
       name: d.name,
       role: ts.role,
       variable: ts.variable,
-      unit: ts.unit,
+      unit: formatUnitName(ts.unit ?? null),
       statistic: ts.statistic,
       period: ts.period,
       description: d.description,

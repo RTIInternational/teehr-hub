@@ -89,9 +89,8 @@ def domain_filter(configuration: str) -> str:
     return f"state_name is not null and state_name not in ({oconus})"
 
 
-def reaches(cat: Catalog, namespace: str, crosswalk: str, observed: str, where: str,
-            version: str) -> list[str]:  # fmt: skip
-    """The crosswalk's ``version`` reaches for ``observed``'s gages that match ``where``.
+def reaches(cat: Catalog, namespace: str, crosswalk: str, observed: str, where: str) -> list[str]:
+    """The crosswalk's reaches for ``observed``'s gages that match ``where``.
 
     Parameters
     ----------
@@ -105,8 +104,6 @@ def reaches(cat: Catalog, namespace: str, crosswalk: str, observed: str, where: 
         The dataset whose location layer holds the gages.
     where : str
         A row filter on the gages' layer, e.g. :func:`domain_filter`'s.
-    version : str
-        The reaches' key prefix; links to other versions' reaches are ignored.
 
     Returns
     -------
@@ -115,18 +112,17 @@ def reaches(cat: Catalog, namespace: str, crosswalk: str, observed: str, where: 
 
     Examples
     --------
-    The ``nwm31`` reaches at the Alaska gages:
+    The NWM 3.1 reaches at the Alaska gages:
 
     >>> reaches(cat, "public", "usgs_nwm31", "usgs_inst_streamflow",
-    ...         domain_filter("short_range_alaska"), "nwm31")
+    ...         domain_filter("short_range_alaska"))
     """
     gages = pa.array(location_keys(cat, namespace, observed, where), pa.string())
     links = cat.load_table((namespace, crosswalk)).scan(
         selected_fields=("left_key", "right_key")
     ).to_arrow()  # fmt: skip
     links = links.filter(pc.is_in(links["left_key"], gages))
-    keys = [k for k in links["right_key"].to_pylist() if k.startswith(f"{version}-")]
-    return sorted(set(keys))
+    return sorted(set(links["right_key"].to_pylist()))
 
 
 def latest_cycle(cat: Catalog, namespace: str, dataset: str) -> datetime | None:
@@ -242,7 +238,7 @@ def ingest_nwm_streamflow(
     dataset: str | None = None,
     namespace: str = "public",
     version: str = "nwm31",
-    crosswalk: str = "usgs_nwm31",
+    crosswalk: str | None = None,
     observed: str = "usgs_inst_streamflow",
     where: str | None = None,
     lookback_days: int = 1,
@@ -266,9 +262,11 @@ def ingest_nwm_streamflow(
         Defaults to legacy's name for the configuration (:func:`dataset_name`).
     namespace : str, default "public"
     version : str, default "nwm31"
-        The reaches' key prefix, and the NWM version the files are read as.
-    crosswalk : str, default "usgs_nwm31"
-        Pairs ``observed``'s gages (left) with the reaches (right).
+        The NWM version the files are read as.
+    crosswalk : str, optional
+        Pairs ``observed``'s gages (left) with the version's reaches (right); defaults to
+        ``usgs_<version>``. Reach keys are feature ids, the same in every version, so a
+        crosswalk is per version.
     observed : str, default "usgs_inst_streamflow"
         The dataset whose location layer holds the gages.
     where : str, optional
@@ -313,9 +311,10 @@ def ingest_nwm_streamflow(
     if configuration not in nwm.CONFIGURATIONS:
         raise ValueError(f"unknown configuration {configuration!r}: one of {nwm.CONFIGURATIONS}")
     dataset = dataset or dataset_name(configuration, version)
+    crosswalk = crosswalk or f"usgs_{version}"
     cat = catalog()
     where = where or domain_filter(configuration)
-    keys = reaches(cat, namespace, crosswalk, observed, where, version)
+    keys = reaches(cat, namespace, crosswalk, observed, where)
     end = end or datetime.now(UTC)
     start = start or latest_cycle(cat, namespace, dataset) or (
         end - timedelta(days=lookback_days)
@@ -324,7 +323,7 @@ def ingest_nwm_streamflow(
     log.info("NWM %s: %d reaches (gages: %s), %d files (cycles %s to %s) into %s.%s", configuration,
              len(keys), where, len(found), start, end, namespace, dataset)  # fmt: skip
     if not keys:
-        raise ValueError(f"no {version} reaches in {namespace}.{crosswalk} for the domain's gages")
+        raise ValueError(f"no reaches in {namespace}.{crosswalk} for the domain's gages")
     _check_columns(cat, namespace, dataset, configuration, found)
 
     batches = (
