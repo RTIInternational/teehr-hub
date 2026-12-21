@@ -47,8 +47,7 @@ make("usgs_inst_streamflow", bare, key, {"teehr.type": "timeseries", "teehr.unit
 make("usgs_nrds22", [{"name": n, "type": "string", "required": True, "doc": None}
                      for n in ("left_key", "right_key")], [], {"teehr.type": "crosswalk"})
 cat.load_table(("public", "usgs_nrds22")).append(pa.table({
-    "left_key": ["usgs-01", "usgs-02", "usgs-03", "usgs-01"],
-    "right_key": ["nrds22-101", "nrds22-202", "nrds22-303", "nwm31-101"]},
+    "left_key": ["usgs-01", "usgs-02", "usgs-03"], "right_key": ["101", "202", "303"]},
     schema=cat.load_table(("public", "usgs_nrds22")).schema().as_arrow()))
 make("nrds_v22_cfenom_short_range_series", series_columns(), ["series_key"],
      {"teehr.type": "series"})
