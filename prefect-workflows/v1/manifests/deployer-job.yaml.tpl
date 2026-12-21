@@ -1,5 +1,6 @@
 # Registers the v1 flows' deployments (prefect-local.yaml / prefect-remote.yaml) from
-# the v1 image, apart from the legacy flows' deployer.
+# the v1 gridded image, apart from the legacy flows' deployer: it has everything the v1
+# image has, and the gridded flows import teehr-icechunk, which their parameter forms need.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -10,7 +11,7 @@ spec:
     spec:
       containers:
       - name: deploy-prefect-v1-workflows
-        image: ${actions.build.teehr-prefect-v1-image.outputs.deploymentImageId}
+        image: ${actions.build.teehr-prefect-v1-gridded-image.outputs.deploymentImageId}
         command:
         - prefect
         - --no-prompt
