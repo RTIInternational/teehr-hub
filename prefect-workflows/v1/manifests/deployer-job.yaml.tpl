@@ -11,7 +11,7 @@ spec:
     spec:
       containers:
       - name: deploy-prefect-v1-workflows
-        image: ${actions.build.teehr-prefect-v1-gridded-image.outputs.deploymentImageId}
+        image: ${actions.build.teehr-prefect-v1-icechunk-image.outputs.deploymentImageId}
         command:
         - prefect
         - --no-prompt
@@ -26,7 +26,7 @@ spec:
         - name: PREFECT_TEEHR_V1_IMAGE
           value: ${actions.build.teehr-prefect-v1-image.outputs.deploymentImageId}
         - name: PREFECT_TEEHR_V1_GRIDDED_IMAGE
-          value: ${actions.build.teehr-prefect-v1-gridded-image.outputs.deploymentImageId}
+          value: ${actions.build.teehr-prefect-v1-icechunk-image.outputs.deploymentImageId}
         - name: TEEHR_NAMESPACE
           value: ${environment.namespace}
         ${if environment.name == "local"}

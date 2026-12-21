@@ -1,6 +1,6 @@
 # The v1 flows' image (ADR-0019 in teehr-cloud-core): Prefect and teehr-core's warehouse
 # writer and builders (PyIceberg, DuckDB). No legacy teehr, Spark or JVM. Built twice:
-# teehr-prefect-v1, and teehr-prefect-v1-gridded with teehr-icechunk for the gridded flows.
+# teehr-prefect-v1, and teehr-prefect-v1-icechunk with teehr-icechunk for the gridded flows.
 FROM prefecthq/prefect:3.9.0-python3.12
 
 # Prefer IPv6 for sources that offer it (NWM on GCS, PyPI), so their traffic skips the NAT

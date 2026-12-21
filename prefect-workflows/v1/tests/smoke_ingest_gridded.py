@@ -1,8 +1,8 @@
 """Smoke test: the gridded ingest flows on local repos and local NWM-like files, in the gridded image.
 
     docker build --build-arg TEEHR_CORE_VERSION=<commit> --build-arg TEEHR_ICECHUNK_VERSION=<commit> \
-        -t teehr-prefect-v1-gridded:test prefect-workflows/v1
-    docker run --rm -v "$PWD/prefect-workflows/v1/tests:/smoke:ro" teehr-prefect-v1-gridded:test \
+        -t teehr-prefect-v1-icechunk:test prefect-workflows/v1
+    docker run --rm -v "$PWD/prefect-workflows/v1/tests:/smoke:ro" teehr-prefect-v1-icechunk:test \
         sh -c "pip install -q --user h5netcdf pyyaml; python /smoke/smoke_ingest_gridded.py"
 """
 

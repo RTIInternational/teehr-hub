@@ -54,7 +54,7 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
   legacy). Deployed as `v1-ingest-nwm-<configuration>` (twice daily on legacy's times, each run from the dataset's latest cycle).
 - `flows/ingest_gridded.py`: the gridded ingests (Icechunk repos of NWM forcing and the GEFS v12
   reforecast) and their map overviews, on teehr-icechunk's v1 line, in their own image
-  (`teehr-prefect-v1-gridded`: this `Dockerfile` with `TEEHR_ICECHUNK_VERSION`, project.garden.yml's
+  (`teehr-prefect-v1-icechunk`: this `Dockerfile` with `TEEHR_ICECHUNK_VERSION`, project.garden.yml's
   `teehrIcechunkVersion`). Deployed as `v1-*` for the NWM 3.1 repos still being updated (finished
   repos keep legacy's deployments), plus the GEFS reforecast on KinD only; `flows/gridded_inputs.py`
   holds their inputs and sources. Repos keep legacy's layout and `teehr:*` attributes, so legacy
