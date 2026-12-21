@@ -2757,6 +2757,11 @@ export interface components {
        * @description Projects the caller is a member of, with their role
        */
       projects: components['schemas']['MembershipOut'][];
+      /**
+       * Roles
+       * @description The caller's realm roles, as their token carries them (for a personal token, its session's), e.g. whether they may use the hosted MCP server
+       */
+      roles?: string[];
       /** Subject */
       subject: string;
       /** @description Set when the request used a personal token */
