@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr/blob/9bd8265a1fb91c5e2c22feb36c8b1754f23ef89e/docs/guide/uploads.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/c437b80cc857287e14ff1341dc8ec725eb5bd8e4/docs/guide/uploads.md by npm run sync:docs: edit it there. -->
 
 # Uploading data
 
@@ -138,8 +138,9 @@ inputs:
 pair: {relation: usgs_my_model}
 ```
 
-If your model's series keys are the gages' own (`usgs-01646500`), no crosswalk is needed:
-`pair: {on_attribute: series_key}`.
+If your model's series keys are the gages' own (`usgs-01646500`), no crosswalk is needed: upload
+it in the gages' layer (`--layer public.usgs_gages`) and pair with `pair: {on_attribute:
+series_key}`. Keys pair only within a layer, so without it nothing pairs.
 
 ### Example: metrics per basin
 

@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr/blob/9bd8265a1fb91c5e2c22feb36c8b1754f23ef89e/docs/guide/evaluations.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/c437b80cc857287e14ff1341dc8ec725eb5bd8e4/docs/guide/evaluations.md by npm run sync:docs: edit it there. -->
 
 # Evaluations and runs
 
@@ -68,7 +68,7 @@ the same time ([periods](cli/concepts#periods-the-time-a-value-covers)). Each ma
 
 | primary_series_key | secondary_series_key | secondary_dataset | reference_time | value_time | primary_value | secondary_value |
 | --- | --- | --- | --- | --- | --- | --- |
-| usgs-01646500 | nwm31-4512772 | public.nwm31_short_range | 2026-10-11 06:00 | 2026-10-11 09:00 | 412.3 | 398.0 |
+| usgs-01646500 | 4512772 | public.nwm31_short_range | 2026-10-11 06:00 | 2026-10-11 09:00 | 412.3 | 398.0 |
 
 `secondary_dataset` says which product a pair came from, so one evaluation compares several
 models or forecast products side by side. Fields add columns to the pairs (a `lead_time_bin` of

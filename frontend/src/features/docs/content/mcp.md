@@ -1,4 +1,4 @@
-<!-- Copied from https://github.com/RTIInternational/teehr/blob/9bd8265a1fb91c5e2c22feb36c8b1754f23ef89e/docs/guide/agents.md by npm run sync:docs: edit it there. -->
+<!-- Copied from https://github.com/RTIInternational/teehr/blob/c437b80cc857287e14ff1341dc8ec725eb5bd8e4/docs/guide/agents.md by npm run sync:docs: edit it there. -->
 
 # AI agents (MCP)
 
@@ -11,7 +11,50 @@ The agent works as you, with your token, so it can do only what you can. It writ
 own projects: the shared `public` and `platform` projects are read-only to it, even if you're an
 admin. Uploading data and managing projects, members and tokens stay in the CLI and the web app.
 
-## Set up
+There are two ways to connect: the hosted server, with nothing to install, or `teehr mcp` run
+on your own computer.
+
+## Hosted server
+
+TEEHR Cloud runs the server at `https://mcp.teehr.rtiamanzi.org/mcp`. Your agent signs you in
+through your browser the first time you use it. While it's being tested, it's open only to members
+of the `mcp-user` group; ask an admin to add you.
+
+The server doesn't register clients on the fly, so give your agent the client ID `teehr-mcp` (no
+secret).
+
+**Claude** (claude.ai and Claude Desktop): Settings → Connectors → *Add custom connector*. Enter
+the URL, open *Advanced settings* and put `teehr-mcp` in *OAuth Client ID*. Leave the secret empty.
+
+**Claude Code**
+
+```
+claude mcp add --transport http --client-id teehr-mcp teehr https://mcp.teehr.rtiamanzi.org/mcp
+```
+
+Then run `/mcp` in Claude Code and choose *Authenticate*.
+
+**VS Code** (`.vscode/mcp.json`, or your user `mcp.json`):
+
+```json
+{
+  "servers": {
+    "teehr": {
+      "type": "http",
+      "url": "https://mcp.teehr.rtiamanzi.org/mcp",
+      "oauth": { "clientId": "teehr-mcp" }
+    }
+  }
+}
+```
+
+If your VS Code version ignores `oauth`, it asks for a client ID when you start the server; enter
+`teehr-mcp`.
+
+Keycloak asks you to allow the agent access the first time. You can sign it out under your account's
+*Applications* at `https://auth.teehr.rtiamanzi.org/realms/teehr/account`.
+
+## Run it yourself
 
 Install `teehr` with the `mcp` extra, and sign in once (see [Getting started](cli/getting-started)):
 

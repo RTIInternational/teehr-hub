@@ -33,7 +33,7 @@ environments:
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
       teehrCoreVersion: 6ee4e2a6ac970c28903bb81aa380d1162ef1d0d0
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
-      v1TeehrVersion: f48c36f00b155a4fb12e95aae9c5748c79279163
+      v1TeehrVersion: c437b80cc857287e14ff1341dc8ec725eb5bd8e4
       # The hosted MCP server (teehr-cloud-core mcp/, mcp.<hostname>): testers are the
       # mcp-user group.
       mcp:
@@ -112,7 +112,7 @@ environments:
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
       teehrCoreVersion: 6ee4e2a6ac970c28903bb81aa380d1162ef1d0d0
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
-      v1TeehrVersion: f48c36f00b155a4fb12e95aae9c5748c79279163
+      v1TeehrVersion: c437b80cc857287e14ff1341dc8ec725eb5bd8e4
       # The hosted MCP server (teehr-cloud-core mcp/, mcp.<hostname>): testers are the
       # mcp-user group.
       mcp:
