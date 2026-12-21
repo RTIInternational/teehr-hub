@@ -444,6 +444,25 @@ deployments:
       collision_strategy: CANCEL_NEW
     work_pool: *work_pool_gridded
 
+  # Weights and mean areal (ADR-0021 in teehr-cloud-core): the control plane's runs, started and waited
+  # on one at a time. By hand for now: schedules wait on the decision about the jobs a project runs at once.
+  - name: v1-build-weights
+    description: Build layers' coverage weights on a registered repo's grid, as control-plane runs (by hand)
+    entrypoint: flows/gridded_runs.py:build_weights
+    parameters:
+      project: public
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_control_plane
+
+  - name: v1-compute-mean-areal
+    description: Average a repo variable over a dataset's layer for a window, a control-plane run per month (by hand)
+    entrypoint: flows/gridded_runs.py:compute_mean_areal
+    parameters:
+      project: public
+    work_pool: *work_pool_control_plane
+
   - name: v1-ingest-gefs-v12-reforecast-0p25-icechunk
     version:
     tags: []
