@@ -1,9 +1,8 @@
 """Ingest gridded sources into Icechunk repos, and build their map overviews, on the v1 image.
 
-The legacy gridded ingest (``workflows/ingests/ingest_gridded_data.py``) on teehr-icechunk's
-v1 line, with no legacy teehr: sources, vocabulary and the run model all come from the package.
-Repos are laid out as legacy writes them, and keep the ``teehr:*`` attributes legacy readers
-(mean areal values, the dashboard) use, so either can write a repo the other reads.
+On teehr-icechunk's v1 line, with no legacy teehr: sources, vocabulary and the run model all come
+from the package. Repos keep the layout and ``teehr:*`` attributes the legacy ingest gave them,
+which readers (mean areal runs, the dashboard) use.
 
 - ``ingest_gridded_data``: source files to ``/references``, optionally ``/data``, then overviews; the
   commit is reported to the control plane's repo registry (:mod:`flows.repos`).

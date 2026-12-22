@@ -35,15 +35,8 @@ RUN ARCH=$(uname -m) && \
         echo "Skipping GDAL installation for x86_64 (not needed)"; \
     fi
 
-# Install dependencies for gridded data ingestion via IceChunk + VirtualiZarr
-# Allows for patch updates but blocks major/minor version changes
-# xarray 2026.9 breaks icechunk 2.1's to_icechunk (it passes the removed `synchronizer` argument)
-RUN pip install --no-cache-dir \
-    "icechunk~=2.1.2" \
-    "xarray<2026.9" \
-    "virtual-tiff~=0.5.0" \
-    "rioxarray~=0.23.0" \
-    "tippecanoe~=2.72.0"
+# tippecanoe for create-vector-tiles. Allows for patch updates but blocks major/minor version changes
+RUN pip install --no-cache-dir "tippecanoe~=2.72.0"
 
 # Install TEEHR with GDAL compatibility for ARM64
 RUN ARCH=$(uname -m) && \
@@ -56,13 +49,6 @@ RUN ARCH=$(uname -m) && \
         echo "Installing TEEHR normally for x86_64..." && \
         pip install --no-cache-dir "git+https://github.com/RTIInternational/teehr.git@${TEEHR_VERSION}"; \
     fi
-
-ARG TEEHR_ICECHUNK_VERSION
-
-# The shared gridded code (references, materialize, overviews, mean areal planning and kernel). Not the [prefect]
-# extra: this image's Prefect comes from its base image and must not be changed by pip
-RUN pip install --no-cache-dir \
-    "teehr-icechunk[hdf,tiff,grib,mean-areal] @ git+https://github.com/RTIInternational/teehr-icechunk.git@${TEEHR_ICECHUNK_VERSION}"
 
 # Patch the jars bundled in the pyspark wheel, which carry most of the image's
 # fixable CVEs (see patch-spark-jars.sh). This image runs the Spark driver from

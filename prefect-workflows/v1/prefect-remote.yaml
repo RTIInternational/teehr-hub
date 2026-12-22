@@ -702,9 +702,7 @@ deployments:
 
 
   # Gridded ingests (Icechunk repos), on the gridded image and teehr-icechunk's v1 line: the NWM 3.1
-  # repos still being updated (finished repos keep legacy's deployments).
-  # One writer per repo: switch a repo by pausing its legacy deployment, then turning this one's
-  # schedule on.
+  # repos still being updated.
   - name: v1-ingest-nwm31-forcing-analysis-assim-icechunk
     version:
     tags: []
