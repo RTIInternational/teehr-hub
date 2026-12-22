@@ -34,10 +34,10 @@ environments:
       devTeehrVersion: 62d62cac1ad78e823e736e9d2fa2eee33ca849b2
       devTeehrIcechunkVersion: 60f4414c72d56a437ebd41a3e337ebeb1bd95e0a
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
-      teehrCoreVersion: 6ee4e2a6ac970c28903bb81aa380d1162ef1d0d0
+      teehrCoreVersion: c8ba0b71b632640a05ea7bcd599e49561a967bc6
       # teehr-icechunk commit (its v1 line; teehr-icechunk #25's branch until it merges) for the v1 gridded flows' image; the legacy
       # image keeps devTeehrIcechunkVersion.
-      teehrIcechunkVersion: e8b13cf4b8fbe50f22fb20455b208ce7adf8d6ba
+      teehrIcechunkVersion: 1e4d18c3eb4165b16b0e1ae01a0d197d8c181577
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
       v1TeehrVersion: c437b80cc857287e14ff1341dc8ec725eb5bd8e4
       # The hosted MCP server (teehr-cloud-core mcp/, mcp.<hostname>): testers are the
@@ -119,10 +119,10 @@ environments:
       devTeehrVersion: 62d62cac1ad78e823e736e9d2fa2eee33ca849b2
       devTeehrIcechunkVersion: 60f4414c72d56a437ebd41a3e337ebeb1bd95e0a
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
-      teehrCoreVersion: 6ee4e2a6ac970c28903bb81aa380d1162ef1d0d0
+      teehrCoreVersion: c8ba0b71b632640a05ea7bcd599e49561a967bc6
       # teehr-icechunk commit (its v1 line; teehr-icechunk #25's branch until it merges) for the v1 gridded flows' image; the legacy
       # image keeps devTeehrIcechunkVersion.
-      teehrIcechunkVersion: e8b13cf4b8fbe50f22fb20455b208ce7adf8d6ba
+      teehrIcechunkVersion: 1e4d18c3eb4165b16b0e1ae01a0d197d8c181577
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
       v1TeehrVersion: c437b80cc857287e14ff1341dc8ec725eb5bd8e4
       # The hosted MCP server (teehr-cloud-core mcp/, mcp.<hostname>): testers are the
