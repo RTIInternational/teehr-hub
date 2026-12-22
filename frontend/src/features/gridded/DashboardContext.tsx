@@ -67,7 +67,7 @@ const initialState: DashboardState = {
   // Every polygon under the last map click, including nested/overlapping ones
   polygonFeatures: [], // [{ id, name, ... }] — deduped feature properties
   polygonClickLngLat: null, // { lon, lat } | null — where the polygons were picked
-  selectedLocation: null, // { primary_location_id, name } | null — feature chosen for a warehouse query
+  selectedLocation: null, // { primary_location_id, name } | null — feature chosen for a timeseries read
 
   clickedPoint: null, // { lon, lat, time } | null — last point clicked on the map, with the map's date
   polygonQuery: null, // { location_id, name, time } | null — polygon loaded for a timeseries, with the map's date

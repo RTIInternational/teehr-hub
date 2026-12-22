@@ -2,6 +2,6 @@ export type PolygonFeatures = PolygonFeatureProps[];
 
 export type PolygonFeatureProps = {
   [prop: string]: unknown;
-  id: string;
+  location_key: string;
   name: string;
 };

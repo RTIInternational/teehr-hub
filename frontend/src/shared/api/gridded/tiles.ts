@@ -1,14 +1,5 @@
 import { GRIDDED_API_BASE_URL, griddedApiCall } from './client';
 
-export type VectorTile = {
-  id: string;
-  source_layer: string;
-};
-
-export type VectorTilesResponse = {
-  items: VectorTile[];
-};
-
 // Continuous color legend from the tiles legend endpoint (f=application/json)
 export type TilesLegendResponse = {
   colorscalerange: [number, number];
@@ -16,14 +7,6 @@ export type TilesLegendResponse = {
   units?: string | null;
   abovemaxcolor?: string | null;
 };
-
-export const discoverPolygonLayers = () => griddedApiCall<VectorTilesResponse>('/api/vector-tiles');
-
-// The archive is served by xpublish-api rather than object storage, so the
-// bytes are covered by the same Keycloak token as every other call. Must be
-// absolute: the pmtiles Protocol keys its registered sources by exact URL.
-export const buildPmtilesUrl = (layerId: string) =>
-  `${GRIDDED_API_BASE_URL}/api/vector-tiles/${encodeURIComponent(layerId)}.pmtiles`;
 
 export const getTilesLegend = (
   datasetId: string,

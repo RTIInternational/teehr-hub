@@ -5,13 +5,13 @@ import { useDashboard, ActionTypes } from '../DashboardContext';
 import { useCurrentTimestep } from '../hooks/useCurrentTimestep';
 
 // Attribute columns are driven by the pmtiles archive, so render whatever the
-// features carry rather than hard-coding a schema. `id` leads since it is the
-// key a warehouse query is built on.
+// features carry rather than hard-coding a schema. `location_key` leads since it is the
+// key a timeseries read is built on.
 const orderedKeys = (features: PolygonFeatures) => {
   const keys = new Set();
   features.forEach((props) => Object.keys(props || {}).forEach((k) => keys.add(k)));
-  keys.delete('id');
-  return ['id', ...Array.from(keys)];
+  keys.delete('location_key');
+  return ['location_key', ...Array.from(keys)];
 };
 
 const GriddedPolygonPanel = () => {
@@ -27,7 +27,7 @@ const GriddedPolygonPanel = () => {
       payload: {
         // Named to match the other dashboards so LocationCard and apiService
         // calls work against this object unchanged.
-        primary_location_id: props.id,
+        primary_location_id: props.location_key,
         name: props.name,
         coordinates: polygonClickLngLat ? [polygonClickLngLat.lon, polygonClickLngLat.lat] : null,
       },
@@ -98,10 +98,10 @@ const GriddedPolygonPanel = () => {
           </thead>
           <tbody>
             {polygonFeatures.map((props) => {
-              const isSelected = selectedId != null && props.id === selectedId;
+              const isSelected = selectedId != null && props.location_key === selectedId;
               return (
                 <tr
-                  key={props.id}
+                  key={props.location_key}
                   onClick={() => selectFeature(props)}
                   className={isSelected ? 'table-primary' : ''}
                   style={{ cursor: 'pointer' }}
