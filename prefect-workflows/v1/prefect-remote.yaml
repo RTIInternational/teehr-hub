@@ -698,7 +698,7 @@ deployments:
     work_pool: *work_pool_nwm
     schedule:
       cron: "0 12,18 * * *"
-      active: false  # on once the dataset and crosswalk are registered on use1
+      active: true
 
 
   # Gridded ingests (Icechunk repos), on the gridded image and teehr-icechunk's v1 line: the NWM 3.1
