@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: jupyterhub-profile-list
-  namespace: ${environment.namespace}
+  namespace: ${var.jupyterNamespace || environment.namespace}
   labels:
     app: jupyterhub
     component: hub

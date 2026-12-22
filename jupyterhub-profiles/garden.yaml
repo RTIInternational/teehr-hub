@@ -5,6 +5,7 @@ name: jupyterhub-profile-list-remote
 environments:
   - remote
 dependencies:
+  - deploy.jupyter-namespace
   - build.teehr-jupyter-driver-image-edge
   - build.teehr-jupyter-driver-image-stable
   - build.teehr-jupyter-driver-image-previous
