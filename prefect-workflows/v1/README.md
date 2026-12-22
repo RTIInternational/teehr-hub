@@ -52,12 +52,23 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
   `nwm31_medium_range` for `medium_range_mem1`, ...), sharing one series table. Reaches are the
   `usgs_nwm31` crosswalk's for the gages in the configuration's domain (their `state_name`, as
   legacy). Deployed as `v1-ingest-nwm-<configuration>` (twice daily on legacy's times, each run from the dataset's latest cycle).
+- `flows/ingest_gridded.py`: the gridded ingests (Icechunk repos of NWM forcing and the GEFS v12
+  reforecast) and their map overviews, on teehr-icechunk's v1 line, in their own image
+  (`teehr-prefect-v1-icechunk`: this `Dockerfile` with `TEEHR_ICECHUNK_VERSION`, project.garden.yml's
+  `teehrIcechunkVersion`). Deployed as `v1-*` for the NWM 3.1 repos still being updated (finished
+  repos keep legacy's deployments), plus the GEFS reforecast on KinD only; `flows/gridded_inputs.py`
+  holds their inputs and sources. Repos keep legacy's layout and `teehr:*` attributes, so legacy
+  readers read what v1 writes. On KinD they write their own copies (`icechunk-ingests-v1`), side by
+  side with legacy's; on use1 one writer per repo: pause a repo's legacy deployment, then turn on its
+  `v1-` schedule.
 - `tests/smoke_derived.py`: the flow against a throwaway local catalog, in the image.
 - `tests/smoke_evaluations.py`: the run-evaluations flow against a fake control plane.
 - `tests/smoke_inventory.py`: the series-inventory flow against a throwaway local catalog and a fake control plane.
 - `tests/smoke_tiles.py`: the layer-tiles flow against a fake control plane.
 - `tests/smoke_ingest_usgs.py`: the USGS ingest flow against a throwaway local catalog and a fake API.
 - `tests/smoke_ingest_nwm.py`: the NWM ingest flow against a throwaway local catalog and a fake GCS.
+- `tests/smoke_ingest_gridded.py`: the gridded ingest flows on local repos and NWM-like files, in this
+  process and fanned out as child runs; every gridded deployment's parameters validate.
 
 ## Credentials
 

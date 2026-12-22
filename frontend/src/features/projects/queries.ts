@@ -70,6 +70,12 @@ export const useDatasets = (name: string) =>
     queryFn: () => call(() => api.GET('/v1/projects/{name}/datasets', path(name))),
   });
 
+export const useRepos = (name: string) =>
+  useQuery({
+    queryKey: keys.repos(name),
+    queryFn: () => call(() => api.GET('/v1/projects/{name}/repos', path(name))),
+  });
+
 export const useTokens = () =>
   useQuery({
     queryKey: keys.tokens(),

@@ -114,6 +114,61 @@ definitions:
           value: worker
           effect: NoSchedule
 
+  # Gridded ingests (Icechunk repos): the gridded image, writing the repos' bucket as the
+  # prefect-job service account (IRSA), as legacy's do, and reporting to the control plane's repo
+  # registry as the flows' service account. Sized as legacy's medium and large.
+  gridded_vars: &gridded_vars
+    image: "{{ $PREFECT_TEEHR_V1_GRIDDED_IMAGE }}"
+    image_pull_policy: Always
+    namespace: "{{ $TEEHR_NAMESPACE }}"
+    service_account_name: prefect-job
+    finished_job_ttl: 300
+    job_watch_timeout_seconds: 900
+    pod_watch_timeout_seconds: 300
+    env:
+      PREFECT_LOGGING_LEVEL: INFO
+      PREFECT_LOGGING_EXTRA_LOGGERS: teehr_core,teehr_icechunk
+      ZARR_ASYNC__CONCURRENCY: "128"
+      AWS_REGION: "{{ $AWS_REGION }}"
+      ICECHUNK_BUCKET: "{{ $ICECHUNK_BUCKET }}"
+      ICECHUNK_PREFIX: "{{ $ICECHUNK_PREFIX }}"
+      POLARIS_OAUTH2_SERVER_URI: "{{ $POLARIS_OAUTH2_SERVER_URI }}"
+      POLARIS_CLIENT_ID: "{{ $POLARIS_CLIENT_ID }}"
+    tolerations:
+      - key: teehr-hub/dedicated
+        operator: Equal
+        value: worker
+        effect: NoSchedule
+      - key: teehr-hub_dedicated
+        operator: Equal
+        value: worker
+        effect: NoSchedule
+  # Reads repos' metadata only (the repo registry's sync).
+  work_pool_gridded_small: &work_pool_gridded_small
+    name: kubernetes-pool
+    job_variables:
+      <<: *gridded_vars
+      cpu_request: "1"
+      memory_request: 2Gi
+      node_selector:
+        teehr-hub/nodegroup-name: driver-r5-xlarge
+  work_pool_gridded_medium: &work_pool_gridded_medium
+    name: kubernetes-pool
+    job_variables:
+      <<: *gridded_vars
+      cpu_request: "2"
+      memory_request: 20Gi
+      node_selector:
+        teehr-hub/nodegroup-name: driver-r5-xlarge
+  work_pool_gridded_large: &work_pool_gridded_large
+    name: kubernetes-pool
+    job_variables:
+      <<: *gridded_vars
+      cpu_request: "6"
+      memory_request: 48Gi
+      node_selector:
+        teehr-hub/nodegroup-name: driver-r5-2xlarge
+
 deployments:
   # The platform evaluations (evaluations/platform/) in groups by how often their inputs
   # change. Runs are incremental, so a scheduled run recomputes only new months. A new spec
@@ -630,3 +685,187 @@ deployments:
     schedule:
       cron: "45 8,20 * * *"
       active: true
+
+
+  # Gridded ingests (Icechunk repos), on the gridded image and teehr-icechunk's v1 line: the NWM 3.1
+  # repos still being updated (finished repos keep legacy's deployments).
+  # One writer per repo: switch a repo by pausing its legacy deployment, then turning this one's
+  # schedule on.
+  - name: v1-ingest-nwm31-forcing-analysis-assim-icechunk
+    version:
+    tags: []
+    concurrency_limit:
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+    description: >-
+      Ingest NWM 3.1 forcing analysis/assimilation RAINRATE grids (CONUS) into an IceChunk S3
+      repository using VirtualiZarr, then build map overviews. Full resolution stays virtual
+      (/references, read from noaa-nwm-pds); nothing is materialized. A scheduled run is one unit, run in
+      this run; a longer catch-up (start_dt/end_dt) fans out segments of 30 days as v1-process-gridded-segment runs.
+    entrypoint: flows/ingest_gridded.py:ingest_gridded_data
+    parameters: {
+      "args": {
+        "source": {"type": "nwm", "nwm_configuration": "forcing_analysis_assim", "nwm_version": "nwm31", "bucket": "s3://noaa-nwm-pds", "t_minus_hours": [2]},
+        # No 2x level: tiles at those zooms read the full resolution fast enough
+        "overview_factors": [4, 8],
+        # Two days, so a missed run or a file re-uploaded the next day is still caught; written hours are skipped
+        "num_lookback_days": 2,
+        # Upsert, so a re-issued file is re-referenced; a virtual reference to a changed file can't be read
+        "write_mode": "upsert",
+        "max_child_runs": 4,
+        # If materialized: 256 x 256 chunks encode 3.4x faster than 128 x 128, with about the same point reads
+        "chunk_size": 256,
+        "x_dim": "x",
+        "y_dim": "y",
+        "fallback_source_crs": "+proj=lcc +lat_0=40 +lon_0=-97 +lat_1=30 +lat_2=60 +x_0=0 +y_0=0 +R=6370000 +units=m +no_defs",
+        "xconcat_kwargs": {
+          "coords": "minimal",
+          "data_vars": "minimal",
+          "compat": "override",
+          "join": "override",
+          "combine_attrs": "override"
+        }
+      }
+    }
+    work_pool: *work_pool_gridded_large
+    schedule:
+      cron: "40 4,16 * * *"
+      active: false  # on when this repo switches to v1
+
+  - name: v1-ingest-nwm31-forcing-analysis-assim-hawaii-icechunk
+    version:
+    tags: []
+    concurrency_limit:
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+    description: >-
+      Ingest NWM 3.1 forcing analysis/assimilation RAINRATE grids (Hawaii, tm02) into an IceChunk S3
+      repository, then build map overviews. Full resolution stays virtual (/references, read from
+      s3://noaa-nwm-pds); nothing is materialized. Backfill the version's start (2026-08-18) with start_dt.
+    entrypoint: flows/ingest_gridded.py:ingest_gridded_data
+    parameters: {
+      "args": {
+        "source": {"type": "nwm", "nwm_configuration": "forcing_analysis_assim_hawaii", "nwm_version": "nwm31", "grid": "nwm_hawaii_forcing", "bucket": "s3://noaa-nwm-pds", "t_minus_hours": [2]},
+        # No 2x level: tiles at those zooms read the full resolution fast enough
+        "overview_factors": [4, 8],
+        # Two days, so a missed run or a file re-uploaded the next day is still caught; written hours are skipped
+        "num_lookback_days": 2,
+        # Upsert, so a re-issued file is re-referenced; a virtual reference to a changed file can't be read
+        "write_mode": "upsert",
+        "write_materialized": false,
+        "x_dim": "x",
+        "y_dim": "y",
+        # v2.x files have no crs variable
+        "fallback_source_crs": "+proj=lcc +lat_0=20.6 +lon_0=-157.42 +lat_1=10 +lat_2=30 +x_0=0 +y_0=0 +R=6370000 +units=m +no_defs",
+        "xconcat_kwargs": {
+          "coords": "minimal",
+          "data_vars": "minimal",
+          "compat": "override",
+          "join": "override",
+          "combine_attrs": "override"
+        }
+      }
+    }
+    work_pool: *work_pool_gridded_large
+    schedule:
+      cron: "45 4,16 * * *"
+      active: false  # on when this repo switches to v1
+
+  - name: v1-ingest-nwm31-forcing-short-range-icechunk
+    version:
+    tags: []
+    concurrency_limit:
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+    description: >-
+      Ingest NWM 3.1 forcing short range RAINRATE forecasts (CONUS, hourly cycles, leads 1-18) into an
+      IceChunk S3 repository, one step per (cycle, lead), then build map overviews. Full resolution stays
+      virtual (/references, read from noaa-nwm-pds); nothing is materialized.
+    entrypoint: flows/ingest_gridded.py:ingest_gridded_data
+    parameters: {
+      "args": {
+        "source": {"type": "nwm", "nwm_configuration": "forcing_short_range", "nwm_version": "nwm31", "bucket": "s3://noaa-nwm-pds"},
+        # No 2x level: tiles at those zooms read the full resolution fast enough
+        "overview_factors": [4, 8],
+        # Every hourly cycle since the last run, and those still publishing their leads
+        "num_lookback_days": 1,
+        # Upsert, so a re-issued file is re-referenced; a virtual reference to a changed file can't be read
+        "write_mode": "upsert",
+        "chunk_size": 256,
+        "x_dim": "x",
+        "y_dim": "y",
+        "fallback_source_crs": "+proj=lcc +lat_0=40 +lon_0=-97 +lat_1=30 +lat_2=60 +x_0=0 +y_0=0 +R=6370000 +units=m +no_defs",
+        "xconcat_kwargs": {
+          "coords": "minimal",
+          "data_vars": "minimal",
+          "compat": "override",
+          "join": "override",
+          "combine_attrs": "override"
+        }
+      }
+    }
+    work_pool: *work_pool_gridded_large
+    schedule:
+      cron: "50 4,16 * * *"
+      active: false
+
+  - name: v1-build-nwm31-forcing-analysis-assim-icechunk-overviews
+    version:
+    tags: []
+    concurrency_limit:
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+    description: Build map overviews for the NWM 3.1 forcing analysis/assimilation IceChunk repository
+    entrypoint: flows/ingest_gridded.py:build_overviews
+    parameters: {
+      "args": {
+        # The source names the repo and its overview packing
+        "source": {"type": "nwm", "nwm_configuration": "forcing_analysis_assim", "nwm_version": "nwm31"},
+        "overview_factors": [4, 8]
+      }
+    }
+    work_pool: *work_pool_gridded_medium
+
+  - name: v1-process-gridded-segment
+    version:
+    tags: []
+    description: >-
+      One segment of a v1 gridded run that fans out (max_child_runs > 0): references or overviews, started by
+      v1-ingest-* or v1-build-*-overviews. Not run on its own. CONUS overview batches peak near 7 GB.
+    entrypoint: flows/ingest_gridded.py:process_gridded_segment
+    work_pool: *work_pool_gridded_medium
+
+  # The control plane's repo registry (teehr-cloud-core ADR-0021): the repos runs read, under the prefix
+  # xpublish-api serves. v1 ingests writing there report their commits; this registers repos by name (pass
+  # names once) and refreshes every registered one from the repo, for those other writers change.
+  - name: v1-sync-repos
+    description: Register Icechunk repos by name and refresh public's registered repos from the repos themselves
+    entrypoint: flows/repos.py:sync_repos
+    parameters:
+      namespace: public
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_gridded_small
+    schedule:
+      cron: "50 * * * *"
+      active: false
+
+  # Weights and mean areal (ADR-0021 in teehr-cloud-core): the control plane's runs, started and waited
+  # on one at a time. By hand for now: schedules wait on the decision about the jobs a project runs at once.
+  - name: v1-build-weights
+    description: Build layers' coverage weights on a registered repo's grid, as control-plane runs (by hand)
+    entrypoint: flows/gridded_runs.py:build_weights
+    parameters:
+      project: public
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_control_plane
+
+  - name: v1-compute-mean-areal
+    description: Average a repo variable over a dataset's layer for a window, a control-plane run per month (by hand)
+    entrypoint: flows/gridded_runs.py:compute_mean_areal
+    parameters:
+      project: public
+    work_pool: *work_pool_control_plane

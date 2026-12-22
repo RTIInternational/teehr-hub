@@ -12,6 +12,21 @@ spec:
   buildArgs:
     TEEHR_CORE_VERSION: ${var.teehrCoreVersion}
 ---
+kind: Build
+type: container
+name: teehr-prefect-v1-icechunk-image
+description: The v1 gridded flows' image (teehr-core and teehr-icechunk; no legacy teehr or Spark)
+environments:
+  - local
+  - remote
+spec:
+  dockerfile: Dockerfile
+  localId: teehr-prefect-v1-icechunk
+  publishId: teehr-prefect-v1-icechunk:${var.teehrCoreVersion}-${var.teehrIcechunkVersion}
+  buildArgs:
+    TEEHR_CORE_VERSION: ${var.teehrCoreVersion}
+    TEEHR_ICECHUNK_VERSION: ${var.teehrIcechunkVersion}
+---
 kind: Deploy
 type: kubernetes
 name: prefect-v1-workflow-deploy
@@ -21,6 +36,7 @@ dependencies:
   - deploy.prefect-worker
   - deploy.update-job-template
   - build.teehr-prefect-v1-image
+  - build.teehr-prefect-v1-icechunk-image
 environments:
   - local
   - remote
