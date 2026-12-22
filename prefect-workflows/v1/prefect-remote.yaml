@@ -807,7 +807,7 @@ deployments:
     work_pool: *work_pool_gridded_large
     schedule:
       cron: "50 4,16 * * *"
-      active: false
+      active: true
 
   - name: v1-build-nwm31-forcing-analysis-assim-icechunk-overviews
     version:
