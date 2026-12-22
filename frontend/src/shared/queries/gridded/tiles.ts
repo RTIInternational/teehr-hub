@@ -1,13 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { discoverPolygonLayers, getTilesLegend } from '@/shared/api/gridded/tiles';
-
-export const usePolygonLayers = () =>
-  useQuery({
-    queryKey: ['polygons'],
-    queryFn: () => discoverPolygonLayers(),
-    select: (data) => data.items,
-  });
+import { getTilesLegend } from '@/shared/api/gridded/tiles';
 
 const fetchTilesLegend = async (
   datasetId: string | null | undefined,

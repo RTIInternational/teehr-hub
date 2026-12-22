@@ -1,15 +1,15 @@
 import maplibregl from 'maplibre-gl';
-import { FetchSource, PMTiles } from 'pmtiles';
 import { useEffect, useRef, useCallback, useState } from 'react';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { GRIDDED_API_BASE_URL } from '@/shared/api/gridded/client';
 import { fetchGriddedEdrPoint } from '@/shared/api/gridded/edr';
-import { buildGriddedTileUrl, buildPmtilesUrl } from '@/shared/api/gridded/tiles';
+import { buildGriddedTileUrl } from '@/shared/api/gridded/tiles';
 import { teehrMapping } from '@/shared/api/gridded/variableAttrs';
 import { ensureFreshToken } from '@/shared/auth/keycloak';
-import { pmtilesProtocol } from '@/shared/pmtiles';
-import { usePolygonLayers, useTilesLegend } from '@/shared/queries/gridded/tiles';
+import { layerTiles } from '@/shared/pmtiles';
+import { PUBLIC, usePolygonLayers } from '@/shared/queries/gridded/layers';
+import { useTilesLegend } from '@/shared/queries/gridded/tiles';
 import { useVariableAttrs } from '@/shared/queries/gridded/variableAttrs';
 import type { PolygonFeatureProps, PolygonFeatures } from '@/shared/types/gridded/tiles';
 import { formatSignificant } from '@/shared/utils/formatters';
@@ -19,10 +19,6 @@ import { useCurrentTimestep } from '../hooks/useCurrentTimestep';
 import { useGriddedSelection } from '../hooks/useGriddedSelection';
 import { OVERLAY_LAYERS } from '../utils/overlayLayers';
 import GriddedColorBar from './GriddedColorBar';
-
-// The pmtiles Protocol issues its own fetches, so maplibre's transformRequest
-// never sees them — the archive's bearer token has to be attached to a
-// FetchSource registered with the app's one protocol (see @/shared/pmtiles).
 
 type ArcGisLegendEntry = {
   label: string;
@@ -59,12 +55,12 @@ const POLYGON_SOURCE_ID = 'polygon-source';
 const POLYGON_SELECTED_LAYER_ID = 'polygon-layer-selected';
 
 // A polygon that spans a tile boundary is split across tiles, so the same feature
-// can come back once per tile. Collapse those down to one entry per location id.
+// can come back once per tile. Collapse those down to one entry per location key.
 const dedupePolygonFeatures = (features?: maplibregl.MapGeoJSONFeature[]) => {
   const seen = new Set();
   return (features || []).reduce<PolygonFeatures>((acc, feature) => {
     const props = (feature.properties || {}) as PolygonFeatureProps;
-    const key = props.id ?? feature.id;
+    const key = props.location_key ?? feature.id;
     if (key !== undefined && key !== null) {
       if (seen.has(key)) return acc;
       seen.add(key);
@@ -90,21 +86,13 @@ const GriddedMapComponent = () => {
   const hoverPopup = useRef<maplibregl.Popup | null>(null);
   // Holds the current Bearer token for synchronous use inside transformRequest
   const tokenRef = useRef<string | null>(null);
-  // The active archive's FetchSource, so a refreshed token can be pushed into
-  // its headers without tearing the source down.
-  const polygonFetchSource = useRef<FetchSource | null>(null);
   // Track the click handler so it can be removed when dependencies change
   const clickHandlerRef = useRef<((e: maplibregl.MapMouseEvent) => void | Promise<void>) | null>(
     null
   );
 
-  // Prime the token so a polygon layer selected before the first tile load
-  // still builds its FetchSource with an Authorization header.
-  useEffect(() => {
-    void ensureFreshToken().then((token) => {
-      tokenRef.current = token;
-    });
-  }, []);
+  // The map's zoom, to say when the polygon layer has no tiles this far out
+  const [zoom, setZoom] = useState<number | null>(null);
 
   // Map of overlay id -> array of { label, imageData, contentType, width, height }
   const [overlayLegends, setOverlayLegends] = useState<Record<string, ArcGisLegendEntry[]>>({});
@@ -185,8 +173,11 @@ const GriddedMapComponent = () => {
       });
       mapInstance.addLayer({ id: 'osm', type: 'raster', source: 'osm' });
 
+      setZoom(mapInstance.getZoom());
       dispatch({ type: ActionTypes.SET_MAP_LOADED, payload: true });
     });
+
+    mapInstance.on('zoomend', () => setZoom(mapInstance.getZoom()));
 
     mapInstance.on('error', (e: maplibregl.ErrorEvent) => {
       console.error('GriddedMapComponent: MapLibre error:', e);
@@ -221,13 +212,6 @@ const GriddedMapComponent = () => {
 
     // Refresh the token before issuing tile requests so transformRequest has a current value.
     tokenRef.current = await ensureFreshToken();
-    // transformRequest does not cover pmtiles, so push the refreshed token into
-    // the archive's own source as well.
-    if (tokenRef.current && polygonFetchSource.current) {
-      polygonFetchSource.current.setHeaders(
-        new Headers({ Authorization: `Bearer ${tokenRef.current}` })
-      );
-    }
 
     const tileUrl = buildGriddedTileUrl(
       dataset,
@@ -283,7 +267,7 @@ const GriddedMapComponent = () => {
     });
   }, [mapLoaded, activeOverlays]);
 
-  // Sync polygon layer from pmtiles when activePolygonLayer changes
+  // Sync the polygon layer's vector tiles (served by the control plane) when activePolygonLayer changes
   useEffect(() => {
     const mapInstance = map.current;
     if (!mapInstance || !mapLoaded) return;
@@ -303,7 +287,7 @@ const GriddedMapComponent = () => {
         .map(
           (props) => `
             <div style="padding:1px 0;">
-              <span style="font-weight:600;">${escapeHtml(props.id ?? 'N/A')}</span>
+              <span style="font-weight:600;">${escapeHtml(props.location_key ?? 'N/A')}</span>
               <span style="color:#6c757d;"> — ${escapeHtml(props.name ?? 'Unnamed')}</span>
             </div>
           `
@@ -334,7 +318,6 @@ const GriddedMapComponent = () => {
     const removePolygonLayer = () => {
       const polygonOutlineLayerId = `${polygonLayerId}-outline`;
 
-      polygonFetchSource.current = null;
       hoverPopup.current?.remove();
 
       if (mapInstance.getLayer(POLYGON_SELECTED_LAYER_ID)) {
@@ -367,19 +350,12 @@ const GriddedMapComponent = () => {
       // Remove old layer/source if they exist
       removePolygonLayer();
 
-      // Register an authenticated source before adding it to the map: on a
-      // cache miss the Protocol would otherwise build a plain unauthenticated
-      // FetchSource for this URL and every range request would 401.
-      const archiveUrl = buildPmtilesUrl(selectedLayer.id);
-      const headers = new Headers();
-      if (tokenRef.current) headers.set('Authorization', `Bearer ${tokenRef.current}`);
-      const fetchSource = new FetchSource(archiveUrl, headers);
-      polygonFetchSource.current = fetchSource;
-      pmtilesProtocol.add(new PMTiles(fetchSource));
+      // Registers the archive with a source that sends a fresh token with every read
+      const tiles = layerTiles(PUBLIC, selectedLayer.id);
 
       mapInstance.addSource(polygonSourceId, {
         type: 'vector',
-        url: `pmtiles://${archiveUrl}`,
+        url: `pmtiles://${tiles.url}`,
       });
 
       // Add layer with semi-transparent blue fill and dark outline
@@ -387,7 +363,7 @@ const GriddedMapComponent = () => {
         id: polygonLayerId,
         type: 'fill',
         source: polygonSourceId,
-        'source-layer': selectedLayer.source_layer,
+        'source-layer': tiles.sourceLayer,
         paint: {
           'fill-color': '#3388ff',
           'fill-opacity': 0.5,
@@ -400,7 +376,7 @@ const GriddedMapComponent = () => {
         id: `${polygonLayerId}-outline`,
         type: 'line',
         source: polygonSourceId,
-        'source-layer': selectedLayer.source_layer,
+        'source-layer': tiles.sourceLayer,
         paint: {
           'line-color': '#1a3d6d',
           'line-width': 2,
@@ -413,8 +389,8 @@ const GriddedMapComponent = () => {
         id: POLYGON_SELECTED_LAYER_ID,
         type: 'line',
         source: polygonSourceId,
-        'source-layer': selectedLayer.source_layer,
-        filter: ['==', 'id', ''],
+        'source-layer': tiles.sourceLayer,
+        filter: ['==', 'location_key', ''],
         paint: {
           'line-color': '#dc3545',
           'line-width': 3,
@@ -441,7 +417,7 @@ const GriddedMapComponent = () => {
 
     mapInstance.setFilter(POLYGON_SELECTED_LAYER_ID, [
       '==',
-      'id',
+      'location_key',
       selectedLocation?.primary_location_id ?? '',
     ]);
   }, [mapLoaded, selectedLocation, activePolygonLayer]);
@@ -555,6 +531,9 @@ const GriddedMapComponent = () => {
 
   const colorLegend = mapLoaded && dataset && variable ? (tilesLegend.data ?? null) : null;
 
+  const activeLayer = polygonLayers.data?.find((l) => l.id === activePolygonLayer);
+  const zoomInTo = activeLayer && zoom !== null && zoom < activeLayer.minZoom ? activeLayer : null;
+
   const activeLegendEntries = OVERLAY_LAYERS.filter(
     (o) => activeOverlays.includes(o.id) && overlayLegends[o.id]
   ).map((o) => ({ label: o.label, entries: overlayLegends[o.id] }));
@@ -562,6 +541,25 @@ const GriddedMapComponent = () => {
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       <div ref={mapContainer} style={{ width: '100%', height: '100%' }} />
+      {zoomInTo && (
+        <div
+          style={{
+            position: 'absolute',
+            top: '8px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            background: 'rgba(255,255,255,0.92)',
+            border: '1px solid #ccc',
+            borderRadius: '4px',
+            padding: '4px 10px',
+            fontSize: '0.8rem',
+            pointerEvents: 'none',
+            zIndex: 1,
+          }}
+        >
+          Zoom in to see {zoomInTo.id} (zoom {zoomInTo.minZoom} and closer)
+        </div>
+      )}
       {(colorLegend || activeLegendEntries.length > 0) && (
         <div
           style={{

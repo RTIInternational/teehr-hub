@@ -71,18 +71,11 @@ const GriddedTimeseriesPanel = () => {
   const variableAttrs = useQueries({
     queries: datasets.map((ds) => variableAttrsQueryOptions(ds)),
   });
-  // Mean areal values are in the warehouse under the variable's teehr name, once its attributes load
-  const mapVariable = mapFilters.variable;
-  const polygonVariable =
-    mapVariable && variableAttrs.every((q) => !q.isLoading)
-      ? teehrMapping(mapVariable, variableAttrs.map((q) => q.data?.[mapVariable]).find(Boolean))
-          .variable
-      : null;
   const polygonSeries = usePolygonTimeseries({
     ...timeseriesFilters,
     datasets,
-    locationId: polygonQuery?.location_id,
-    variable: polygonVariable,
+    locationKey: polygonQuery?.location_id,
+    variable: mapFilters.variable,
     anchor: polygonQuery?.time,
   });
 
@@ -90,11 +83,9 @@ const GriddedTimeseriesPanel = () => {
   const { plotted, notes, isLoading }: PlotData = polygonQuery
     ? {
         plotted: (polygonSeries.data ?? []).map((ts) => ({
-          name: ts.configuration_name,
-          variable: formatVariableName(ts.variable_name),
-          unit: formatUnitName(ts.unit_name),
-          times: ts.timeseries.map((p) => p.value_time),
-          values: ts.timeseries.map((p) => p.value),
+          ...ts,
+          variable: formatVariableName(ts.variable),
+          unit: formatUnitName(ts.unit),
         })),
         notes: polygonSeries.error ? [polygonSeries.error.message] : [],
         isLoading: polygonSeries.isLoading,

@@ -3,7 +3,7 @@ import { Form, Row, Col, Button, InputGroup, Spinner, Alert } from 'react-bootst
 
 import { teehrMapping } from '@/shared/api/gridded/variableAttrs';
 import { useDatasets } from '@/shared/queries/gridded/datasets';
-import { usePolygonLayers } from '@/shared/queries/gridded/tiles';
+import { usePolygonLayers } from '@/shared/queries/gridded/layers';
 import { useTimesteps } from '@/shared/queries/gridded/timesteps';
 import { useVariableAttrs } from '@/shared/queries/gridded/variableAttrs';
 import { useVariables } from '@/shared/queries/gridded/variables';

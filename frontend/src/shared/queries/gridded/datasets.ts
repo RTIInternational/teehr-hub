@@ -41,7 +41,3 @@ export const metadataQueryOptions = (datasetId?: string | null) =>
 
 export const useDatasetMetadata = (datasetId?: string | null) =>
   useQuery(metadataQueryOptions(datasetId));
-
-// Whether a dataset is a forecast (has axes after its cycles); undefined until its metadata loads
-export const isForecast = (metadata?: { fixed_dims: string[] }) =>
-  metadata === undefined ? undefined : metadata.fixed_dims.length > 0;
