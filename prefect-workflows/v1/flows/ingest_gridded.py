@@ -69,6 +69,7 @@ def ingest_gridded_data(args: IngestGriddedDataInput) -> None:
     source = args.source
     end_dt = to_naive_utc(args.end_dt)
     start_dt = _start(args, end_dt)
+    started = tg.utc_now()
 
     if isinstance(source, ReferenceSource) and source.uses_run_model():
         repo = open_reference_repo(args)
@@ -87,8 +88,9 @@ def ingest_gridded_data(args: IngestGriddedDataInput) -> None:
     # Only repos runs read (xpublish-api's prefix) are registered; comparison copies aren't
     if args.base_prefix == served_prefix():
         location = f"s3://{args.dest_bucket}/{args.base_prefix}/{args.repo_name}"
+        first, last = written_steps(repo, args.append_dim, started)
         report_repo(PLATFORM, args.repo_name, location, repo, mode=args.write_mode,
-                    first_step=start_dt, last_step=end_dt)  # fmt: skip
+                    first_step=first, last_step=last)  # fmt: skip
 
 
 @flow(flow_run_name="build-overviews", timeout_seconds=3 * 60 * 60)
@@ -162,6 +164,16 @@ def _ingest_parsed_references(
         logger.info(f"Parsed and wrote references for {len(todo)} step(s) in "
                     f"{time.perf_counter() - started:.1f}s.")  # fmt: skip
     return repo
+
+
+def written_steps(repo: ic.Repository, dim: str, since) -> tuple:
+    """The first and last step whose references were written at or after ``since`` (both None
+    if none were): a forecast's cycles, else its valid times."""
+    meta = tg.read_step_metadata(repo.readonly_session("main").store, REFERENCES_GROUP_PATH, dim)
+    if meta is None or "updated_at" not in meta:
+        return None, None
+    times = meta.index.get_level_values(dim)[meta["updated_at"].to_numpy() >= since]
+    return (times.min(), times.max()) if len(times) else (None, None)
 
 
 def _start(args: IngestGriddedDataInput, end_dt: datetime) -> datetime:

@@ -141,11 +141,15 @@ with prefect_test_harness():
     check(open_repo)
     [(args, kwargs)] = reports
     assert args[0] == "public" and args[2] == f"s3://unused/unused/{args[1]}", args
-    assert kwargs["mode"] == "upsert" and kwargs["last_step"] == HOURS[-1], kwargs
+    assert kwargs["mode"] == "upsert", kwargs
+    assert (kwargs["first_step"], kwargs["last_step"]) == (HOURS[0], HOURS[-1]), kwargs
     state = repos.repo_state(open_repo())
     assert (state["grid_name"], state["append_dim"]) == ("nwm30_conus_forcing", "time"), state
     assert [v["name"] for v in state["variables"]] == ["RAINRATE"], state["variables"]
     assert (state["first_step"], state["last_step"]) == (HOURS[0].isoformat(), HOURS[-1].isoformat()), state
+    # Again: every step is written already, so the report names none
+    run()
+    assert (reports[-1][1]["first_step"], reports[-1][1]["last_step"]) == (None, None), reports[-1]
     ing.served_prefix = lambda: "icechunk"  # a copy elsewhere isn't reported
 
     # Fanned out: segments of a day as child runs, from their JSON parameters
@@ -167,6 +171,6 @@ with prefect_test_harness():
     run(max_child_runs=2, segment_steps=24, num_shard_chunks=6)
     assert stages.count("references") == 2 and stages.count("overviews") == 2, stages
     check(open_repo)
-    assert len(reports) == 1, reports
+    assert len(reports) == 2, reports
 
 print("OK")

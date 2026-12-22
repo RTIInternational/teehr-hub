@@ -74,7 +74,7 @@ def report_repo(
     mode : str
         ``append``, ``upsert`` or ``overwrite``.
     first_step, last_step : datetime-like, optional
-        The window of steps the commit wrote.
+        The first and last step the commit wrote.
     notes : list of str, optional
         Anything else worth keeping with the write.
 
