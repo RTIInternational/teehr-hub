@@ -33,6 +33,8 @@ REQUEST_TIMEOUT = 600
 #: Columns every layer has; a layer's other columns are its attributes.
 LAYER_COLUMNS = {"location_key", "name", "geometry", "bbox_xmin", "bbox_ymin", "bbox_xmax",
                  "bbox_ymax", "geometry_hash"}
+#: A layer's tile settings, as the control plane shows them when none are set.
+TILE_DEFAULTS = {"min_zoom": None, "max_zoom": None, "attributes": [], "keep_all": False}
 ARROW_TYPES = {"string": pa.string(), "int32": pa.int32(), "int64": pa.int64(),
                "float32": pa.float32(), "float64": pa.float64(), "boolean": pa.bool_(),
                "date": pa.date32()}
@@ -67,14 +69,16 @@ def check_access():
     print(f"public: {me['status']}; your role there: {me.get('my_role')}")
 
 
-def register_layer(layer, source, description, attributes):
-    """Register ``public.<layer>`` with ``attributes`` (dicts of name, type, doc), or check an
-    existing one has them."""
+def register_layer(layer, source, description, attributes, tile_settings=None):
+    """Register ``public.<layer>`` with ``attributes`` (dicts of name, type, doc) and its
+    ``tile_settings`` (how its vector tiles are built; None: by geometry), or check an
+    existing one has those attributes and give it those tile settings."""
     got = call("GET", f"/projects/public/datasets/{layer}")
     if got.status_code == 404:
+        body = {"type": "layer", "name": layer, "source": source, "description": description,
+                "attributes": attributes}
         call("POST", "/projects/public/datasets",
-             json={"type": "layer", "name": layer, "source": source,
-                   "description": description, "attributes": attributes})
+             json=body | ({"tile_settings": tile_settings} if tile_settings else {}))
         print(f"public.{layer}: registered")
         return
     have = {c["name"]: c["type"] for c in got.json()["columns"]}
@@ -83,6 +87,10 @@ def register_layer(layer, source, description, attributes):
                         "it (once nothing refers to it)")
     assert "geometry_hash" in have, f"public.{layer} has no geometry_hash: re-register it"
     print(f"public.{layer}: exists, columns match")
+    wanted = None if tile_settings is None else {**TILE_DEFAULTS, **tile_settings}
+    if got.json()["layer"].get("tile_settings") != wanted:
+        call("PATCH", f"/projects/public/datasets/{layer}", json={"tile_settings": wanted})
+        print(f"public.{layer}: tile settings now {wanted} (its next build uses them)")
 
 
 def read_layer(layer, columns):
