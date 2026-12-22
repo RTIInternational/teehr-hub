@@ -314,7 +314,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List Datasets */
+    /**
+     * List Datasets
+     * @description The project's datasets, by name. Needs the read role.
+     */
     get: operations['list_datasets'];
     put?: never;
     /**
@@ -725,6 +728,83 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/projects/{name}/repos': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Repos
+     * @description The project's repos, by name. Needs the read role.
+     */
+    get: operations['list_repos'];
+    put?: never;
+    /**
+     * Register Repo
+     * @description Register an Icechunk repo: a pointer to it and what it holds. The repo isn't
+     *     created or read here; its ingest reads what it holds (teehr-icechunk's
+     *     ``repo_info``) and keeps the entry current with its write reports.
+     */
+    post: operations['register_repo'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/projects/{name}/repos/{repo}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Repo */
+    get: operations['get_repo'];
+    put?: never;
+    post?: never;
+    /**
+     * Delete Repo
+     * @description Delete the entry and its write reports; the repo itself is left alone.
+     */
+    delete: operations['delete_repo'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/projects/{name}/repos/{repo}/writes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Repo Writes
+     * @description The commits reported to the repo, newest first.
+     */
+    get: operations['list_repo_writes'];
+    put?: never;
+    /**
+     * Report Repo Write
+     * @description Report a commit an ingest made to the repo, with what the repo holds after it,
+     *     which the entry takes. Reporting the same snapshot again returns the recorded
+     *     write (200) and changes nothing. A report whose last step is before the entry's (a
+     *     retry landing after a later commit's report) is recorded but leaves the entry, unless
+     *     the commit overwrote the repo.
+     *
+     *     For producers (service accounts, ADR-0020) and platform admins.
+     */
+    post: operations['report_repo_write'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/projects/{name}/runs': {
     parameters: {
       query?: never;
@@ -734,11 +814,18 @@ export interface paths {
     };
     /**
      * List Project Runs
-     * @description The project's runs of every evaluation, newest first. Needs the read role.
+     * @description The project's runs, newest first: those of the kinds listed by default
+     *     (evaluation runs), unless ``kind`` asks for others. Needs the read role.
      */
     get: operations['list_project_runs'];
     put?: never;
-    post?: never;
+    /**
+     * Start Project Run
+     * @description Start a run (write role) of a kind that starts here; its body's ``kind``
+     *     says which. 202 with the run, followed with `GET …/runs/{id}`. Other kinds
+     *     start elsewhere (an evaluation's runs at `POST …/evaluations/{slug}/runs`).
+     */
+    post: operations['start_project_run'];
     delete?: never;
     options?: never;
     head?: never;
@@ -779,8 +866,8 @@ export interface paths {
     };
     /**
      * Get Run
-     * @description A run's status and, once it has succeeded, where its results are. Needs the
-     *     read role.
+     * @description A run's status and, once it has succeeded, what it wrote. Needs the read
+     *     role.
      */
     get: operations['get_run'];
     put?: never;
@@ -803,7 +890,7 @@ export interface paths {
     /**
      * Cancel Run
      * @description Stop a run that's queued or running. Its tables keep what an earlier run
-     *     wrote (a run replaces them only as it finishes). Needs the write role.
+     *     wrote (a run writes only as it finishes). Needs the write role.
      */
     post: operations['cancel_run'];
     delete?: never;
@@ -821,9 +908,9 @@ export interface paths {
     };
     /**
      * Read Run Logs
-     * @description A run's log: its plan, each shard (from every pod), its writes and outcome,
-     *     oldest first. Poll with ``after`` (the last line's ``id``) to follow it until
-     *     ``ended``. Needs the read role.
+     * @description A run's log: its plan, each shard or segment (from every pod), its writes and
+     *     outcome, oldest first. Poll with ``after`` (the last line's ``id``) to follow it
+     *     until ``ended``. Needs the read role.
      */
     get: operations['read_run_logs'];
     put?: never;
@@ -1963,11 +2050,13 @@ export interface components {
       key_columns: string[] | null;
       /**
        * Kind
-       * @description table | timeseries | series | layer | crosswalk | climatology | percentiles | naive_scale | inventory
+       * @description table | timeseries | series | layer | crosswalk | climatology | percentiles | naive_scale | inventory | weights
        */
       kind: string;
       /** @description For a layer: its metadata */
       layer?: components['schemas']['LayerOut'] | null;
+      /** @description For a timeseries of mean areal values: the source its runs average */
+      mean_areal?: components['schemas']['MeanArealOut'] | null;
       /** Name */
       name: string;
       /**
@@ -1977,6 +2066,8 @@ export interface components {
       table: string;
       /** @description For a timeseries dataset: its metadata */
       timeseries?: components['schemas']['TimeseriesOut'] | null;
+      /** @description For a weights dataset: its metadata */
+      weights?: components['schemas']['WeightsOut'] | null;
     };
     /** DatasetUpdate */
     DatasetUpdate: {
@@ -2769,6 +2860,90 @@ export interface components {
       /** Username */
       username: string | null;
     };
+    /**
+     * MeanArealOut
+     * @description Where a timeseries of mean areal values comes from (ADR-0021): recorded by its
+     *     first mean areal run; later runs must match it.
+     */
+    MeanArealOut: {
+      /**
+       * Grid Name
+       * @description The repo's grid
+       */
+      grid_name: string;
+      /**
+       * Repo
+       * @description The registered repo its values are averaged from
+       */
+      repo: string;
+      /**
+       * Variable
+       * @description The repo variable averaged
+       */
+      variable: string;
+    };
+    /**
+     * MeanArealRunCreate
+     * @description Average a repo variable over a layer's polygons, weighted by their coverage of
+     *     its grid, for every written step in a window: into a timeseries dataset whose
+     *     location layer is that layer, replacing the window's steps.
+     */
+    MeanArealRunCreate: {
+      /**
+       * Dataset
+       * @description The timeseries dataset written, in this project; its location layer's weights on the repo's grid are used
+       */
+      dataset: string;
+      /**
+       * End
+       * Format: date-time
+       * @description The window's last step, as start
+       */
+      end: string;
+      /**
+       * Grid Name
+       * @description The grid's name; default: the repo's own (refused if they differ)
+       */
+      grid_name?: string | null;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'mean_areal';
+      /**
+       * Min Coverage
+       * @description A polygon gets no value at a step where less of its weight has data
+       * @default 0.9
+       */
+      min_coverage?: number;
+      /**
+       * Repo
+       * @description The registered repo the values come from (`<name>` or `public.<name>`; one you may read)
+       */
+      repo: string;
+      /**
+       * Segment Steps
+       * @description Steps (along the repo's append axis) a segment computes, rounded up to whole chunks; a run of several segments spreads them across pods
+       * @default 365
+       */
+      segment_steps?: number;
+      /**
+       * Start
+       * Format: date-time
+       * @description The window's first step (a forecast's reference_time, else value_time); without a zone, UTC
+       */
+      start: string;
+      /**
+       * Unit
+       * @description The unit of the variable's values; default: its units attribute
+       */
+      unit?: string | null;
+      /**
+       * Variable
+       * @description The repo variable averaged
+       */
+      variable: string;
+    };
     /** MemberAdd */
     MemberAdd: {
       role: components['schemas']['Role'];
@@ -3419,6 +3594,178 @@ export interface components {
       stats: ('mean' | 'min' | 'max' | 'sum')[];
     };
     /**
+     * RepoCreate
+     * @description Register a repo its ingest built (or will build): where it is and what it holds.
+     */
+    RepoCreate: {
+      /**
+       * Append Dim
+       * @description The axis steps are written on
+       */
+      append_dim: string;
+      /** Description */
+      description?: string | null;
+      /**
+       * First Step
+       * @description The first written step; without a zone, UTC
+       */
+      first_step?: string | null;
+      /**
+       * Grid Name
+       * @description The grid's name
+       */
+      grid_name?: string | null;
+      /**
+       * Last Step
+       * @description The last, as first
+       */
+      last_step?: string | null;
+      /**
+       * Location
+       * @description The repo's storage, e.g. s3://bucket/icechunk/<name>
+       */
+      location: string;
+      /** Name */
+      name: string;
+      /**
+       * Time Step
+       * @description The step, as an ISO 8601 duration (e.g. P0DT1H0M0S)
+       */
+      time_step?: string | null;
+      /** Variables */
+      variables: components['schemas']['RepoVariable'][];
+    };
+    /** RepoOut */
+    RepoOut: {
+      /** Append Dim */
+      append_dim: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description: string | null;
+      /** First Step */
+      first_step: string | null;
+      /** Grid Name */
+      grid_name: string | null;
+      /** Last Step */
+      last_step: string | null;
+      /** Location */
+      location: string;
+      /** Name */
+      name: string;
+      /** Time Step */
+      time_step: string | null;
+      /** Updated At */
+      updated_at: string | null;
+      /** Variables */
+      variables: components['schemas']['RepoVariable'][];
+    };
+    /**
+     * RepoState
+     * @description What a repo holds, as teehr-icechunk's ``repo_info`` reads it.
+     */
+    RepoState: {
+      /**
+       * Append Dim
+       * @description The axis steps are written on
+       */
+      append_dim: string;
+      /**
+       * First Step
+       * @description The first written step; without a zone, UTC
+       */
+      first_step?: string | null;
+      /**
+       * Grid Name
+       * @description The grid's name
+       */
+      grid_name?: string | null;
+      /**
+       * Last Step
+       * @description The last, as first
+       */
+      last_step?: string | null;
+      /**
+       * Time Step
+       * @description The step, as an ISO 8601 duration (e.g. P0DT1H0M0S)
+       */
+      time_step?: string | null;
+      /** Variables */
+      variables: components['schemas']['RepoVariable'][];
+    };
+    /**
+     * RepoVariable
+     * @description A variable along the repo's append axis.
+     */
+    RepoVariable: {
+      /** Dims */
+      dims: string[];
+      /** Long Name */
+      long_name?: string | null;
+      /** Name */
+      name: string;
+      /** Units */
+      units?: string | null;
+    };
+    /**
+     * RepoWriteIn
+     * @description A commit an ingest made to the repo, and what the repo holds after it.
+     */
+    RepoWriteIn: {
+      /**
+       * First Step
+       * @description The first step of the window written; without a zone, UTC
+       */
+      first_step?: string | null;
+      /**
+       * Last Step
+       * @description Its last, as first
+       */
+      last_step?: string | null;
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: 'append' | 'upsert' | 'overwrite';
+      /** Notes */
+      notes?: string[] | null;
+      /**
+       * Snapshot Id
+       * @description The snapshot the commit made
+       */
+      snapshot_id: string;
+      /** @description The repo after the commit */
+      state: components['schemas']['RepoState'];
+    };
+    /** RepoWriteOut */
+    RepoWriteOut: {
+      /** First Step */
+      first_step: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Last Step */
+      last_step: string | null;
+      /** Mode */
+      mode: string;
+      /** Notes */
+      notes: string[] | null;
+      /** Snapshot Id */
+      snapshot_id: string;
+      /**
+       * Written At
+       * Format: date-time
+       */
+      written_at: string;
+      /** Written By */
+      written_by: string;
+    };
+    /**
      * Role
      * @enum {string}
      */
@@ -3441,7 +3788,7 @@ export interface components {
       error: string | null;
       /**
        * Evaluation
-       * @description The evaluation's slug
+       * @description An evaluation run's evaluation (slug)
        */
       evaluation: string | null;
       /** Finished At */
@@ -3452,15 +3799,20 @@ export interface components {
        */
       id: string;
       /**
+       * Kind
+       * @description evaluation | weights | mean_areal
+       */
+      kind: string;
+      /**
        * Result
-       * @description When it succeeded: rows, each input's snapshot, engine version
+       * @description When it succeeded: an evaluation run's rows, each input's snapshot and engine version; a gridded run's dataset written, its rows and snapshots
        */
       result: {
         [key: string]: unknown;
       } | null;
       /**
        * Results Dataset
-       * @description The table its results are in: results_<slug>_v<version>, which keeps every run's rows (run_id says which); GET .../runs/{id}/results reads this run's
+       * @description An evaluation run's results table: results_<slug>_v<version>, which keeps every run's rows (run_id says which); GET .../runs/{id}/results reads this run's
        */
       results_dataset: string | null;
       /** Started At */
@@ -3470,6 +3822,13 @@ export interface components {
        * @description queued | running | succeeded | failed | cancelled
        */
       status: string;
+      /**
+       * Task
+       * @description What a weights or mean areal run was asked to do; none for an evaluation run (its evaluation and version say)
+       */
+      task: {
+        [key: string]: unknown;
+      } | null;
       /**
        * Version
        * @description The evaluation version it ran
@@ -4309,6 +4668,113 @@ export interface components {
       created_by_name?: string | null;
       /** Version */
       version: number;
+    };
+    /**
+     * WeightsCreate
+     * @description A `weights` dataset: a layer's coverage weights on a grid, one row per polygon
+     *     and grid cell it covers (`fraction_covered`, 0 to 1), for mean areal values. One
+     *     per (grid, layer); a build fills it, or replaces it whole or some polygons' rows
+     *     (mode=overwrite with a location_key filter), in one commit.
+     */
+    WeightsCreate: {
+      /** Description */
+      description?: string | null;
+      /**
+       * Grid Name
+       * @description The grid its rows and columns index (e.g. `nwm30_conus_forcing`)
+       */
+      grid_name: string;
+      /**
+       * Layer
+       * @description The layer whose polygons it weights (`<name>` or `public.<name>`)
+       */
+      layer: string;
+      /**
+       * Name
+       * @description Unique within the project
+       */
+      name: string;
+      /**
+       * Type
+       * @constant
+       */
+      type: 'weights';
+      /**
+       * Weights Method
+       * @description How the weights are computed (e.g. `exactextract_coverage`); another method means new weights
+       */
+      weights_method: string;
+    };
+    /**
+     * WeightsOut
+     * @description A weights dataset's dataset-level metadata.
+     */
+    WeightsOut: {
+      /**
+       * Grid Name
+       * @description The grid its rows and columns index
+       */
+      grid_name: string;
+      /**
+       * Layer
+       * @description The layer whose polygons it weights
+       */
+      layer: string;
+      /**
+       * Weights Method
+       * @description How the weights are computed
+       */
+      weights_method: string;
+    };
+    /**
+     * WeightsRunCreate
+     * @description Build a layer's coverage weights on an Icechunk repo's grid: one row per polygon
+     *     and grid cell it covers, into the layer's `weights` dataset on that grid.
+     */
+    WeightsRunCreate: {
+      /**
+       * Dataset
+       * @description A name for the weights dataset if the layer has none on this grid yet; default: `<grid_name>_<layer>_weights`
+       */
+      dataset?: string | null;
+      /**
+       * Grid Name
+       * @description The grid's name; default: the repo's own (refused if they differ)
+       */
+      grid_name?: string | null;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'weights';
+      /**
+       * Layer
+       * @description The layer whose polygons are weighted (`<name>` or `public.<name>`)
+       */
+      layer: string;
+      /**
+       * Min Coverage
+       * @description Polygons with less of their area inside the grid are left out
+       * @default 0.9
+       */
+      min_coverage?: number;
+      /**
+       * Repo
+       * @description The registered repo whose grid the weights index (`<name>` or `public.<name>`; one you may read)
+       */
+      repo: string;
+      /**
+       * Variable
+       * @description The repo variable whose grid is used; default: its first
+       */
+      variable?: string | null;
+      /**
+       * Weights Method
+       * @description How the weights are computed
+       * @default exactextract_coverage
+       * @constant
+       */
+      weights_method?: 'exactextract_coverage';
     };
     /**
      * WithinField
@@ -5726,7 +6192,14 @@ export interface operations {
   };
   list_datasets: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Only datasets of this kind, e.g. weights */
+        kind?: string | null;
+        /** @description Only weights of this layer (<name> or public.<name>); with grid_name, the one weights dataset of a layer on a grid */
+        layer?: string | null;
+        /** @description Only weights on this grid */
+        grid_name?: string | null;
+      };
       header?: never;
       path: {
         /** @description Project name */
@@ -5800,7 +6273,8 @@ export interface operations {
           | components['schemas']['TimeseriesCreate']
           | components['schemas']['LayerCreate']
           | components['schemas']['CrosswalkCreate']
-          | components['schemas']['DerivedCreate'];
+          | components['schemas']['DerivedCreate']
+          | components['schemas']['WeightsCreate'];
       };
     };
     responses: {
@@ -7941,9 +8415,372 @@ export interface operations {
       };
     };
   };
+  list_repos: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RepoOut'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
+  register_repo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RepoCreate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RepoOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Conflicts with the project's current state */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
+  get_repo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Repo name */
+        repo: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RepoOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
+  delete_repo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Repo name */
+        repo: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
+  list_repo_writes: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Repo name */
+        repo: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RepoWriteOut'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
+  report_repo_write: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+        /** @description Repo name */
+        repo: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RepoWriteIn'];
+      };
+    };
+    responses: {
+      /** @description Already reported: the write as recorded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RepoWriteOut'];
+        };
+      };
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RepoWriteOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
   list_project_runs: {
     parameters: {
       query?: {
+        /** @description Only runs of these kinds (repeatable), e.g. evaluation, weights, mean_areal; by default, evaluation runs */
+        kind?: string[] | null;
         /** @description Only runs in these states (repeatable) */
         status?: components['schemas']['JobStatus'][] | null;
         /** @description Only runs started before this (the last one's created_at: the next page) */
@@ -7994,6 +8831,98 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+    };
+  };
+  start_project_run: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Project name */
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json':
+          | components['schemas']['WeightsRunCreate']
+          | components['schemas']['MeanArealRunCreate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RunOut'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Signed in, but without the project role this needs */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description No such project (or the caller isn't a member), member or user */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Invalid request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ValidationErrorOut'];
+        };
+      };
+      /** @description Too many jobs running in the project; retry when one finishes */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description A Keycloak or Polaris call failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
+        };
+      };
+      /** @description Provisioning or user lookup isn't configured, or Keycloak is down */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorOut'];
         };
       };
     };

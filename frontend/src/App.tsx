@@ -19,6 +19,7 @@ import {
   Overview,
   ProjectLayout,
   ProjectsList,
+  Repos,
   Run,
   Runs,
   Settings,
@@ -188,6 +189,7 @@ const AppRoutes = () => {
             <Route index element={<Overview />} />
             <Route path="data" element={<Data />} />
             <Route path="data/:dataset" element={<Dataset />} />
+            <Route path="repos" element={<Repos />} />
             <Route path="uploads" element={<Uploads />} />
             <Route path="uploads/:upload" element={<Upload />} />
             <Route path="evaluations" element={<Evaluations />} />
