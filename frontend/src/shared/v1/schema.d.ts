@@ -360,7 +360,8 @@ export interface paths {
     head?: never;
     /**
      * Update Dataset
-     * @description Change a dataset's description (the record only: the table is untouched).
+     * @description Change a dataset's description, or a layer's tile settings (the record only:
+     *     the table and its tiles are untouched until the next build).
      */
     patch: operations['update_dataset'];
     trace?: never;
@@ -2073,6 +2074,8 @@ export interface components {
     DatasetUpdate: {
       /** Description */
       description?: string | null;
+      /** @description A layer's tile settings (null: by geometry). The next build uses them: `PUT …/tiles?force=true` rebuilds now */
+      tile_settings?: components['schemas']['TileSettings'] | null;
     };
     /**
      * DerivedCreate
@@ -2732,6 +2735,8 @@ export interface components {
       name: string;
       /** Source */
       source?: string | null;
+      /** @description How its vector tiles are built (default: by geometry) */
+      tile_settings?: components['schemas']['TileSettings'] | null;
       /**
        * Type
        * @constant
@@ -2745,6 +2750,8 @@ export interface components {
     LayerOut: {
       /** Source */
       source?: string | null;
+      /** @description How its vector tiles are built (null: by geometry) */
+      tile_settings?: components['schemas']['TileSettings'] | null;
       /** @description Its vector tiles, once built (GET .../tiles.pmtiles serves them) */
       tiles?: components['schemas']['LayerTilesOut'] | null;
     };
@@ -4009,6 +4016,34 @@ export interface components {
        * @default null
        */
       skill?: components['schemas']['Skill'] | null;
+    };
+    /**
+     * TileSettings
+     * @description How a layer's vector tiles are built (ADR-0026, Notes 2026-12-22). Unset: the
+     *     defaults for its geometry.
+     */
+    TileSettings: {
+      /**
+       * Attributes
+       * @description Attributes each feature carries besides its key and name, for maps that filter or style by them (each one in every tile adds to its size)
+       */
+      attributes?: string[];
+      /**
+       * Keep All
+       * @description Keep every feature at every zoom, never thinned or merged, for maps that need each one (tiles grow instead: set a min_zoom)
+       * @default false
+       */
+      keep_all?: boolean;
+      /**
+       * Max Zoom
+       * @description The deepest zoom (default: guessed from the features' spacing)
+       */
+      max_zoom?: number | null;
+      /**
+       * Min Zoom
+       * @description The shallowest zoom with tiles (default 0): a dense layer is unreadable zoomed far out, and its widest tiles are the slowest to build
+       */
+      min_zoom?: number | null;
     };
     /**
      * TilesBuildOut
