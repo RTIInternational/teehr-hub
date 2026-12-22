@@ -61,12 +61,19 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
   readers read what v1 writes. On KinD they write their own copies (`icechunk-ingests-v1`), side by
   side with legacy's; on use1 one writer per repo: pause a repo's legacy deployment, then turn on its
   `v1-` schedule.
+- `flows/ingest_geoglows.py`: ingest GEOGLOWS v2 high-res streamflow forecasts (member 52:
+  hourly, 10 days; GEOGLOWS' public S3 zarrs) into `geoglows_v2_high_res` at the rivers of the
+  `usgs_geoglows_v2` crosswalk's gages. Each forecast is read and written whole (one commit),
+  so a run starts after the dataset's latest; `start`/`end` re-read a window (a backfill).
+  Deployed as `v1-ingest-geoglows-high-res` (12 and 18 UTC on use1). Set up by
+  `warehouse/remote/08_geoglows/01_register_geoglows.ipynb`.
 - `tests/smoke_derived.py`: the flow against a throwaway local catalog, in the image.
 - `tests/smoke_evaluations.py`: the run-evaluations flow against a fake control plane.
 - `tests/smoke_inventory.py`: the series-inventory flow against a throwaway local catalog and a fake control plane.
 - `tests/smoke_tiles.py`: the layer-tiles flow against a fake control plane.
 - `tests/smoke_ingest_usgs.py`: the USGS ingest flow against a throwaway local catalog and a fake API.
 - `tests/smoke_ingest_nwm.py`: the NWM ingest flow against a throwaway local catalog and a fake GCS.
+- `tests/smoke_ingest_geoglows.py`: the GEOGLOWS ingest flow against a throwaway local catalog and a fake S3.
 - `tests/smoke_ingest_gridded.py`: the gridded ingest flows on local repos and NWM-like files, in this
   process and fanned out as child runs; every gridded deployment's parameters validate.
 

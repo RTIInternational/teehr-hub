@@ -686,6 +686,20 @@ deployments:
       cron: "45 8,20 * * *"
       active: true
 
+  # GEOGLOWS v2 high-res forecasts (member 52), published about 10 UTC; the second run catches a
+  # late one. Each forecast reads about 11 GB of chunks (us-west-2). Backfill: run it by hand
+  # with start and end (a month a run).
+  - name: v1-ingest-geoglows-high-res
+    description: Ingest GEOGLOWS v2 high-res (member 52) streamflow forecasts (the days since its latest) into public.geoglows_v2_high_res
+    entrypoint: flows/ingest_geoglows.py:ingest_geoglows_streamflow
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_nwm
+    schedule:
+      cron: "0 12,18 * * *"
+      active: false  # on once the dataset and crosswalk are registered on use1
+
 
   # Gridded ingests (Icechunk repos), on the gridded image and teehr-icechunk's v1 line: the NWM 3.1
   # repos still being updated (finished repos keep legacy's deployments).
