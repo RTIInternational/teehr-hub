@@ -27,6 +27,9 @@ environments:
       aws:
         region: us-east-2
       hostname: teehr.local.app.garden
+      # JupyterHub and its user servers run in their own namespace, apart from the
+      # platform's services and secrets (teehr-cloud-core jupyterhub/).
+      jupyterNamespace: teehr-hub-jupyter
       certificateIssuerName: letsencrypt-prod
       devTeehrVersion: 62d62cac1ad78e823e736e9d2fa2eee33ca849b2
       devTeehrIcechunkVersion: 60f4414c72d56a437ebd41a3e337ebeb1bd95e0a
@@ -36,7 +39,12 @@ environments:
       # image keeps devTeehrIcechunkVersion.
       teehrIcechunkVersion: e8b13cf4b8fbe50f22fb20455b208ce7adf8d6ba
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
-      v1TeehrVersion: 211d3b14a7e9a93ad0d5f76a76dcc506408b539c
+      v1TeehrVersion: c437b80cc857287e14ff1341dc8ec725eb5bd8e4
+      # The hosted MCP server (teehr-cloud-core mcp/, mcp.<hostname>): testers are the
+      # mcp-user group.
+      mcp:
+        enabled: true
+        requiredRole: mcp-user
       stableTeehrVersion: place-holder # Needed for sync to work for some reason.
       previousTeehrVersion: place-holder
       # The local seed (teehr-cloud-core's control-plane-local-seed): the hub's 21 gages,
@@ -103,6 +111,9 @@ environments:
     varfile: deploy-targets/${local.env.DEPLOY_TARGET || "use1"}.yml
     variables:
       certificateIssuerName: letsencrypt-prod
+      # JupyterHub and its user servers run in their own namespace, apart from the
+      # platform's services and secrets (teehr-cloud-core jupyterhub/).
+      jupyterNamespace: teehr-hub-jupyter
       # Maintenance status, served outside the cluster (teehr-cloud-platform)
       statusUrl: https://status.teehr.rtiamanzi.org/status.json
       devTeehrVersion: 62d62cac1ad78e823e736e9d2fa2eee33ca849b2
@@ -113,7 +124,12 @@ environments:
       # image keeps devTeehrIcechunkVersion.
       teehrIcechunkVersion: e8b13cf4b8fbe50f22fb20455b208ce7adf8d6ba
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
-      v1TeehrVersion: 211d3b14a7e9a93ad0d5f76a76dcc506408b539c
+      v1TeehrVersion: c437b80cc857287e14ff1341dc8ec725eb5bd8e4
+      # The hosted MCP server (teehr-cloud-core mcp/, mcp.<hostname>): testers are the
+      # mcp-user group.
+      mcp:
+        enabled: true
+        requiredRole: mcp-user
       stableTeehrVersion: v0.8.0
       previousTeehrVersion: v0.7.0
       polaris:
