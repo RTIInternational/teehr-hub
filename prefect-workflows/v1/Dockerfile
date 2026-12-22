@@ -16,9 +16,16 @@ RUN pip install --no-cache-dir \
 
 # The gridded image only: a teehr-icechunk commit (project.garden.yml's
 # teehrIcechunkVersion) with its ingest, format and mean areal extras. No [prefect] extra:
-# Prefect comes from the base image and must not be changed by pip.
+# Prefect comes from the base image and must not be changed by pip. exactextract (mean areal)
+# has Linux wheels for x86_64 only: elsewhere (KinD on Apple silicon) it builds from source,
+# against GEOS.
 ARG TEEHR_ICECHUNK_VERSION=
-RUN if [ -n "${TEEHR_ICECHUNK_VERSION}" ]; then pip install --no-cache-dir \
+RUN if [ -n "${TEEHR_ICECHUNK_VERSION}" ]; then \
+    if [ "$(uname -m)" != "x86_64" ]; then \
+    apt-get update && apt-get install -y --no-install-recommends cmake g++ libgeos-dev \
+    && rm -rf /var/lib/apt/lists/*; \
+    fi; \
+    pip install --no-cache-dir \
     "teehr-icechunk[ingest,hdf,grib,mean-areal] @ https://github.com/RTIInternational/teehr-icechunk/archive/${TEEHR_ICECHUNK_VERSION}.zip"; \
     fi
 
