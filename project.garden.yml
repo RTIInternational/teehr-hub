@@ -32,11 +32,9 @@ environments:
       jupyterNamespace: teehr-hub-jupyter
       certificateIssuerName: letsencrypt-prod
       devTeehrVersion: 62d62cac1ad78e823e736e9d2fa2eee33ca849b2
-      devTeehrIcechunkVersion: 60f4414c72d56a437ebd41a3e337ebeb1bd95e0a
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
       teehrCoreVersion: 7358169fd1da33d34ee9529a480bc05264e5309c
-      # teehr-icechunk commit (its v1 line; teehr-icechunk #25's branch until it merges) for the v1 gridded flows' image; the legacy
-      # image keeps devTeehrIcechunkVersion.
+      # teehr-icechunk commit (its v1 line) for the v1 gridded flows' image.
       teehrIcechunkVersion: 1e4d18c3eb4165b16b0e1ae01a0d197d8c181577
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
       v1TeehrVersion: c437b80cc857287e14ff1341dc8ec725eb5bd8e4
@@ -117,11 +115,9 @@ environments:
       # Maintenance status, served outside the cluster (teehr-cloud-platform)
       statusUrl: https://status.teehr.rtiamanzi.org/status.json
       devTeehrVersion: 62d62cac1ad78e823e736e9d2fa2eee33ca849b2
-      devTeehrIcechunkVersion: 60f4414c72d56a437ebd41a3e337ebeb1bd95e0a
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
       teehrCoreVersion: 7358169fd1da33d34ee9529a480bc05264e5309c
-      # teehr-icechunk commit (its v1 line; teehr-icechunk #25's branch until it merges) for the v1 gridded flows' image; the legacy
-      # image keeps devTeehrIcechunkVersion.
+      # teehr-icechunk commit (its v1 line) for the v1 gridded flows' image.
       teehrIcechunkVersion: 1e4d18c3eb4165b16b0e1ae01a0d197d8c181577
       # teehr commit (its v1 branch) for the v1 notebook image, with teehrCoreVersion.
       v1TeehrVersion: c437b80cc857287e14ff1341dc8ec725eb5bd8e4

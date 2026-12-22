@@ -11,7 +11,7 @@ are the ones runs read; copies elsewhere (e.g. the v1 ingests' comparison copies
 
 - ``report_repo``: report a commit; called by the ingest after it writes.
 - ``sync_repos``: register repos by name and refresh every registered one from the repo itself,
-  for repos other writers change (the legacy ingests) and ones no ingest writes any more.
+  for repos no ingest writes any more.
 """
 
 import os
@@ -135,8 +135,7 @@ def sync_repos(
 
     Each repo's latest snapshot on main is reported as a write (once: the control plane keeps a
     snapshot's first report), with what the repo holds, so entries stay current for repos the v1
-    ingests don't write: the legacy ingests' and finished ones (NWM retrospectives, the GEFS
-    reforecast).
+    ingests don't write (finished ones, e.g. NWM retrospectives, the GEFS reforecast).
 
     Parameters
     ----------

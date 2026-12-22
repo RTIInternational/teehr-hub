@@ -55,12 +55,10 @@ own image (`Dockerfile`: teehr-core's warehouse writer and builders, Prefect; no
 - `flows/ingest_gridded.py`: the gridded ingests (Icechunk repos of NWM forcing and the GEFS v12
   reforecast) and their map overviews, on teehr-icechunk's v1 line, in their own image
   (`teehr-prefect-v1-icechunk`: this `Dockerfile` with `TEEHR_ICECHUNK_VERSION`, project.garden.yml's
-  `teehrIcechunkVersion`). Deployed as `v1-*` for the NWM 3.1 repos still being updated (finished
-  repos keep legacy's deployments), plus the GEFS reforecast on KinD only; `flows/gridded_inputs.py`
-  holds their inputs and sources. Repos keep legacy's layout and `teehr:*` attributes, so legacy
-  readers read what v1 writes. On KinD they write their own copies (`icechunk-ingests-v1`), side by
-  side with legacy's; on use1 one writer per repo: pause a repo's legacy deployment, then turn on its
-  `v1-` schedule.
+  `teehrIcechunkVersion`). Deployed as `v1-*` for the NWM 3.1 repos still being updated, plus the
+  GEFS reforecast on KinD only; `flows/gridded_inputs.py` holds their inputs and sources. Repos keep
+  legacy's layout and `teehr:*` attributes. On KinD they write their own copies
+  (`icechunk-ingests-v1`); on use1 they write the served repos.
 - `flows/ingest_geoglows.py`: ingest GEOGLOWS v2 high-res streamflow forecasts (member 52:
   hourly, 10 days; GEOGLOWS' public S3 zarrs) into `geoglows_v2_high_res` at the rivers of the
   `usgs_geoglows_v2` crosswalk's gages. Each forecast is read and written whole (one commit),
