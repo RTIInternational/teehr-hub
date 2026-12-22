@@ -28,6 +28,8 @@ VERIFY_TLS = "local.app.garden" not in CONTROL_PLANE  # KinD's certificate is se
 PARQUET = "application/vnd.apache.parquet"
 #: WKB bytes per request; Parquet-compressed, this stays well under the API's 64 MiB.
 REQUEST_BYTES = 40 * 1024**2
+#: Seconds a request may take.
+REQUEST_TIMEOUT = 600
 #: Columns every layer has; a layer's other columns are its attributes.
 LAYER_COLUMNS = {"location_key", "name", "geometry", "bbox_xmin", "bbox_ymin", "bbox_xmax",
                  "bbox_ymax", "geometry_hash"}
@@ -40,18 +42,19 @@ _api.verify = VERIFY_TLS
 
 
 def access_token():
-    """Your access token, refreshed when it's about to expire (JupyterHub sets it)."""
+    """Your access token, fresh for each request (JupyterHub sets it): the control plane commits
+    a write with it, after checking the geometry."""
     try:
         from teehr.utils.keycloak_auth import refresh_user_token_from_env
     except ImportError:  # a kernel without the helper: the token as JupyterHub set it
         return os.environ["POLARIS_USER_TOKEN"]
-    access, _refresh = refresh_user_token_from_env()
+    access, _refresh = refresh_user_token_from_env(refresh_window_seconds=REQUEST_TIMEOUT)
     return access
 
 
 def call(method, path, **kwargs):
     """A control plane request, as you; raises on errors other than 404."""
-    resp = _api.request(method, f"{CONTROL_PLANE}/v1{path}", timeout=600,
+    resp = _api.request(method, f"{CONTROL_PLANE}/v1{path}", timeout=REQUEST_TIMEOUT,
                         headers={"Authorization": f"Bearer {access_token()}",
                                  **kwargs.pop("headers", {})}, **kwargs)
     if resp.status_code >= 400 and resp.status_code != 404:
@@ -124,6 +127,9 @@ def layer_table(gdf, attributes):
 def write_layer(layer, table, filter=None):
     """Write ``table`` to ``public.<layer>`` in requests of up to REQUEST_BYTES of WKB: the
     first replaces the rows matching ``filter`` (None: the whole layer), the rest upsert."""
+    if table.num_rows == 0:
+        raise ValueError(f"{layer}{f' ({filter})' if filter else ''}: no rows to write; the API "
+                         "can't remove rows, so rerun the whole layer to drop them")
     sizes = pc.binary_length(table["geometry"]).to_numpy()
     batch = np.cumsum(sizes) // REQUEST_BYTES
     for i, b in enumerate(np.unique(batch)):
