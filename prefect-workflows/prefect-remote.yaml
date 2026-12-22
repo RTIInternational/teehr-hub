@@ -559,7 +559,7 @@ deployments:
     work_pool: *work_pool_large
     schedule:
       cron: "40 4,16 * * *"
-      active: true
+      active: false  # v1 writes this repo (v1-ingest-nwm31-forcing-analysis-assim-icechunk)
 
   - name: ingest-nwm30-forcing-analysis-assim-icechunk
     version:
@@ -638,7 +638,7 @@ deployments:
     work_pool: *work_pool_large
     schedule:
       cron: "45 4,16 * * *"
-      active: true
+      active: false  # v1 writes this repo (v1-ingest-nwm31-forcing-analysis-assim-hawaii-icechunk)
 
   - name: ingest-nwm20-forcing-analysis-assim-hawaii-icechunk
     version:
