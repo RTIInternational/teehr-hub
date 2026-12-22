@@ -34,7 +34,7 @@ environments:
       devTeehrVersion: 62d62cac1ad78e823e736e9d2fa2eee33ca849b2
       devTeehrIcechunkVersion: 60f4414c72d56a437ebd41a3e337ebeb1bd95e0a
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
-      teehrCoreVersion: c8ba0b71b632640a05ea7bcd599e49561a967bc6
+      teehrCoreVersion: 51eb976cef722535df86c24598c30d2b7b09651e
       # teehr-icechunk commit (its v1 line; teehr-icechunk #25's branch until it merges) for the v1 gridded flows' image; the legacy
       # image keeps devTeehrIcechunkVersion.
       teehrIcechunkVersion: 1e4d18c3eb4165b16b0e1ae01a0d197d8c181577
@@ -119,7 +119,7 @@ environments:
       devTeehrVersion: 62d62cac1ad78e823e736e9d2fa2eee33ca849b2
       devTeehrIcechunkVersion: 60f4414c72d56a437ebd41a3e337ebeb1bd95e0a
       # teehr-core commit for the v1 flows' image (prefect-workflows/v1).
-      teehrCoreVersion: c8ba0b71b632640a05ea7bcd599e49561a967bc6
+      teehrCoreVersion: 51eb976cef722535df86c24598c30d2b7b09651e
       # teehr-icechunk commit (its v1 line; teehr-icechunk #25's branch until it merges) for the v1 gridded flows' image; the legacy
       # image keeps devTeehrIcechunkVersion.
       teehrIcechunkVersion: 1e4d18c3eb4165b16b0e1ae01a0d197d8c181577
