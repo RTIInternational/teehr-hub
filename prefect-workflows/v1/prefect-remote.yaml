@@ -881,3 +881,37 @@ deployments:
     parameters:
       project: public
     work_pool: *work_pool_control_plane
+
+  # Scheduled mean areal values (the #663 pilot): after the forcing ingests, over the last 2 days, so
+  # upserted hours are recomputed (a run replaces its window). Off until the jobs-per-project decision.
+  - name: v1-compute-mean-areal-nwm31-analysis-hf22-divides
+    description: NWM 3.1 analysis RAINRATE (CONUS) averaged over hf22_divides, as control-plane runs
+    entrypoint: flows/gridded_runs.py:compute_mean_areal
+    parameters:
+      project: public
+      repo: nwm31_forcing_analysis_assim
+      variable: RAINRATE
+      dataset: nwm31_analysis_precipitation_rate_hf22_divides
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_control_plane
+    schedule:
+      cron: "30 5,17 * * *"
+      active: false
+
+  - name: v1-compute-mean-areal-nwm31-analysis-hf22-hi-divides
+    description: NWM 3.1 analysis RAINRATE (Hawaii) averaged over hf22_hi_divides, as control-plane runs
+    entrypoint: flows/gridded_runs.py:compute_mean_areal
+    parameters:
+      project: public
+      repo: nwm31_forcing_analysis_assim_hawaii
+      variable: RAINRATE
+      dataset: nwm31_analysis_precipitation_rate_hf22_hi_divides
+    concurrency_limit:
+      limit: 1
+      collision_strategy: CANCEL_NEW
+    work_pool: *work_pool_control_plane
+    schedule:
+      cron: "35 5,17 * * *"
+      active: false
